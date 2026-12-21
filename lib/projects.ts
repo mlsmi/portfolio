@@ -79,7 +79,7 @@ export const PROJECTS: Project[] = [
     contributions: { commits: 2607, prs: 471 },
     repo: "mlsmi/marsrally",
     lead: true,
-    youtubeId: "jlMZbIT5BWo",
+    youtubeId: "jPuZHK-mp8E",
   },
   {
     slug: "aiangels",
