@@ -94,7 +94,8 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
 ];
 
-export type AiHighlight = { title: string; body: string; receipts: string[] };
+/** {year} in a body becomes the calendar's own total, rounded down ("16,000+"). */
+export type AiHighlight = { title: string; body: string };
 
 /**
  * The AI-native section's content: tools driven daily, plus pipelines and
@@ -102,39 +103,31 @@ export type AiHighlight = { title: string; body: string; receipts: string[] };
  */
 export const AI_TOOLS = ["Claude Code", "Cursor", "Codex", "Grok", "DeepSeek", "Vercel AI SDK"];
 
+/** What every agent's change passes before it ships (components/agent-pipeline.tsx). */
+export const AI_GATES = ["Specs", "Guardrails", "Review", "Tests"];
+
 export const AI_HIGHLIGHTS: AiHighlight[] = [
   {
     title: "Agentic coding, directed end to end",
-    body: "Claude Code, Cursor, Codex and Grok are daily drivers. The 14,000+ contributions this year were shipped by directing AI agents through real codebases: specs, guardrails, review gates and test suites that keep velocity honest.",
-    receipts: ["Claude Code", "Cursor", "Codex", "Grok"],
+    body: "Claude Code, Cursor, Codex and Grok are daily drivers. The {year} contributions this year were shipped by directing AI agents through real codebases: specs, guardrails, review gates and test suites that keep velocity honest.",
   },
   {
     title: "LLM pipelines in production",
     body: "Content systems where models research, write and attack each other's work before anything ships: a judge, writer and refuter pipeline sourcing every fact to a quote, review enrichment across 10,000+ tools, and ten-language translation with independent refuters.",
-    receipts: ["Claude", "DeepSeek", "Firecrawl", "judge / writer / refuter"],
   },
   {
     title: "Automations that run the business",
     body: "In-house bots and cron agents doing the operating: new records rendered to video on a GPU runner and posted to X, on-chain events cross-posted to Telegram, badge verification sweeps, index submissions and content refreshes, all unattended.",
-    receipts: ["GitHub Actions", "cron agents", "X / Telegram bots"],
   },
 ];
 
-export type MarqueeRow = { items: string[]; tone: "outline" | "fill"; direction: 1 | -1 };
-
 /**
- * The kinetic band between Work and AI (components/velocity-marquee.tsx).
- * Every phrase restates a fact or skill from elsewhere on the page.
+ * The results line between Work and AI (components/velocity-marquee.tsx).
+ * Every phrase restates a fact from elsewhere on the page.
  */
-export const MARQUEE_ROWS: MarqueeRow[] = [
-  {
-    items: ["Agentic AI", "Programmatic SEO", "LLM pipelines", "3D games", "Telegram Mini Apps"],
-    tone: "outline",
-    direction: 1,
-  },
-  {
-    items: ["130k+ pages indexed", "~4,000 Google clicks a day", "96 locales", `${PROJECTS.length} products in production`],
-    tone: "fill",
-    direction: -1,
-  },
+export const RESULTS = [
+  "130k+ pages indexed",
+  "~4,000 Google clicks a day",
+  "96 locales",
+  `${PROJECTS.length} products in production`,
 ];

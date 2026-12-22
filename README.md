@@ -1,8 +1,9 @@
 # meelismikiver.com portfolio
 
 Personal portfolio of Meelis Mikiver ([@mlsmi](https://github.com/mlsmi)):
-a single-page, mission-control-styled site built with Next.js 16 (App
-Router), React 19, TypeScript and Tailwind CSS v4. Everything prerenders;
+a single page that opens on a WebGL city built from the owner's GitHub
+year. Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS v4, no
+animation or 3D library. Everything prerenders;
 the GitHub activity section revalidates daily (ISR) and `/api/contact` is
 the one dynamic route.
 
@@ -14,7 +15,7 @@ npm run build      # production build
 npm start          # serve the production build
 npm run lint       # eslint (flat config)
 npm run typecheck  # tsc --noEmit
-npm test           # unit tests for the GitHub stat derivations
+npm test           # unit tests: GitHub stats, calendar geometry, camera
 npm run capture    # re-capture live-site screenshots into public/projects/
 npm run smoke      # post-build smoke check: npx tsx scripts/smoke.ts [url]
 ```
@@ -119,48 +120,76 @@ appear there; local and preview builds don't count.
 - `public/projects/*.webp` are real captures of the live sites, taken by
   `scripts/capture.ts` (1600x1000 at 2x, compressed to WebP). The AI Angels
   image is an app screenshot supplied by the owner, not captured; the admin
-  dashboard card and `public/og.png` render from the local HTML mocks in
-  `scripts/` via `scripts/render-mocks.ts`.
+  dashboard has none, so `components/admin-schematic.tsx` draws its real
+  size to count (`scale` in `lib/projects.ts`).
+- `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
+  running build (so the social card is the real city), and the small
+  image that lights the admin stage from `scripts/mock-admin-card.html`.
 - The game cards (`marsrally`, `agi`) accept a `youtubeId` in
   `lib/projects.ts`: the screenshot gets a "Play demo" button and the
   YouTube iframe (privacy-enhanced youtube-nocookie.com) mounts only on
   click (`components/demo-video.tsx`), so nothing loads from YouTube
   until a visitor asks for it.
 
+## The skyline
+
+The hero is a city drawn from the contribution calendar: one tower per day,
+its height that day's contributions, one window floor per four. Scrolling
+flies the camera down among the towers, then up overhead while the city
+flattens onto the real SVG calendar, cell on cell.
+
+- `components/skyline/renderer.ts`, `shaders.ts`: plain WebGL2. Instanced
+  boxes, a mirrored pass for the wet floor, falling commits that light the
+  roof they land on, MSAA and bloom. The canvas is transparent, so the hero
+  name (DOM text) stands behind the towers and the copy in front.
+- `components/skyline/skyline.tsx`: scroll position to camera, hover
+  tooltips, the name following the camera. It stops drawing off screen and
+  once landed, and lowers its resolution when frames run slow.
+- `lib/skyline/camera.ts`: the camera maths, unit tested. `calendarShot`
+  is what makes the landing exact.
+- `lib/github/calendar.ts`: the cell geometry the SVG and the city share.
+  Change it there, never in one of the two.
+- `app/globals.css` `.world`: the layers (name 0, view 2, copy 3). Nothing
+  around the name may open a stacking context. `data-live` is `full` or
+  `still` once WebGL runs, `data-landed` hands over to the SVG,
+  `data-flat` means no WebGL.
+
+Everything readable is server HTML, so all of this can be missing: with
+reduced motion the city is one still frame, and without WebGL or JS an SVG
+silhouette of the same year stands in (`components/year-silhouette.tsx`).
+The scroll distance of the flight and the project stages is reserved in CSS
+from the first paint, so links like `/#contact` land where they should.
+
 ## Effects
 
-The motion and hover effects are adapted from
+Interface effects are adapted from
 [Aceternity UI](https://ui.aceternity.com/components) and
 [Magic UI](https://magicui.design/docs/components) and ported without
-their `motion` dependency: CSS in `app/globals.css`, plus small client
-components that write CSS variables or DOM attributes instead of
-re-rendering. All of them use the one cyan accent, and all of them sit
-behind `prefers-reduced-motion`.
+their `motion` dependency, next to a few of the site's own: CSS in
+`app/globals.css`, plus small client components that write CSS variables or
+DOM attributes instead of re-rendering. All of them use the one cyan
+accent, and all of them sit behind `prefers-reduced-motion`.
 
-| Where | Aceternity source | Implementation |
+| Where | Source | Implementation |
 | --- | --- | --- |
 | Header | Resizable Navbar | `components/site-header.tsx`, `.site-bar`; the pill rests on the section in view (`aria-current`), and a hairline shows scroll progress |
-| Hero backdrop | Spotlight New, Grid Background | `components/hero.tsx`, `.spotlight-*`, `.hero-grid` |
-| Hero monitor wall | 3D Marquee | `components/hero-wall.tsx`, `.wall-*` (large screens only, lazy images) |
+| Hero name | own | `components/hero-name.tsx`: Archivo's width axis, letters widen near the pointer while the line keeps its width |
 | Hero role, "agents" in the hero copy | Encrypted Text | `components/encrypted-text.tsx` (server HTML keeps the real text; "agents" decrypts after the pointer box lands and replays on hover) |
 | Hero phrase | Pointer Highlight | `components/pointer-highlight.tsx`, `.ph-*` |
-| Hero CTA | Moving Border | `components/moving-border-link.tsx`, `.orbit-*` |
-| Project cards, heatmap, contact form | Glowing Effect, Card Spotlight | `components/glow-field.tsx` (one listener for every `[data-glow]`), `.glow-panel` |
 | GitHub stats | Text Flipping Board | `components/flap-value.tsx`, `.flap*` (server HTML keeps the real values) |
-| Heatmap | (boot sweep) | `components/heatmap-tooltip.tsx` arms `data-boot`; cells carry `--w` |
-| Contact | Hero Highlight dots, Stateful Button | `.dot-field` (lit by GlowField), `components/contact-form.tsx` |
-| AI section | Tracing Beam | scroll-driven CSS, `.trace-*` |
-| Stack | Card Hover Effect | `components/hover-highlight-grid.tsx`, `components/sliding-highlight.ts` |
-| Footer | Text Hover Effect | `components/footer-wordmark.tsx`, `.wordmark-*` |
-| Hero name | Magic UI Kinetic Text | `components/kinetic-text.tsx`, `.kinetic` (CSS only, letters stay real text) |
-| Hero label | Magic UI Animated Shiny Text | `.shiny-text` |
 | Work header | Magic UI Terminal | `components/terminal-receipts.tsx` (numbers from `lib/projects.ts`), `components/arm-on-view.tsx`, `.term-*` |
-| Between Work and AI | Magic UI Scroll Based Velocity | `components/velocity-marquee.tsx`, rows in `lib/skills.ts` (`MARQUEE_ROWS`), `.vm-*` |
-| AI section | Magic UI Animated Beam | `components/agent-beams.tsx`, `.beam-*` |
-| Footer floor | Magic UI Retro Grid | `.retro-*` |
+| Lead projects | own | `components/project-stage.tsx`, `components/stage-deck.tsx`, `.stage*`: full-screen stages that stack, each lit by its own screenshot |
+| Project cards, contact form | Glowing Effect, Card Spotlight | `components/glow-field.tsx` (one listener for every `[data-glow]`), `.glow-panel` |
+| Between Work and AI | Magic UI Scroll Based Velocity | `components/velocity-marquee.tsx`, `RESULTS` in `lib/skills.ts`, `.vm-*` |
+| AI section | own | `components/agent-pipeline.tsx`: work passing the four gates or sent back, on a canvas behind real lists |
+| Stack | own | `components/stack-explorer.tsx`: pick a product, its technologies light up (`stack` in `lib/projects.ts`) |
+| Contact | Hero Highlight dots, Stateful Button | `.dot-field` (lit by GlowField), `components/contact-form.tsx` |
 
 Pointer effects only run with a mouse or pen. Scroll-driven ones fall
 back to a static state in browsers without `animation-timeline`.
+
+The display face is Archivo (OFL, `app/fonts/`), one weight, subset to a
+20 KB file.
 
 ## Content
 

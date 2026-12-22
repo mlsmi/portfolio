@@ -31,7 +31,7 @@ projects") builds and deploys every commit that lands on it. Changes go:
 CI is not set up; you are the test runner:
 
 ```bash
-npm test            # GitHub stat derivations (node:test)
+npm test            # GitHub stats, calendar geometry, camera (node:test)
 npm run lint
 npm run typecheck
 npm run build       # route table must show: / with 1d revalidate, only /api/contact dynamic
@@ -55,24 +55,32 @@ npm run smoke       # 17 checks against http://localhost:3000
   feed the calendar `GITHUB_TOKEN`: it is repo-scoped and undercounts.
   Refresh the snapshot with the curl in README.
 - Design: dark single theme locked in `app/globals.css` (one accent,
-  `--heat-*` scale for the heatmap, sharp corners). No em or en dashes in
-  any user-visible text. No new dependencies without need.
-- Effects (README "Effects"): adapted from Aceternity UI and Magic UI as
-  dependency-free ports, never pasted with `motion`. Cyan only, sharp corners, every
-  animation reduced-motion gated. The card glow is one listener
+  `--heat-*` scale for the heatmap, sharp corners; other colour comes only
+  from the project screenshots). `display` is the Archivo utility for names,
+  headings and figures. No em or en dashes in any user-visible text. No new
+  dependencies without need.
+- Hero skyline (README "The skyline"): `components/skyline/`,
+  `lib/skyline/camera.ts`, `.world` in `app/globals.css`. One tower per
+  calendar day, always the real counts. The city and the SVG calendar share
+  `lib/github/calendar.ts`; the name sits behind the canvas, so nothing
+  around it may open a stacking context. After touching it, check 1440 and
+  390 wide, reduced motion, no WebGL, no JS, and that `/#contact` still
+  lands on the section.
+- Effects (README "Effects"): ports from Aceternity UI and Magic UI are
+  dependency-free, never pasted with `motion`. Cyan only, sharp corners,
+  every animation reduced-motion gated. The card glow is one listener
   (`components/glow-field.tsx`): add `data-glow`, `glow-panel` and a
   `glow-bloom` span to a bordered panel to opt it in. The hero role
   decrypts and the GitHub stats flip client-side, so the server HTML must
-  keep the real text and values (smoke checks the role). The hero wall is
-  large-screen only with lazy images, so phones never fetch them. The
-  Work terminal and the marquee only show real numbers and copy from
+  keep the real text and values (smoke checks the role). The Work terminal,
+  the marquee and the admin schematic only show real numbers and copy from
   `lib/` (never type fabricated output into the terminal).
 - Media: `scripts/capture.ts` recaptures the project screenshots
   (aiwizard, buybitcoinsmart, airdropstop and ilusalong24 in dark mode). The aiangels
   image is an owner-supplied app screenshot, unblurred by owner decision,
   and is never captured: don't add it back to the capture list.
-  `scripts/render-mocks.ts` renders the admin-card and OG mocks. Review
-  every capture by eye before committing.
+  `scripts/render-mocks.ts` renders the OG image from a running build, and
+  the admin card. Review every capture by eye before committing.
 - The game cards take an optional `youtubeId` in `lib/projects.ts`:
   click-to-play lite embed (`components/demo-video.tsx`) over the
   screenshot; the CSP's `frame-src` allows only youtube-nocookie.com.
