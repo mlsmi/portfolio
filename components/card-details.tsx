@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 /**
- * Collapsible details strip for a lead project card. The bar is a real
+ * Collapsible details strip for a lead project stage. The bar is a real
  * button that names what it opens; the list below it slides down by
  * animating grid-template-rows from 0fr to 1fr, so it reaches its natural
  * height without measuring. The list stays server-rendered in the HTML
@@ -26,14 +26,13 @@ export function CardDetails({
   const id = useId();
 
   return (
-    <div className="border-t border-line">
-      {/* Sits above the card's stretched link (z-index 1). */}
+    <div className="border-t border-line-strong">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
-        className="group/details relative z-[2] flex w-full cursor-pointer items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-raised sm:px-6"
+        className="group/details relative flex w-full cursor-pointer items-center gap-4 py-4 text-left"
       >
         <span
           aria-hidden
@@ -48,14 +47,14 @@ export function CardDetails({
             <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
         </span>
-        <span className="shrink-0 font-mono text-xs tracking-[0.18em] text-ink uppercase">
+        <span className="shrink-0 text-sm font-medium text-ink transition-colors group-hover/details:text-accent">
           {open ? "Hide details" : "Show details"}
           <span className="sr-only"> about {name}</span>
         </span>
-        <span className="nums shrink-0 text-xs text-accent-dim">{count}</span>
+        <span className="nums shrink-0 text-xs text-muted">{count}</span>
         <span
           aria-hidden
-          className={`hidden min-w-0 flex-1 truncate text-sm text-faint transition-opacity duration-300 sm:block ${
+          className={`hidden min-w-0 flex-1 truncate text-sm text-muted transition-opacity duration-300 sm:block ${
             open ? "opacity-0" : "opacity-100"
           }`}
         >

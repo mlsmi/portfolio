@@ -13,12 +13,10 @@ export function DemoVideo({
   youtubeId,
   poster,
   name,
-  priority,
 }: {
   youtubeId: string;
   poster: string;
   name: string;
-  priority?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
 
@@ -41,22 +39,20 @@ export function DemoVideo({
         alt={`Screenshot of ${name}`}
         width={1600}
         height={1000}
-        priority={priority}
-        sizes="(max-width: 768px) 100vw, 50vw"
+        sizes="(max-width: 1024px) 100vw, 60vw"
         className="aspect-[16/10] w-full object-cover"
       />
-      {/* Sits above the card's stretched link. */}
       <button
         type="button"
         onClick={() => setPlaying(true)}
         aria-label={`Play ${name} demo video`}
-        className="group/play absolute inset-0 z-[2] flex items-center justify-center bg-black/20 transition-colors hover:bg-black/35"
+        className="group/play absolute inset-0 flex cursor-pointer items-end justify-end p-3 sm:p-6"
       >
-        <span className="flex items-center gap-3 border border-line-strong bg-bg/85 px-5 py-3 backdrop-blur-sm transition-colors group-hover/play:border-accent">
-          <svg aria-hidden viewBox="0 0 12 14" className="h-3.5 w-3 fill-accent">
+        <span className="flex items-center gap-3 bg-ink px-5 py-3.5 text-bg transition-colors group-hover/play:bg-accent">
+          <svg aria-hidden viewBox="0 0 12 14" className="h-3.5 w-3 fill-current">
             <path d="M0 0l12 7-12 7z" />
           </svg>
-          <span className="font-mono text-xs tracking-[0.18em] text-ink uppercase">Play demo</span>
+          <span className="text-sm font-semibold">Play demo</span>
         </span>
       </button>
     </div>

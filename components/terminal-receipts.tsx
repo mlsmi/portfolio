@@ -67,7 +67,7 @@ export function TerminalReceipts({ projects }: { projects: Pick<Project, "slug" 
         <span aria-hidden className="size-2 bg-line-strong" />
         <span aria-hidden className="size-2 bg-line-strong" />
         <span aria-hidden className="size-2 bg-accent/70" />
-        <span className="ml-2 font-mono text-[11px] text-faint">github.com/{SITE.handle}</span>
+        <span className="ml-2 font-mono text-[11px] text-muted">github.com/{SITE.handle}</span>
       </div>
       <pre className="overflow-x-auto p-4 font-mono text-[11.5px] leading-relaxed text-muted sm:p-5 sm:text-xs">
         {timed.map((line, i) => (
@@ -88,7 +88,7 @@ export function TerminalReceipts({ projects }: { projects: Pick<Project, "slug" 
               ) : line.kind === "out" ? (
                 <span className="text-accent">{line.text}</span>
               ) : (
-                <span className="text-faint">{line.text}</span>
+                <span className="text-muted">{line.text}</span>
               )}
             </span>
             {"\n"}

@@ -7,7 +7,7 @@ import { SITE } from "@/lib/site-config";
 type Status = "idle" | "submitting" | "sent" | "error";
 
 const INPUT =
-  "w-full border border-line bg-raised px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none";
+  "w-full border border-line-strong bg-bg/60 px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none";
 
 export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -36,7 +36,7 @@ export function ContactForm() {
       });
     } catch {
       setStatus("error");
-      setErrorNote("Transmission failed. Reach me through the links below instead.");
+      setErrorNote("Transmission failed. Reach me through the links on this page instead.");
       return;
     }
 
@@ -47,7 +47,7 @@ export function ContactForm() {
     }
     setStatus("error");
     if (res.status === 503) {
-      setErrorNote("The contact relay is not configured yet. Reach me on GitHub or LinkedIn below.");
+      setErrorNote("The contact relay is not configured yet. Reach me on LinkedIn or GitHub instead.");
     } else if (res.status === 429) {
       setErrorNote("Too many messages in a short time. Wait a few minutes and try again.");
     } else if (res.status === 400) {
@@ -59,7 +59,7 @@ export function ContactForm() {
         setErrorNote("That didn't go through. Check the fields and try again.");
       }
     } else {
-      setErrorNote("Transmission failed. Reach me through the links below instead.");
+      setErrorNote("Transmission failed. Reach me through the links on this page instead.");
     }
   }
 
@@ -138,7 +138,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="mt-6 inline-flex items-center gap-2.5 bg-accent px-6 py-3 text-sm font-medium text-on-accent transition-transform hover:brightness-110 active:scale-[0.98] disabled:opacity-80"
+        className="mt-6 inline-flex items-center gap-2.5 bg-accent px-7 py-3.5 text-base font-semibold text-on-accent transition-[background-color,scale] hover:bg-ink active:scale-[0.98] disabled:opacity-80"
       >
         {/* Stateful Button (adapted from Aceternity UI): a spinner while the
             request is out; success swaps the form for a drawn check. */}

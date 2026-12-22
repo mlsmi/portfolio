@@ -23,12 +23,14 @@ export type Project = {
   repo?: string;
   /** Set for team projects, shown under the name; absent means solo. */
   role?: string;
-  /** Natural image size when not 1600x1000; lead cards show it uncropped. */
+  /** Natural image size when not 1600x1000. */
   imageSize?: { width: number; height: number };
   /** Optional capability list under the metrics, for integration depth. */
   highlights?: string[];
-  /** Lead projects render large with a video slot. */
+  /** Lead projects get a full-screen stage (components/project-stage.tsx). */
   lead?: boolean;
+  /** Internal systems have no screenshot: their size, drawn to count (components/admin-schematic.tsx). */
+  scale?: { pages: number; routes: number; crons: number };
   /** Gameplay video: click-to-play YouTube embed over the screenshot. */
   youtubeId?: string;
 };
@@ -120,6 +122,7 @@ export const PROJECTS: Project[] = [
     pitch:
       "The operations platform behind AI Angels: an AI image and video studio, an automated companion generator, SEO audits against Search Console, pricing, outreach, cost tracking and a live user map.",
     url: null,
+    scale: { pages: 89, routes: 477, crons: 16 },
     role: "Engineering lead, 3-person team",
     metrics: [
       { value: "89", label: "admin pages across 7 areas, on 477 API routes" },

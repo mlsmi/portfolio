@@ -8,13 +8,13 @@ const CASCADE_MS = 70;
 /**
  * A stat value on split-flap tiles, adapted from Aceternity UI's Text
  * Flipping Board (ui.aceternity.com/components/text-flipping-board)
- * without `motion`: tiles are CSS (app/globals.css .flap*), and each flap
- * is one Web Animations API call.
+ * without `motion` or its tiles: each flap is one Web Animations API call
+ * on a digit (app/globals.css .flap*).
  *
  * The server renders the real value, so the text is right before, during
  * hydration and without JS. When the value first scrolls into view, every
  * digit flips through random digits and lands on its own, cascading left
- * to right. Glyphs are swapped in their text nodes (monospace, so no
+ * to right. Glyphs are swapped in their text nodes (tabular figures, so no
  * layout shift). Assistive tech gets the value once, from the label.
  */
 export function FlapValue({ value, className }: { value: string; className?: string }) {
@@ -80,11 +80,11 @@ export function FlapValue({ value, className }: { value: string; className?: str
     <span ref={ref} role="img" aria-label={value} className={`flaps ${className ?? ""}`}>
       {[...value].map((ch, i) =>
         /\d/.test(ch) ? (
-          <span key={i} data-flap={ch} className="flap">
+          <span key={i} data-flap={ch}>
             <span className="flap-glyph">{ch}</span>
           </span>
         ) : (
-          <span key={i} className="flap flap-static">
+          <span key={i}>
             {ch}
           </span>
         ),
