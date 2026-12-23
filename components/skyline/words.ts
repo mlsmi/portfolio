@@ -200,7 +200,6 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         // Its words stay in the window.
         const shift = half * 2 < width ? Math.max(half, Math.min(width - half, p.x)) - p.x : 0;
         el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
-        el.style.setProperty("--room", `${(width - gutter - p.x).toFixed(1)}px`);
         put(el, shows, p.x, p.y);
       }
 

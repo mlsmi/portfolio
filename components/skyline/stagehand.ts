@@ -272,6 +272,8 @@ export function stagehand(world: HTMLElement) {
       if (!state || !at) return null;
       let shows = clamp01(state.grown[0] * 5 - 4) * clamp01(state.shine) * close[PLACE[which]];
       if (name === "run:refused" && runClock.refused < 0) shows = 0;
+      // On a small screen the two would stand in each other's way.
+      if (name === "run:start" && route.strip && runClock.refused >= 0) shows = 0;
       if (name === "run:lost") shows *= clamp01(runClock.ghost * 12 - 11);
       if (which === "valley") shows *= home ? aside : 1 - aside;
       if (home) return { at, shows, names: home.name, says: home.here === home.all ? `all ${home.all} live here` : `${home.here} of ${home.all} live here` };
