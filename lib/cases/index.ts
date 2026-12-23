@@ -24,16 +24,14 @@ export const RUN = {
   checksums: 132,
 };
 
-/** AI Angels: what stands behind a message, from the product's own feature list. */
+/** AI Angels: what else stands behind a message, from the product's own feature list. */
 export const MESSAGE_PARTS = [
-  { name: "Safety", what: "A classifier and hard blocks, in real time" },
   { name: "Access", what: "One server-side check sets every limit" },
-  { name: "Model", what: "A/B arms, with failover between providers" },
   { name: "Voice", what: "Deepgram, ElevenLabs and realtime calls" },
   { name: "Memory", what: "Facts kept from every turn, a profile every night" },
 ];
 
-/** The admin's companion generator: two cron lanes. */
+/** The admin's companion generator: two cron lanes. How many blocks, and how fast they run, is only drawn. */
 export const LANES = [
   { name: "Quick lane", steps: ["Casting", "Reference images", "Photos"], blocks: 14, seconds: 9 },
   { name: "Slow lane", steps: ["Video"], blocks: 2, seconds: 26 },
@@ -120,9 +118,10 @@ export const MAP = {
 } as const;
 
 /**
- * buybitcoinsmart: all 232 countries in alphabetical order, 1 where an
- * official source could be quoted and a tax guide is live (content/taxes),
- * 0 where research found none (data/tax-research/coverage.md).
+ * buybitcoinsmart: all 232 countries in the order of countries.json, 1
+ * where an official source could be quoted and a tax guide is live
+ * (content/taxes), 0 where research found none
+ * (data/tax-research/coverage.md).
  */
 export const TAX_SOURCES =
   "1000110011111000111101110110111001111000101000010101100001000010000111000010010100000001011100010010100010010100001110100000001001000000000000010010000101100000100011010111010001101010010110010010001100010000000000001011000000000001";
@@ -132,6 +131,8 @@ export const QUOTE = {
   project: "Uniswap",
   status: "Ended",
   quote: "The UNI token airdrop was held on September 1, 2020, at 12:00 am UTC.",
+  /** The words of it that carry the status. */
+  because: "was held on September 1, 2020",
   source: "support.uniswap.org",
   checked: "2026-10-29",
 };
@@ -156,25 +157,25 @@ export const CATCHES: Array<{ claim: string; product: string; caught: string; wh
     claim: "The leaderboard is done.",
     product: "Mars Rally Championship",
     caught: "An audit I asked for",
-    what: "Agents built the leaderboard, and none of them mentioned that anyone could post a time to it. Now the server drives every run again before it counts.",
+    what: "None of the agents that built it mentioned that anyone could post a time. Now the server drives every run again before it counts.",
   },
   {
     claim: "Unpublish these three branches.",
     product: "Ilusalong24",
     caught: "Me",
-    what: "An address check had read a salon's other branches as proof that these were gone. All of them are real. The rule it now follows: a second address is not a move unless the site says so.",
+    what: "All three are real. The rule it has followed since: a second address is not a move unless the salon's own site says so.",
   },
   {
     claim: "24 tax guides, fact checked.",
     product: "buybitcoinsmart",
     caught: "A second agent, told only to refute",
-    what: "They had been through one hostile review already. The second struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
+    what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
   },
   {
     claim: "501 voice lines, recorded.",
     product: "Mars Rally Championship",
     caught: "A speech recogniser",
-    what: "It wrote down what it heard, and a script compared that with the text. Four takes said something else. They were thrown out and recorded again.",
+    what: "It wrote down what it heard. Four takes said something other than the script, and were recorded again.",
   },
 ];
 

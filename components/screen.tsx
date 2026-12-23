@@ -1,47 +1,56 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 
-import { ADMIN_PARTS, AdminDial } from "@/components/admin-dial";
+import { AdminDial } from "@/components/admin-dial";
+import { host } from "@/components/project-parts";
 import type { ShownProject } from "@/lib/live";
-import { projectImage } from "@/lib/projects";
+import { type Crop, type Picture, projectImage } from "@/lib/projects";
 
 const FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Which part of a picture shows, and the shape a screen takes from it, for app/styles/screens.css. */
+const part = (name: string, [x, y, w, h]: Crop, { width, height }: Picture) => ({
+  [`--${name}-x`]: x,
+  [`--${name}-y`]: y,
+  [`--${name}-w`]: w,
+  [`--${name}-ratio`]: (h * height) / (w * width),
+});
 
 /**
  * A product's picture as plain page content: no JS, no WebGL, reduced
  * motion. While the 3D city runs, the same picture stands in it as a lit
  * screen exactly where this figure is, and this one steps back
- * (data-world-screen, components/skyline/). A picture that shows counts
- * says how old they are.
+ * (data-world-screen, components/skyline/). An internal system has no
+ * picture: it is drawn to count, and a wheel of its parts stands there
+ * instead (lib/skyline/pieces.ts). A picture that shows counts says how old
+ * they are. All of a screen leads to the product, like the button that says
+ * so in words.
  */
 export function Screen({ project, share }: { project: ShownProject; share: number }) {
-  const { slug, name, picture, scale } = project;
+  const { slug, name, picture, scale, url } = project;
   if (scale || !picture) {
     return (
       <figure className="screen-figure">
-        <div
-          data-world-screen="dial"
-          data-scale={scale ? `${scale.pages},${scale.routes},${scale.crons}` : undefined}
-          data-names={ADMIN_PARTS.join("|")}
-          className="screen"
-        >
+        <div data-world-screen="wheel" data-scale={scale ? `${scale.pages},${scale.routes},${scale.crons}` : undefined} className="screen">
           {scale ? <AdminDial scale={scale} /> : null}
         </div>
       </figure>
     );
   }
-  const [x, y, w] = picture.crop ?? [0, 0, 1];
-  const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
+  const { crop, tall, gain } = picture;
+  const style = { ...(crop && part("crop", crop, picture)), ...(tall && part("tall", tall, picture)), "--gain": gain } as CSSProperties;
+  const [phone, wide] = [(tall ?? crop)?.[2] ?? 1, crop?.[2] ?? 1];
   return (
-    <figure className="screen-figure">
-      <div data-world-screen={slug} data-crop={picture.crop?.join(",")} className="screen">
+    <figure className="screen-figure" style={style}>
+      <div data-world-screen={slug} data-crop={crop?.join(",")} data-tall={tall?.join(",")} data-gain={gain} className="screen">
         <Image
           src={projectImage(slug)}
           alt={`${name}, as it looked on ${FORMAT.format(new Date(picture.taken))}`}
           width={picture.width}
           height={picture.height}
-          sizes={`(max-width: 1023px) ${Math.round(100 / w)}vw, ${Math.round((share * 100) / w)}vw`}
-          style={{ width: pct(1 / w), left: pct(-x / w), transform: `translateY(${pct(-y)})` }}
+          sizes={`(max-width: 1023px) ${Math.round(100 / phone)}vw, ${Math.round((share * 100) / wide)}vw`}
         />
+        {url ? <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" /> : null}
       </div>
       {picture.dated ? <figcaption className="screen-note">As of {FORMAT.format(new Date(picture.taken))}</figcaption> : null}
     </figure>

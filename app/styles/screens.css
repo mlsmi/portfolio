@@ -1,0 +1,129 @@
+/* The part of the picture that shows, and its shape (components/screen.tsx). */
+.screen-figure {
+  --x: var(--crop-x, 0);
+  --y: var(--crop-y, 0);
+  --w: var(--crop-w, 1);
+  --ratio: var(--crop-ratio, 0.625);
+}
+
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .screen-figure {
+    --x: var(--tall-x, var(--crop-x, 0));
+    --y: var(--tall-y, var(--crop-y, 0));
+    --w: var(--tall-w, var(--crop-w, 1));
+    --ratio: var(--tall-ratio, var(--crop-ratio, 0.625));
+  }
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 1 / var(--ratio);
+  overflow: hidden;
+  background: #050912;
+}
+
+.screen img {
+  position: absolute;
+  left: calc(var(--x) / var(--w) * -100%);
+  width: calc(100% / var(--w));
+  max-width: none;
+  height: auto;
+  transform: translateY(calc(var(--y) * -100%));
+  filter: brightness(var(--gain, 1));
+}
+
+.dial-figure {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 62%;
+}
+
+.screen-note {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+@supports (animation-timeline: view()) {
+  .world[data-live="full"] .screen-note {
+    animation:
+      shade-in linear both,
+      shade-out linear forwards;
+    animation-timeline: --beat, --beat;
+    animation-range:
+      entry 84% entry 98%,
+      exit 0% exit 14%;
+  }
+}
+
+/* The same picture stands in the city, exactly here. */
+.world[data-live="full"] .screen > * {
+  opacity: 0;
+}
+
+.world[data-live="full"] .screen {
+  background: none;
+}
+
+.screen-link {
+  position: absolute;
+  inset: 0;
+}
+
+.world[data-live="full"] .screen-link {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Where it leads, for a pointer resting on it. */
+@media (hover: hover) {
+  .screen-link::after {
+    position: absolute;
+    right: 8%;
+    bottom: 12%;
+    border: 1px solid var(--accent);
+    background: rgb(5 7 13 / 0.9);
+    padding: 0.5rem 0.875rem;
+    color: var(--accent);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    content: attr(data-host) " \2197";
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+  }
+
+  .screen-link:hover::after {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Side by side in the window during a flight, only the one that holds. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+    .world[data-live="full"] .screen-link {
+      animation:
+        reach-in linear both,
+        reach-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 86% entry 98%,
+        exit 0% exit 6%;
+    }
+  }
+}
+
+@keyframes reach-in {
+  from {
+    pointer-events: none;
+  }
+}
+
+@keyframes reach-out {
+  to {
+    pointer-events: none;
+  }
+}

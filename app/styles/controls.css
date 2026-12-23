@@ -1,0 +1,102 @@
+.button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--shade, 5 7 13) / 0.55);
+  padding: 0.5rem 1.125rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    scale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.button-solid {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button-solid:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-accent);
+}
+
+/* Pressed: it gives a little, at once, and comes back slower. */
+.button:active,
+.chip:active {
+  scale: 0.97;
+  transition-duration: 0.05s;
+}
+
+.button-large {
+  min-height: 3.25rem;
+  padding-inline: 1.625rem;
+  font-size: 1.0625rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.chip {
+  min-height: 2.25rem;
+  border: 1px solid var(--line-strong);
+  padding: 0.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    scale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+  }
+}
+
+.skip {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 60;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}

@@ -1,0 +1,259 @@
+/* Commits fall on the city through a plane of light, one square per test.
+   What it stops stands above its story. */
+.gate {
+  --hold: 40svh;
+  --lap: 0;
+}
+
+.gate-pin {
+  display: grid;
+  grid-template-rows: auto minmax(calc(var(--air) * 15rem), 1fr) auto;
+  row-gap: calc((1 - var(--air)) * 1.5rem);
+  padding: 5rem 0 1.5rem;
+}
+
+.gate-head {
+  display: grid;
+  gap: 1rem;
+}
+
+.gate h2 {
+  --far: 1.35;
+  --from: 0%;
+  margin-left: -0.025em;
+  font-size: clamp(2.75rem, 12vw, 4.5rem);
+  line-height: 0.96;
+}
+
+.gate-head p {
+  max-width: 34rem;
+  color: #c3cddb;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.gate-view {
+  position: relative;
+}
+
+/* The city goes dark toward the stories. */
+.world[data-live="full"] .gate-pin::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 62svh;
+  background: linear-gradient(
+    to top,
+    rgb(var(--shade) / 0.96),
+    rgb(var(--shade) / 0.92) 40%,
+    rgb(var(--shade) / 0.7) 56%,
+    rgb(var(--shade) / 0.28) 78%,
+    rgb(var(--shade) / 0)
+  );
+  pointer-events: none;
+}
+
+/* No rain through the words. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] .gate-pin::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 23rem;
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--shade) / 0),
+      rgb(var(--shade) / 0.86) 5rem,
+      rgb(var(--shade) / 0.8) 15rem,
+      rgb(var(--shade) / 0)
+    );
+    pointer-events: none;
+  }
+}
+
+/* The gate runs past both sides of the window. */
+.gate-stage {
+  position: absolute;
+  inset: 0.5rem -55vw 0.75rem -35vw;
+}
+
+.gate-stops {
+  position: absolute;
+  inset: 58% var(--gutter) 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.gate-stops > span {
+  position: relative;
+}
+
+/* Hangs from the commit down to its story: length and lean come from the
+   camera (components/skyline/skyline.tsx). */
+.gate-stops i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: none;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--error), rgb(242 136 155 / 0.3));
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .world[data-live="full"] .gate-stops i {
+    display: block;
+  }
+}
+
+.gate-stops i[data-on="true"] {
+  opacity: 1;
+}
+
+/* What an agent said, struck out, and who struck it. */
+.catches {
+  display: grid;
+  gap: 1rem 2rem;
+  margin-top: 1rem;
+  padding-inline: var(--gutter);
+}
+
+@media (min-width: 40rem) {
+  .catches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.catches li {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.75rem;
+}
+
+.catch-claim {
+  font-size: 1.75rem;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.catch-claim s {
+  color: #a9b5c6;
+  text-decoration: none;
+  background: linear-gradient(var(--error), var(--error)) 0 56% / 100% 3px no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* The line is drawn as the claim is read, or, with the gate in view, as
+   the commit hits it (data-hit, components/skyline/skyline.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .world:not([data-live="full"]) .catch-claim s {
+      animation: strike linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 46%;
+    }
+  }
+
+  .world[data-live="full"] .catch-claim s {
+    transition:
+      background-size 0.5s cubic-bezier(0.3, 0, 0.1, 1),
+      color 0.5s;
+  }
+
+  .world[data-live="full"] li[data-hit="false"] s {
+    color: var(--ink);
+    background-size: 0% 3px;
+  }
+}
+
+@keyframes strike {
+  from {
+    background-size: 0% 3px;
+  }
+}
+
+.catch-by {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.catch-by b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.catch-by span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.catch-what {
+  margin-top: 0.375rem;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .gate {
+    --hold: 36svh;
+    --lap: 35;
+  }
+
+  .gate-pin {
+    grid-template-rows: auto minmax(calc(var(--air) * 9rem), 1fr) auto;
+    padding: 5.5rem 0 clamp(1.5rem, 4svh, 2.75rem);
+  }
+
+  .gate-head {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: end;
+    column-gap: 3rem;
+  }
+
+  .gate h2 {
+    font-size: clamp(3.5rem, min(7.6vw, 12.4svh), 8.5rem);
+  }
+
+  .gate-stage {
+    inset: 0 -14vw;
+  }
+
+  .gate-stops,
+  .catches {
+    width: min(100% - 2 * var(--gutter), var(--measure));
+    margin-inline: auto;
+    gap: clamp(1.5rem, 2.6vw, 3rem);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .gate-stops {
+    inset: 62% 0 0;
+  }
+
+  .catches {
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .catch-claim {
+    font-size: clamp(1.75rem, min(2.6vw, 4.2svh), 2.75rem);
+  }
+
+  .catch-by {
+    margin-top: 0.75rem;
+  }
+
+  .catch-what {
+    margin-top: 0.625rem;
+  }
+}

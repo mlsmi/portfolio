@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PrintButton } from "@/components/print-button";
-import { host } from "@/components/project-parts";
+import { host, roleOf } from "@/components/project-parts";
 import { CHECKS } from "@/lib/cases";
 import { OPEN_TO } from "@/lib/facts";
 import { getGitHubActivity } from "@/lib/github/fetch";
@@ -56,6 +56,11 @@ export default async function Brief() {
               <Link href="/#contact" className="link">
                 {address(siteUrl())}/#contact
               </Link>
+              {SITE.email ? (
+                <a href={`mailto:${SITE.email}`} className="link">
+                  {SITE.email}
+                </a>
+              ) : null}
               <a href={SITE.linkedinUrl} className="link">
                 {address(SITE.linkedinUrl)}
               </a>
@@ -84,7 +89,7 @@ export default async function Brief() {
               <tr key={project.slug}>
                 <th scope="row">
                   <span className="display">{project.name}</span>
-                  <span>{project.role ?? "Built solo"}</span>
+                  <span>{roleOf(project)}</span>
                   {project.url ? (
                     <a href={project.url} className="link">
                       {host(project.url)}

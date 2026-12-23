@@ -1,30 +1,20 @@
-import { QUOTE, TAX_SOURCES, TOWNS } from "@/lib/cases";
+import { QUOTE, TOWNS } from "@/lib/cases";
 import { longDate } from "@/lib/github/calendar";
 
-/** buybitcoinsmart: a square for each of 232 countries, lit where a tax guide could quote an official source. */
-export function TaxSources() {
-  const columns = 29;
-  const d = (bit: "0" | "1") =>
-    [...TAX_SOURCES]
-      .map((b, i) => (b === bit ? `M${(i % columns) * 10} ${Math.floor(i / columns) * 10}h7.4v7.4h-7.4z` : ""))
-      .join("");
-  return (
-    <svg viewBox="0 0 287.4 77.4" role="img" aria-label="232 squares, one per country: 83 are lit" className="block w-full">
-      <path d={d("0")} fill="var(--heat-0)" stroke="var(--line-strong)" strokeWidth="0.5" />
-      <path d={d("1")} fill="var(--accent)" />
-    </svg>
-  );
-}
-
-/** AirdropStop: a published status and the sentence it stands on. */
+/** AirdropStop: a published status and the words in the project's own page that it stands on. */
 export function StatusQuote() {
+  const [before, after] = QUOTE.quote.split(QUOTE.because);
   return (
     <figure className="quote">
       <p>
         <b>{QUOTE.project}</b>
         <span>{QUOTE.status}</span>
       </p>
-      <blockquote>{QUOTE.quote}</blockquote>
+      <blockquote>
+        {before}
+        <mark>{QUOTE.because}</mark>
+        {after}
+      </blockquote>
       <figcaption>
         {QUOTE.source}, checked {longDate(QUOTE.checked)}
       </figcaption>

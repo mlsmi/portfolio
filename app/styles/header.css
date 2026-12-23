@@ -1,0 +1,363 @@
+/* Resizable Navbar: nothing but type over the hero. Once the page scrolls
+   (components/site-header.tsx sets data-scrolled) an opaque plate comes in
+   under it. Only opacity and transforms change, so nothing is laid out. */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.site-bar {
+  position: relative;
+  display: flex;
+  height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: var(--gutter);
+}
+
+.site-bar > a,
+.site-nav {
+  pointer-events: auto;
+}
+
+.site-plate {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* What scrolls under it fades out, it is not cut off. */
+.site-plate::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 1.25rem;
+  background: linear-gradient(to bottom, var(--bg), rgb(5 7 13 / 0));
+}
+
+.site-plate::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[data-scrolled="true"] .site-plate {
+  opacity: 1;
+}
+
+@supports (animation-timeline: scroll()) {
+  .site-plate::after {
+    animation: progress-fill linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes progress-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (scripting: none) {
+  .site-plate {
+    opacity: 1;
+  }
+}
+
+.site-mark {
+  padding-block: 0.75rem;
+  font-size: 1.375rem;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.site-mark:hover {
+  color: var(--accent);
+}
+
+.site-nav {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.site-links {
+  display: none;
+  align-items: center;
+}
+
+.site-links a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  transition: color 0.2s;
+}
+
+.site-links a:hover,
+.site-links a:active,
+.site-links a[aria-current] {
+  color: var(--ink);
+}
+
+/* On a phone: where the visitor is, and the way to everywhere else. */
+.site-now {
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.site-now span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-now svg {
+  width: 0.75rem;
+  flex: none;
+  color: var(--accent);
+}
+
+.site-hire {
+  min-height: 2.75rem;
+  flex: none;
+  margin-left: 0.25rem;
+  padding-inline: 1rem;
+}
+
+/* Over the hero, whose own button is the loud one. */
+body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
+  border-color: var(--line-strong);
+  background: rgb(5 7 13 / 0.35);
+  color: var(--ink);
+}
+
+.motion-toggle {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.motion-toggle:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 23.99rem) {
+  .site-mark {
+    font-size: 1.1875rem;
+  }
+
+  .site-now,
+  .site-hire {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .site-hire {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .site-bar {
+    height: 4.25rem;
+  }
+
+  .site-links {
+    display: flex;
+  }
+
+  .site-now {
+    display: none;
+  }
+
+  .site-hire {
+    margin-left: 0.5rem;
+  }
+
+  /* Where the city runs, the bar floats: name and links close up over a
+     plate of its own. */
+  body:has(.world[data-live="full"]) {
+    .site-header {
+      --bar: min(46rem, 100cqw - 1.5rem);
+      --in: calc((100cqw - var(--bar)) / 2 - var(--gutter));
+    }
+
+    .site-plate {
+      inset: 0.625rem auto auto calc((100cqw - var(--bar)) / 2);
+      width: var(--bar);
+      height: 3.5rem;
+      border: 1px solid var(--line-strong);
+      background: #060a13;
+      transform: scaleX(1.3);
+      transition:
+        opacity 0.3s,
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .site-plate::before {
+      display: none;
+    }
+
+    .site-plate::after {
+      inset: auto -1px -1px;
+    }
+
+    .site-mark,
+    .site-nav {
+      transition:
+        color 0.2s,
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-scrolled="true"] .site-plate {
+      transform: none;
+    }
+
+    [data-scrolled="true"] .site-mark {
+      transform: translate(calc(var(--in) + 1rem), 0.25rem);
+    }
+
+    [data-scrolled="true"] .site-nav {
+      transform: translate(calc(-1 * var(--in) - 0.375rem), 0.25rem);
+    }
+  }
+}
+
+/* Every section and product, from below (components/sheet.tsx). */
+.menu > li {
+  border-top: 1px solid var(--line-strong);
+}
+
+.menu > li > a {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.menu b {
+  font-size: 1.625rem;
+}
+
+.menu span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.menu [data-now] {
+  color: var(--accent);
+}
+
+.menu-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.menu-products a {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+}
+
+.menu-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.menu-foot > * {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+}
+
+.menu-foot .motion-toggle {
+  width: auto;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.625rem;
+}
+
+/* Nothing on a still page needs stopping. */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .motion-toggle {
+    display: none;
+  }
+}
+
+.footer {
+  background: linear-gradient(to bottom, rgb(5 7 13 / 0), rgb(5 7 13 / 0.9) 60%);
+  padding-block: 2.5rem 2rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+
+/* More to hit than there is to see. */
+.footer .link {
+  margin-block: -0.75rem;
+  padding-block: 0.75rem;
+}
+
+/* The 404 and the contact form's answers without JS. */
+.message-page {
+  display: flex;
+  min-height: 86svh;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-block: 8rem 4rem;
+}
+
+.message-page h1 {
+  font-size: clamp(3.5rem, 11vw, 9rem);
+}
+
+.message-page p {
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}

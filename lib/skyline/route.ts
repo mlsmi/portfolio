@@ -40,6 +40,8 @@ export type Way = {
   climb: number;
   /** Degrees it swings round to the right. */
   swing: number;
+  /** How much sooner it looks at where it goes than it gets there: 1 is twice as soon. */
+  ahead?: number;
 };
 
 export const STRAIGHT: Way = { back: 0, climb: 0, swing: 0 };
@@ -52,6 +54,7 @@ export function fly(from: Shot, to: Shot, t: number, way = STRAIGHT): Shot {
   const e = smooth(t);
   const arc = Math.sin(Math.PI * e);
   const mid = mixShot(from, to, e);
+  if (way.ahead) mid.target = mixShot(from, to, smooth(Math.min(1, t * (1 + way.ahead)))).target;
   const distance = mid.distance * (1 + arc * way.back);
   const level = (Math.asin(Math.max(-1, Math.min(1, (LOWEST - mid.target[1]) / distance))) * 180) / Math.PI;
   return { ...mid, distance, pitch: Math.max(level, mid.pitch + arc * way.climb), yaw: mid.yaw + arc * way.swing };
@@ -94,4 +97,25 @@ export function screenState(
     }
   }
   return { risen, power };
+}
+
+/**
+ * A way through 0..1 that takes its time around `at`: `more` times as long
+ * there as it would, over about `width` to either side. It never turns
+ * back, and starts and ends where it did.
+ */
+export function linger(at: number, width: number, more: number): (u: number) => number {
+  const steps = 96;
+  const cost = [0];
+  for (let i = 1; i <= steps; i++) {
+    const off = ((i - 0.5) / steps - at) / width;
+    cost.push(cost[i - 1] + 1 + more * Math.exp(-off * off));
+  }
+  const all = cost[steps];
+  return (u) => {
+    const spent = clamp01(u) * all;
+    let i = 1;
+    while (i < steps && cost[i] < spent) i++;
+    return (i - 1 + (spent - cost[i - 1]) / (cost[i] - cost[i - 1])) / steps;
+  };
 }

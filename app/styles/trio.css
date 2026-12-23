@@ -1,0 +1,256 @@
+.trio-pin {
+  padding: 5rem 0 calc(3rem - var(--air) * 1.5rem);
+}
+
+.trio-heading {
+  padding-inline: var(--gutter);
+  font-size: clamp(2.5rem, 10.5vw, 3.5rem);
+  line-height: 0.96;
+}
+
+.trio-tabs {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  margin-top: 1.25rem;
+  padding-inline: var(--gutter);
+  grid-template-columns: repeat(3, auto);
+}
+
+.trio-tabs button {
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.trio-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+
+/* Pages to swipe, the next one always showing its edge. */
+.trio-row {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  padding-inline: var(--gutter);
+  grid-auto-columns: min(86vw, 26rem);
+  grid-auto-flow: column;
+  scroll-padding-inline: var(--gutter);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.trio-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  border: 1px solid var(--line-strong);
+  background: rgb(7 10 18 / 0.94);
+  padding-bottom: 1rem;
+  scroll-snap-align: start;
+}
+
+.trio-item > :not(.screen-figure) {
+  margin-inline: 1rem;
+}
+
+.trio-item .screen {
+  --flat: 1;
+}
+
+.world[data-live="full"] .trio-item .screen > * {
+  opacity: 1;
+}
+
+.trio-name {
+  font-size: 2.25rem;
+}
+
+.trio-figure {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.trio-figure b {
+  margin-right: 0.125rem;
+  color: var(--ink);
+  font-size: 1.5rem;
+}
+
+.trio-pitch {
+  margin-top: 0.5rem;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The rule, and what shows that it is kept. */
+.trio-proof {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.trio-proof > p {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.875rem;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.trio-proof > p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.trio-item .stop-actions {
+  margin-top: auto;
+}
+
+@media (max-width: 47.99rem) {
+  .trio-item .button {
+    padding-inline: 0.8125rem;
+  }
+}
+
+/* Wide: three columns whose rows line up, under one long screen. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .trio-pin {
+    display: grid;
+    width: min(100%, var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(0.75rem, 2.2svh, 1.5rem);
+    padding: 5.25rem var(--gutter) clamp(1.25rem, 3.4svh, 2.25rem);
+  }
+
+  .trio-heading {
+    padding: 0;
+    font-size: clamp(2.25rem, min(4.4vw, 7svh), 5rem);
+  }
+
+  .trio-tabs {
+    display: none;
+  }
+
+  .trio-row {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    grid-template-rows: repeat(4, auto);
+    align-content: space-between;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: clamp(0.75rem, 2.2svh, 1.5rem) clamp(1.5rem, 3.4vw, 4rem);
+  }
+
+  .trio-item {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+
+  .trio-item > :not(.screen-figure) {
+    margin-inline: 0;
+  }
+
+  .trio-item .screen {
+    --flat: 0;
+  }
+
+  .world[data-live="full"] .trio-item .screen > * {
+    opacity: 0;
+  }
+
+  .trio-name {
+    font-size: clamp(2rem, min(3.1vw, 5.4svh), 3.25rem);
+  }
+
+  .trio-item .stop-actions {
+    margin: 0;
+  }
+
+  /* Low windows: the screens give way first, then the lines draw together. */
+  .trio-item .screen {
+    width: 100%;
+    max-height: max(6rem, 100svh - 38rem);
+  }
+
+  @media (max-height: 50rem) {
+    .trio-heading {
+      font-size: clamp(2rem, min(4.4vw, 6svh), 5rem);
+    }
+
+    .trio-pitch,
+    .trio-proof > p {
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+
+    .trio-pitch {
+      margin-top: 0.25rem;
+    }
+
+    .trio-proof {
+      gap: 0.75rem;
+    }
+
+    .trio-proof > p {
+      padding-top: 0.625rem;
+    }
+
+    .quote {
+      gap: 0.5rem;
+    }
+
+    .grammar :is(th, td) {
+      padding-block: 0.1875rem;
+    }
+  }
+
+  @media (max-height: 43.99rem) {
+    .trio-item header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.75rem;
+    }
+
+    .trio-name {
+      font-size: 2rem;
+    }
+
+    .trio-figure {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .trio-figure b {
+      font-size: 1.125rem;
+    }
+  }
+
+  .world[data-live="full"] .trio-pin::before {
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--shade) / 0.8) 51svh,
+      rgb(var(--shade) / 0) 59svh,
+      rgb(var(--shade) / 0) 66svh,
+      rgb(var(--shade) / 0.6) 78svh,
+      rgb(var(--shade) / 0.9) 90svh,
+      rgb(var(--shade) / 0.92)
+    );
+  }
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, fly, locate, ramp, screenState } from "./route";
+import { type Beat, fly, linger, locate, ramp, screenState } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -50,6 +50,16 @@ test("fly starts and ends on its shots, whatever way it takes between them", () 
   assert.equal(fly(a, b, 0.5).distance, 20);
 });
 
+test("a flight that looks ahead turns to where it goes before it gets there", () => {
+  const a = shot([0, 3, 0], { yaw: 0, pitch: 5, distance: 20, fov: 34 });
+  const b = shot([12, 3, 0], { yaw: 0, pitch: 5, distance: 40, fov: 34 });
+  const way = { back: 0, climb: 0, swing: 0 };
+  const early = fly(a, b, 0.5, { ...way, ahead: 1 });
+  assert.equal(early.target[0], 12);
+  assert.equal(early.distance, fly(a, b, 0.5, way).distance);
+  assert.deepEqual(fly(a, b, 0, { ...way, ahead: 1 }).target, a.target);
+});
+
 test("fly never dives under the floor", () => {
   const a = shot([0, 3.3, 10], { yaw: 0, pitch: 4, distance: 22, fov: 34 });
   for (let t = 0; t <= 1; t += 0.05) assert.ok(toPose(fly(a, a, t, { back: 0.6, climb: -30, swing: 0 })).y > 0.99, `at ${t}`);
@@ -70,6 +80,24 @@ test("the next screens rise before they light, and half way both are lit", () =>
   const end = screenState(3, here, next, 1);
   assert.deepEqual(end.power, [0, 1, 1]);
   assert.deepEqual(end.risen, [0, 1, 1]);
+});
+
+test("lingering slows down around one place, and never turns back", () => {
+  const way = linger(0.7, 0.07, 2.4);
+  assert.equal(way(0), 0);
+  assert.ok(Math.abs(way(1) - 1) < 1e-9);
+  let last = 0;
+  for (let u = 0.01; u <= 1; u += 0.01) {
+    assert.ok(way(u) > last, `at ${u}`);
+    last = way(u);
+  }
+  // As much scroll again as anywhere else goes into the stretch around it.
+  const spent = (from: number, to: number) => {
+    let n = 0;
+    for (let u = 0; u <= 1; u += 0.001) if (way(u) >= from && way(u) <= to) n++;
+    return n;
+  };
+  assert.ok(spent(0.65, 0.75) > spent(0.2, 0.3) * 2);
 });
 
 test("ramp is flat outside its range", () => {

@@ -2,32 +2,45 @@ import Link from "next/link";
 
 import { ContactForm } from "@/components/contact-form";
 import { LocalTime } from "@/components/local-time";
+import { ShareBrief } from "@/components/share-brief";
 import { OPEN_TO } from "@/lib/facts";
 import { SITE } from "@/lib/site-config";
 
 /**
- * Back over the whole city, every product lit, and the reason for the
- * page. The city stands in data-world-stage and scrolls with it.
+ * The end of the year, and past it an empty plot: tomorrow. It goes up as
+ * the form is filled in (lib/plot.ts) and stands where data-world-stage
+ * is. The words stand on the horizon behind it, as the name does in the
+ * hero, so nothing around them may open a stacking context (app/world.css
+ * .world).
  */
 export function Finale() {
   return (
     <section id="contact" data-beat="finale" aria-labelledby="contact-heading" className="finale">
-      <div className="wrap finale-body front">
+      <div className="wrap finale-body">
         <div aria-hidden data-world-stage className="finale-stage" />
-        <h2 id="contact-heading" className="display">
+        <h2 id="contact-heading" className="display finale-title">
           Hire me
         </h2>
-        <div className="finale-copy">
+        <div className="finale-copy front">
           <p>
             I take a product from an empty repository to production, and then to the people searching for it. Six of the eight above I built
             alone, four of them in 2026. On the other two I lead the team.
           </p>
           <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
         </div>
-        <div className="finale-form">
+        <div className="finale-form front">
           <ContactForm />
         </div>
-        <dl className="finale-facts">
+        <div className="finale-brief front">
+          <p>To pass on, or to print: everything above on one A4 page.</p>
+          <div>
+            <Link href="/brief" className="button">
+              One-page brief
+            </Link>
+            <ShareBrief />
+          </div>
+        </div>
+        <dl className="finale-facts front">
           {OPEN_TO.map((fact) => (
             <div key={fact.label}>
               <dt>{fact.label}</dt>
@@ -38,7 +51,7 @@ export function Finale() {
             </div>
           ))}
         </dl>
-        <ul className="finale-links">
+        <ul className="finale-links front">
           <li>
             <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
               LinkedIn
@@ -49,11 +62,13 @@ export function Finale() {
               GitHub
             </a>
           </li>
-          <li>
-            <Link href="/brief" className="link">
-              One-page brief
-            </Link>
-          </li>
+          {SITE.email ? (
+            <li>
+              <a href={`mailto:${SITE.email}`} className="link">
+                {SITE.email}
+              </a>
+            </li>
+          ) : null}
         </ul>
       </div>
     </section>

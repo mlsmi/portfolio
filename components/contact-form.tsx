@@ -3,14 +3,15 @@
 import { useRef, useState } from "react";
 
 import { type Field, type FieldErrors, LIMITS, validate } from "@/lib/contact/validate";
+import { setPlot } from "@/lib/plot";
 import { SITE } from "@/lib/site-config";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
-const FIELDS: Array<{ name: Field; label: string; type?: string; rows?: number }> = [
+const FIELDS: Array<{ name: Field; label: string; type?: string; rows?: number; help?: string }> = [
   { name: "name", label: "Name", type: "text" },
   { name: "email", label: "Email", type: "email" },
-  { name: "message", label: "What are you building?", rows: 4 },
+  { name: "message", label: "The role or the project", rows: 4, help: "A link to the job description is enough." },
 ];
 
 const FAILED = "It did not go through. Please reach me here instead:";
@@ -58,6 +59,7 @@ export function ContactForm() {
     }).catch(() => null);
     if (res?.ok) {
       setStatus("sent");
+      setPlot({ sent: true });
       return;
     }
     if (res?.status === 400) {
@@ -70,6 +72,13 @@ export function ContactForm() {
     setStatus("error");
     setNote(NOTES[res?.status ?? 0] ?? FAILED);
   }
+
+  /** How many fields hold something that could be sent. */
+  const count = () => {
+    if (!form.current) return;
+    const checked = validate(Object.fromEntries(new FormData(form.current)));
+    setPlot({ floors: checked.values ? FIELDS.length : FIELDS.length - FIELDS.filter((f) => checked.errors[f.name]).length });
+  };
 
   if (status === "sent") {
     return (
@@ -84,7 +93,7 @@ export function ContactForm() {
   }
 
   return (
-    <form ref={form} action="/api/contact" method="post" onSubmit={onSubmit} noValidate className="form">
+    <form ref={form} action="/api/contact" method="post" onSubmit={onSubmit} onInput={count} noValidate className="form">
       {FIELDS.map((field) => {
         const error = errors[field.name];
         const shared = {
@@ -93,12 +102,17 @@ export function ContactForm() {
           required: true,
           maxLength: LIMITS[field.name],
           "aria-invalid": error ? true : undefined,
-          "aria-describedby": error ? `contact-${field.name}-error` : undefined,
+          "aria-describedby": error ? `contact-${field.name}-error` : field.help ? `contact-${field.name}-help` : undefined,
           onChange: error ? () => setErrors((found) => ({ ...found, [field.name]: undefined })) : undefined,
         };
         return (
           <div key={field.name} className="field" data-field={field.name}>
             <label htmlFor={shared.id}>{field.label}</label>
+            {field.help ? (
+              <p id={`contact-${field.name}-help`} className="field-help">
+                {field.help}
+              </p>
+            ) : null}
             {field.rows ? <textarea {...shared} rows={field.rows} /> : <input {...shared} type={field.type} autoComplete={field.name} />}
             {error ? (
               <p id={`contact-${field.name}-error`} className="field-error">

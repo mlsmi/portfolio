@@ -1,0 +1,387 @@
+.stop,
+.trio {
+  --hold: 0svh;
+  --lap: 0;
+}
+
+.run {
+  --hold: 32svh;
+  --lap: 0;
+}
+
+.stop-pin {
+  padding: 5rem var(--gutter) 3rem;
+}
+
+.stop-copy {
+  --gap: 1.25rem;
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+}
+
+.stop-copy h3 {
+  margin-left: -0.025em;
+  font-size: clamp(3.25rem, 15vw, 5rem);
+  line-height: 0.92;
+}
+
+.stop-role {
+  margin-top: calc(0.75rem - var(--gap));
+  color: var(--accent);
+  font-size: 0.9375rem;
+}
+
+.stop-pitch {
+  margin-top: 0.375rem;
+  color: #c3cddb;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.metrics > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.75rem;
+}
+
+.metrics dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.metrics dd {
+  font-size: clamp(1.875rem, 3.1vw, 3rem);
+}
+
+.story {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.story > div {
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Either here or on the sheet with the details. */
+.stop-copy > .story {
+  display: var(--story, grid);
+}
+
+/* Each label opens its own paragraph. */
+.story :is(dt, dd) {
+  display: inline;
+}
+
+.story dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.story dt::after {
+  content: " ";
+}
+
+.stop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Three do not fit beside one another on a phone: the first gets a row of its own. */
+@media (max-width: 47.99rem) {
+  .stop-actions:has(> .button ~ .button ~ .button) > .button {
+    flex: 1 1 auto;
+  }
+
+  .stop-actions:has(> .button ~ .button ~ .button) > .button-solid {
+    flex-basis: 100%;
+  }
+}
+
+.stop-artefact {
+  margin-top: 2rem;
+}
+
+/* On phones the screen holds at the top and the copy slides over it. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-width: 63.99rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-aspect-ratio: 1/1) {
+  .world:not([data-flat]) .stop-pin,
+  .world:not([data-flat]) .trio-pin {
+    position: relative;
+    top: 0;
+    min-height: 0;
+  }
+
+  .world:not([data-flat]) .stop-pin {
+    padding: 5.25rem 0 0;
+    z-index: auto;
+  }
+
+  .world:not([data-flat]) .stop-screen {
+    position: sticky;
+    top: 5.25rem;
+    z-index: 3;
+    padding-inline: var(--gutter);
+  }
+
+  /* What is built gets more room than a picture. */
+  .world:not([data-flat]) :is([data-look="wheel"], [data-look="valley"]) .stop-screen {
+    height: 42svh;
+    padding: 0;
+  }
+
+  .world:not([data-flat]) :is([data-look="screen"], [data-look="wheel"], [data-look="valley"]) .stop-copy {
+    padding-bottom: 3.5rem;
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--shade) / 0),
+      rgb(var(--shade) / 0.94) 3.5rem,
+      rgb(var(--shade) / 0.94) calc(100% - 3.5rem),
+      rgb(var(--shade) / 0)
+    );
+  }
+
+  /* One drawing each: a set piece is one, and where a drawing tells the
+     story, its words are in the details. */
+  .world:not([data-flat]) :is([data-look="screen"], [data-look="band"]) {
+    --story: none;
+    --sheet-story: grid;
+  }
+
+  .world:not([data-flat]) :is([data-look="wheel"], [data-look="valley"]) .stop-artefact {
+    display: none;
+  }
+
+  .world:not([data-flat]) .stop-copy {
+    padding: 4rem var(--gutter) 1.5rem;
+    background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 3.5rem);
+  }
+
+  .world:not([data-flat]) .stop-artefact {
+    margin-top: 0;
+    padding: 0 var(--gutter) 3rem;
+    background: linear-gradient(to top, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 3rem);
+  }
+
+  /* An upright tablet has room for all of it. */
+  @media (min-width: 48rem) {
+    .world:not([data-flat]) .stop-pin {
+      min-height: 100svh;
+    }
+
+    .world:not([data-flat]) :is([data-look="screen"], [data-look="band"]) {
+      --story: grid;
+      --sheet-story: none;
+    }
+  }
+
+  /* The sheet is taller than the window: it scrolls, and does not fade. */
+  .world[data-live="full"] .stop-pin,
+  .world[data-live="full"] .trio-pin,
+  .world[data-live="full"] .stop .cascade > *,
+  .world[data-live="full"] .stop .beat-copy,
+  .world[data-live="full"] .trio .cascade > *,
+  .world[data-live="full"] .trio .herald,
+  .world[data-live="full"] .trio .screen-note {
+    animation: none;
+  }
+
+  /* These hold, but after something that does not: there is nothing to fly
+     away from, so they come in like any page. */
+  .world[data-live="full"] :is(.stop + .run, .trio + .gate) .pin {
+    animation: stay-out linear;
+    animation-timeline: --beat;
+    animation-range: exit 0% exit 30%;
+  }
+
+  .world[data-live="full"] :is(.stop + .run, .trio + .gate) :is(.beat-copy:not(.cascade), .cascade > *) {
+    animation: copy-out linear forwards;
+    animation-timeline: --beat;
+    animation-range: exit 0% exit calc(18% - var(--n, 0) * 2%);
+  }
+
+  /* Gone with the screen it belongs to, once the copy has covered that. */
+  .world[data-live="full"] .stop .screen-note {
+    animation-range:
+      entry 78% entry 96%,
+      contain 2% contain 14%;
+  }
+}
+
+/* Wide: copy on one side, on the other what the product is shown with. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .stop,
+  .run,
+  .trio {
+    --hold: 40svh;
+    --lap: 35;
+  }
+
+  .stop-pin {
+    --copy: minmax(0, 5fr);
+    --show: minmax(0, 7fr);
+    display: grid;
+    width: min(100%, var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    grid-template-columns: var(--copy) var(--show);
+    grid-template-rows: minmax(15rem, 1fr) auto;
+    grid-template-areas:
+      "copy screen"
+      "copy artefact";
+    gap: clamp(0.875rem, 2.4svh, 1.5rem) clamp(2.5rem, 4.5vw, 5rem);
+    padding: 5.25rem var(--gutter) clamp(1.25rem, 3.4svh, 2.25rem);
+  }
+
+  .stop[data-side="left"] .stop-pin {
+    grid-template-columns: var(--show) var(--copy);
+    grid-template-areas:
+      "screen copy"
+      "artefact copy";
+  }
+
+  .stop-screen {
+    display: grid;
+    grid-area: screen;
+    container-type: size;
+    align-content: center;
+    justify-content: center;
+  }
+
+  .stop-screen .screen-figure {
+    --note: 0rem;
+    width: min(100cqw, (100cqh - var(--note)) / var(--ratio, 0.625));
+  }
+
+  .stop-screen .screen-figure:has(figcaption) {
+    --note: 1.75rem;
+  }
+
+  /* One large screen, and nothing else. */
+  .stop[data-look="screen"] .stop-pin {
+    --copy: minmax(0, 4fr);
+    --show: minmax(0, 8fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "copy screen";
+  }
+
+  /* A low, wide screen, and the drawing under it at least as large. */
+  .stop[data-look="band"] .stop-pin {
+    grid-template-rows: minmax(calc(18rem - var(--air) * 9rem), 1fr) auto;
+  }
+
+  .stop[data-look="band"] .stop-screen {
+    align-content: end;
+  }
+
+  @media (min-height: 48rem) {
+    .stop[data-look="band"] .stop-artefact {
+      min-height: calc((100svh - 8.5rem) * 6 / 11);
+    }
+  }
+
+  /* What is built out of data gets the whole side. */
+  .stop[data-look="valley"] .stop-pin {
+    --copy: minmax(0, 4fr);
+    --show: minmax(0, 8fr);
+    grid-template-areas:
+      "copy screen"
+      "artefact artefact";
+  }
+
+  .stop-copy {
+    grid-area: copy;
+    --gap: clamp(0.75rem, 4svh - 0.75rem, 1.75rem);
+    align-content: center;
+  }
+
+  .stop-copy h3 {
+    font-size: clamp(3rem, min(7vw, 15svh - 2.25rem), 7.5rem);
+  }
+
+  .stop:is([data-look="screen"], [data-look="valley"]) .stop-copy h3 {
+    font-size: clamp(3rem, min(6.25vw, 15svh - 2.75rem), 6.75rem);
+  }
+
+  .stop-artefact {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    grid-area: artefact;
+  }
+
+  .story {
+    gap: clamp(0.5rem, 1.4svh, 0.875rem);
+  }
+
+  @media (max-width: 75rem) {
+    .stop-copy h3 {
+      font-size: clamp(3rem, min(6.25vw, 15svh - 2.25rem), 7.5rem);
+    }
+  }
+
+  @media (max-width: 90rem) {
+    .stop-actions .button {
+      padding-inline: 0.875rem;
+    }
+  }
+
+  @media (max-height: 50rem) {
+    .stop-pin {
+      padding-block: 4.875rem 1rem;
+    }
+
+    .story > div {
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+  }
+
+  /* No room for the story beside these two. */
+  @media (max-width: 74.99rem) {
+    .stop:is([data-look="screen"], [data-look="valley"]) {
+      --story: none;
+      --sheet-story: grid;
+    }
+  }
+
+  @media (max-height: 43.99rem) {
+    .stop[data-look="valley"] {
+      --story: none;
+      --sheet-story: grid;
+    }
+  }
+
+  /* On the copy's side of the picture. */
+  .world[data-live="full"] .stop-pin::before {
+    --shadow:
+      rgb(var(--shade) / 0.93) 18%, rgb(var(--shade) / 0.84) 30%, rgb(var(--shade) / 0.58) 39%, rgb(var(--shade) / 0.24) 47%,
+      rgb(var(--shade) / 0.06) 54%, rgb(var(--shade) / 0) 60%;
+    background: linear-gradient(to right, var(--shadow));
+  }
+
+  .world[data-live="full"] .stop[data-side="left"] .stop-pin::before {
+    background: linear-gradient(to left, var(--shadow));
+  }
+
+  .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {
+    --shadow:
+      rgb(var(--shade) / 0.93) 14%, rgb(var(--shade) / 0.82) 24%, rgb(var(--shade) / 0.5) 32%, rgb(var(--shade) / 0.16) 39%,
+      rgb(var(--shade) / 0) 46%;
+  }
+}

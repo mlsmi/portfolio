@@ -1,0 +1,461 @@
+.world {
+  /* 1 where sections hold on screen and need room to do it. Decided
+     without waiting for the script, so nothing below moves later. */
+  --air: 0;
+  /* 1 for the wide composition; components/skyline/scenes.ts reads it. */
+  --wide: 0;
+  --shade: 5 7 13;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+  .world:not([data-flat]) {
+    --air: 1;
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .world {
+    --wide: 1;
+  }
+}
+
+/* Layers, back to front: name 0, city 2, copy 3. Nothing around the name
+   may open a stacking context, or the city could not stand in front of
+   it. */
+.world-view {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 100lvh;
+  margin-bottom: -100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.world[data-live="still"] .world-view {
+  position: absolute;
+  inset-inline: 0;
+  margin-bottom: 0;
+}
+
+.world[data-flat] .world-view {
+  display: none;
+}
+
+.world-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Landed, the calendar lies exactly on it, and takes over within the frame. */
+.world[data-landed="true"] .world-view canvas {
+  opacity: 0;
+}
+
+.front {
+  position: relative;
+  z-index: 3;
+}
+
+/* A section, the part of it that holds on screen, and for how long.
+   --lap: how much of its way in, in hundredths of the window, it makes
+   while the one before still holds (whose --hold has to be longer). The
+   flight between the two is the rest of it, --leg. */
+.beat {
+  --hold: 0svh;
+  --lap: 0;
+  --leg: calc(100 - var(--lap));
+  position: relative;
+  scroll-margin-top: calc(var(--air) * (-5rem - 1px));
+}
+
+@supports (animation-timeline: view()) {
+  .beat {
+    margin-top: calc(var(--air) * var(--lap) * -1svh);
+  }
+
+  /* Until the script runs, each slides over the last like a card. */
+  .world:not([data-live], [data-flat]) .beat {
+    background: var(--bg);
+  }
+}
+
+.beat::after {
+  content: "";
+  display: block;
+  height: calc(var(--air) * var(--hold));
+}
+
+.pin {
+  position: relative;
+  z-index: 3;
+  min-height: calc(var(--air) * 100svh);
+}
+
+/* --over is how much taller than the window it is (set by
+   components/skyline/skyline.tsx): that much scrolls by before it holds. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+  .world:not([data-flat]) .pin {
+    position: sticky;
+    top: calc(-1 * var(--over, 0px));
+  }
+}
+
+/* Two pins share the window during a flight. Only what stands in them
+   takes the pointer, never the empty layer. */
+.world[data-live="full"] .pin,
+.world[data-live="full"] .pin .cascade,
+.world[data-live="full"] .pin .overview-body {
+  pointer-events: none;
+}
+
+.world[data-live="full"] .pin .beat-copy:not(.cascade),
+.world[data-live="full"] .pin .cascade > :not(.screen-figure),
+.world[data-live="full"] .pin .activity-body {
+  pointer-events: auto;
+}
+
+/* Between two sections there is only the flight, and the name of what
+   comes next, large, on its way to its place (.herald). The other copy
+   comes up where it will stand, once the camera is nearly there, and is
+   gone before the camera sets off again. The page would carry it along
+   meanwhile, so the pin takes that much back. Whatever has focus is always
+   shown, and scrolls like any page. Ranges are shares of the flight. */
+@supports (animation-timeline: view()) {
+  .world[data-live="full"] .beat {
+    view-timeline: --beat block;
+    /* The window's own edges, not the page's scroll-padding. */
+    view-timeline-inset: 0px;
+  }
+
+  .world[data-live="full"] .pin {
+    animation:
+      stay-in linear,
+      stay-out linear;
+    animation-timeline: --beat, --beat;
+    animation-range:
+      entry calc((var(--lap) + var(--leg) * 0.2) * 1%) entry 100%,
+      exit 0% exit 30%;
+  }
+
+  .world[data-live="full"] .beat-copy:not(.cascade),
+  .world[data-live="full"] .cascade > :not(.screen-figure) {
+    animation:
+      copy-in linear both,
+      copy-out linear forwards;
+    animation-timeline: --beat, --beat;
+    animation-range:
+      entry calc((var(--lap) + var(--leg) * (0.62 + var(--n, 0) * 0.04)) * 1%) entry
+        calc((var(--lap) + var(--leg) * (0.88 + var(--n, 0) * 0.025)) * 1%),
+      exit 0% exit calc(18% - var(--n, 0) * 2%);
+  }
+
+  .world[data-live="full"] .pin .herald {
+    transform-origin: 0 var(--from, 50%);
+    animation:
+      herald linear both,
+      copy-out linear forwards;
+    animation-timeline: --beat, --beat;
+    animation-range:
+      entry calc((var(--lap) + var(--leg) * var(--when, 0.24)) * 1%) entry calc((var(--lap) + var(--leg) * 0.94) * 1%),
+      exit 0% exit 18%;
+  }
+
+  .world[data-live="full"] .pin:has(:focus-visible),
+  .world[data-live="full"] .beat-copy:focus-within,
+  .world[data-live="full"] .cascade:focus-within > * {
+    animation: none;
+  }
+}
+
+/* What darkens the picture behind the copy comes and goes with it. */
+@supports (animation-timeline: view()) {
+  .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .trio-pin, .gate-pin, .stack-pin)::before,
+  .world[data-live="full"] .ride-pin::after {
+    animation:
+      shade-in linear both,
+      shade-out linear forwards;
+    animation-timeline: --beat, --beat;
+    animation-range:
+      entry calc((var(--lap) + var(--leg) * 0.4) * 1%) entry calc((var(--lap) + var(--leg) * 0.94) * 1%),
+      exit 0% exit 28%;
+  }
+}
+
+.cascade > :nth-child(2) {
+  --n: 1;
+}
+
+.cascade > :nth-child(3) {
+  --n: 2;
+}
+
+.cascade > :nth-child(4) {
+  --n: 3;
+}
+
+.cascade > :nth-child(5) {
+  --n: 4;
+}
+
+@keyframes stay-in {
+  from {
+    transform: translateY(calc(var(--leg) * -0.8svh));
+  }
+}
+
+@keyframes stay-out {
+  to {
+    transform: translateY(30svh);
+  }
+}
+
+@keyframes herald {
+  from {
+    opacity: 0;
+    transform: scale(var(--far, 1.75));
+    pointer-events: none;
+  }
+  38% {
+    opacity: 1;
+  }
+}
+
+@keyframes copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+    pointer-events: none;
+  }
+}
+
+@keyframes copy-out {
+  to {
+    opacity: 0;
+    transform: translateY(-2rem);
+    pointer-events: none;
+  }
+}
+
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Labels the city carries itself. */
+.world-tip,
+.world-flag,
+.world-mark,
+.world-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.world-tip {
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  padding: 0.375rem 0.625rem;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.world-tip[data-on="true"] {
+  opacity: 1;
+}
+
+/* A flag on a day: a hairline up from its roof. */
+.world-flag {
+  --high: clamp(3rem, 12vh, 7rem);
+  --rise: calc(var(--high) - var(--cut, 0px));
+  opacity: 0;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .world-flag {
+    --high: clamp(1rem, 4vh, 3rem);
+  }
+}
+
+.world-flag::before {
+  content: "";
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0;
+  width: 1px;
+  height: max(0rem, var(--rise) + 2.5rem);
+  background: linear-gradient(to top, var(--accent), rgb(103 224 244 / 0.3));
+}
+
+.world-flag p {
+  position: absolute;
+  bottom: calc(var(--rise) + 0.375rem);
+  left: 0;
+  padding: 0.25rem 0.75rem 0.375rem;
+  color: var(--ink);
+  line-height: 1.35;
+  background: linear-gradient(to right, rgb(var(--shade) / 0.94) 60%, rgb(var(--shade) / 0.5));
+}
+
+.world-flag[data-turned="true"] p {
+  right: 0;
+  left: auto;
+  text-align: right;
+  background: linear-gradient(to left, rgb(var(--shade) / 0.94) 60%, rgb(var(--shade) / 0.5));
+}
+
+.world-flag b {
+  display: block;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* A word on a set piece, on a short line over the place it names. */
+.world-mark {
+  --rise: 1.75rem;
+  opacity: 0;
+}
+
+.world-mark::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: var(--rise);
+  background: linear-gradient(to top, var(--mark, var(--ink)), transparent);
+}
+
+.world-mark p {
+  position: absolute;
+  bottom: var(--rise);
+  left: 0;
+  padding: 0.125rem 0.5rem;
+  color: #c3cddb;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  background: rgb(var(--shade) / 0.72);
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+}
+
+.world-mark b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.world-mark[data-world-mark="run:refused"],
+.world-mark[data-world-mark="run:lost"] {
+  --rise: 3.25rem;
+  --mark: var(--error);
+}
+
+.world-mark[data-world-mark="run:refused"] b,
+.world-mark[data-world-mark="run:lost"] b {
+  color: var(--error);
+}
+
+/* Too many words for a narrow window: the index has the names. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world-mark[data-wide],
+  .world-label {
+    display: none;
+  }
+
+  .world-mark[data-world-mark="plot:foot"] p {
+    top: 0.75rem;
+    bottom: auto;
+    background: none;
+  }
+}
+
+/* On the floor beside the plot, not over it. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .world-mark[data-world-mark="plot:foot"]::before {
+    bottom: -1px;
+    left: 1.25rem;
+    width: 2rem;
+    height: 1px;
+    background: linear-gradient(to left, var(--ink), transparent);
+  }
+
+  .world-mark[data-world-mark="plot:foot"] p {
+    bottom: auto;
+    left: 3.5rem;
+    background: none;
+    transform: translateY(-50%);
+  }
+}
+
+/* Beside their beams, clear of the screen behind the one and the district next to the other. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .world-mark[data-world-mark="valley:alcatraz"] p {
+    transform: translateX(-1px);
+  }
+
+  .world-mark[data-world-mark="valley:bridge"] p {
+    transform: translateX(calc(1px - 100%));
+  }
+}
+
+/* The wheel's three rings, counted in its hub. --unit is one unit of the
+   city in pixels, there where the wheel stands. */
+.world-mark[data-world-mark="wheel:hub"]::before {
+  display: none;
+}
+
+.world-mark[data-world-mark="wheel:hub"] p {
+  bottom: auto;
+  display: grid;
+  width: calc(var(--unit) * 3.1);
+  height: calc(var(--unit) * 3.1);
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--unit) * 0.12);
+  padding: 0;
+  color: #c3cddb;
+  font-size: clamp(0.625rem, calc(var(--unit) * 0.215), 1.0625rem);
+  line-height: 1.1;
+  background: radial-gradient(closest-side, rgb(var(--shade) / 0.97), rgb(var(--shade) / 0.92) 74%, rgb(var(--shade) / 0));
+  transform: translate(-50%, -50%);
+}
+
+.world-mark[data-world-mark="wheel:hub"] span {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+}
+
+.world-mark[data-world-mark="wheel:hub"] b {
+  font-size: 2.5em;
+  font-weight: 800;
+}
+
+/* A product's name at the foot of its screen. */
+.world-label {
+  opacity: 0;
+}
+
+.world-label p {
+  padding: 0.25rem 0.5rem;
+  color: var(--ink);
+  font-weight: 500;
+  text-shadow: 0 0 0.75rem rgb(var(--shade));
+  transform: translate(-50%, 0.375rem);
+}

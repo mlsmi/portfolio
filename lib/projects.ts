@@ -11,15 +11,28 @@ export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
  * The picture a project is shown with, in public/projects/<slug>.webp. To
  * replace one, overwrite that file and update this line: its size, the day
  * it was taken and, if only a part should show, `crop` as fractions of the
- * picture: x, y, width, height. A 16:10 part fills the screen exactly.
- * `dated` prints the day under it, for a picture with counts in it that
- * the live numbers have since passed.
+ * picture: x, y, width, height. The screen takes the shape of that part.
+ * `tall` is a smaller part for phones, where the other would be too small
+ * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` prints the
+ * day under it, for a picture with counts in it that the live numbers have
+ * since passed.
  */
-export type Picture = { width: number; height: number; taken: string; dated?: true; crop?: [number, number, number, number] };
+export type Crop = [x: number, y: number, width: number, height: number];
+export type Picture = {
+  width: number;
+  height: number;
+  taken: string;
+  crop?: Crop;
+  tall?: Crop;
+  gain?: number;
+  dated?: true;
+};
 
 export type Project = {
   slug: string;
   name: string;
+  /** For where there is little room, if the name is long. */
+  short?: string;
   /** Two or three words for the index. */
   kind: string;
   /** One-line pitch under the name. */
@@ -34,6 +47,7 @@ export type Project = {
   metrics: ProjectMetric[];
   /** The one engineering story worth telling; `{key}` tokens fill in like the metrics'. */
   story: Array<{ label: string; text: string }>;
+  /** What it runs on, by its repository's own dependencies. The wall of the stack section ranks by it. */
   stack: string[];
   /** The owner's own commits (default branch) and PRs opened: the snapshot lib/live refreshes. */
   contributions: { commits: number; prs: number };
@@ -41,10 +55,10 @@ export type Project = {
   repo?: string;
   /** Set for team projects, shown under the name; absent means solo. */
   role?: string;
+  /** The month of its repository's first commit (GitHub, read 2026-12-23). */
+  since?: string;
   /** Absent for internal systems, which are drawn instead (`scale`). */
   picture?: Picture;
-  /** Optional capability list under the metrics, for integration depth. */
-  highlights?: string[];
   /** Lead projects get a stop of their own (components/stop.tsx), the rest share one (components/trio.tsx). */
   lead?: boolean;
   /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
@@ -74,11 +88,12 @@ export const PROJECTS: Project[] = [
   {
     slug: "marsrally",
     name: "Mars Rally Championship",
+    short: "Mars Rally",
     kind: "3D game",
     pitch:
       "Browser rally racing on Mars: deterministic physics, online multiplayer, server-verified leaderboards and rover upgrades.",
     url: "https://marsrallychampionship.com",
-    visit: "Play it in your browser",
+    visit: "Play the game",
     metrics: [
       { value: "60 Hz", label: "physics, driven again on the server" },
       { value: "24", label: "leaderboards over six stages" },
@@ -89,23 +104,27 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Send the driver's inputs, not the result. The server drives them again and posts its own time." },
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
-    picture: { width: 1600, height: 1000, taken: "2026-12-21" },
-    highlights: [
-      "Rover upgrades: motors, tyres, brakes and suspension, bought with bolts the server pays only for runs it re-simulated; the levels ride in the run's input tape, so upgraded runs verify too, and each level adds less, capped a few per cent over stock",
-      "Title-screen menu: the site's home page is the game's main menu, five tiles driven by mouse, keyboard or gamepad, and every screen it opens (garage, boards, pilot, stages) sits under one title bar with tabs",
-      "Sound: a five-track soundtrack at 128 BPM mixed live by the game (opened by speed, ducked under every pace note), the co-driver over a radio chain, and sampled menu sounds on the site and in the game",
-      "Record broadcasts: a new all-time record starts a GitHub Actions job that renders the run's replay from its tape and posts the video to X",
-      "Daily boards: every board keeps a TODAY list beside the all-time one, with a daily challenge and day prizes paid in bolts when the UTC day closes",
-      "Storm boards: deterministic wind and gusts as a pure function of seed and tick, so calm runs stay bit-identical",
-      "Game portals: a full CrazyGames SDK build (cloud save, verified accounts, rooms, ads), Kongregate and Y8 builds and a no-tracking build, each with its own menus inside the frame",
-      "Damage: dents, roof crushes and paint scrapes from sim events, replayed exactly from seeded records",
-      "Onboarding: a rally school for the handbrake turn whose corners were tuned by driving them in the sim, and stages that unlock one after another",
-      "Pilots: sign in with X, a cloud save with a three-way merge, and a call sign and flag shown on the boards and on the rover's door plates",
-      "Replays: any board run rebuilt from its input tape and rendered to 1080p video in the browser",
+    // A phone gets the name and the rover, without the menu around them.
+    picture: { width: 1600, height: 1000, taken: "2026-12-21", tall: [0.16, 0.065, 0.7, 0.645] },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Three.js",
+      "Colyseus",
+      "Supabase",
+      "PostgreSQL",
+      "WebCodecs",
+      "Claude",
+      "ElevenLabs",
+      "Playwright",
+      "GitHub Actions",
+      "X API",
     ],
-    stack: ["Next.js", "Three.js", "Colyseus", "WebCodecs", "Supabase", "ElevenLabs", "X API"],
     contributions: { commits: 2607, prs: 471 },
     repo: "mlsmi/marsrally",
+    since: "2026-04",
     lead: true,
     youtubeId: "jPuZHK-mp8E",
   },
@@ -128,30 +147,15 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "12 languages, an 18+ gate, a permanent lock for minors, and crisis lines for 173 countries." },
     ],
     // The chat alone: no side menu, scrollbar or call panel.
-    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.041, 0.5606, 0.4997] },
-    highlights: [
-      "Payments: 4 gateway integrations for cards and crypto, routed per plan, with signed webhooks and reconciliation crons",
-      "Auth orchestration: email codes, Google and Discord OAuth, guest sessions that merge into the account on signup, Telegram account linking",
-      "Email automation: Mailgun, SendGrid and SMTP failover with health checks, localized code emails, drip and capture sequences",
-      "Chat and voice: streaming LLM chat with model A/B arms and provider failover; voice via Deepgram, ElevenLabs and realtime calls",
-      "Group chats: an LLM director picks which of two companions speaks, with a scoring fallback and an energy budget for companion-to-companion banter",
-      "Creator platform: users build and publish companions, set credit prices, and earn 70% of fan subscriptions plus tips, paid out in stablecoins",
-      "Create wizard: seven steps from AI image and video generation to personality, names and version history",
-      "Credit economy: per-action pricing, daily streaks and mystery gifts, server-side locked media, and a no-account Day Pass with claim codes",
-      "Memory and realism: facts extracted every turn, session summaries and a nightly profile, proactive messages, multi-bubble replies with reactions",
-      "Safety: a real-time classifier, hard blocks, a permanent minor lock, crisis lines for 173 countries and an 18+ gate",
-      "Languages: the app runs in 12 languages with right-to-left layout, and companions reply in each user's own language",
-      "Growth: database-driven A/B tests, referral rewards and a 50% affiliate program, push notifications and an installable PWA",
-      "Free and premium experiences: guests, free users and subscribers get different message caps, media access, content ratings and voice limits, all resolved server-side from one entitlement check, with separate trial limits",
-      "Upgrade journey: in-character premium pitches at code-chosen moments with a guard against false claims, refusal cards that route to premium or credits, A/B-tested pricing layouts, promo codes, trials and a cancellation flow",
-    ],
-    stack: ["Next.js", "Supabase", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "Telegram bots"],
+    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.0535, 0.56, 0.314] },
+    stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "ElevenLabs", "Telegram bots"],
     lead: true,
     contributions: { commits: 4862, prs: 932 },
   },
   {
     slug: "aiangels-admin",
     name: "AI Angels Admin",
+    short: "Admin",
     kind: "Operations platform",
     pitch:
       "What runs AI Angels: an image and video studio, a companion generator, pricing tests, SEO audits and outreach. It is internal, so it is drawn here from its real numbers.",
@@ -169,19 +173,7 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Two cron lanes: casting, reference images and photos on one, video on the other." },
       { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
     ],
-    highlights: [
-      "Companion generator: casting, reference images, photos and video, on two cron lanes so slow video renders never block the quick steps",
-      "AI studio: image and video across Seedream, Grok, Seedance and Kling, shared character reference sets, a safety interlock on explicit references, and a pre-generated media library for in-chat requests",
-      "A/B experiments shared with the live site: hashed bucketing for guests and accounts, traffic splits, 18 tests including 13 pricing-page layout variants, significance testing on the create flow",
-      "Pricing and credits: plan editing with per-plan payment routing, pricing-page layouts measured against real payments, credit packs, promo codes and a credit-economy P&L",
-      "Conversion: upsell notifications with view and click tracking, targeted popup flows, in-site partner ads with AI-generated creatives, and testimonials",
-      "Content: landing pages over 5 templates with an AI-agent API (drafts until approved), an on-page chat widget, and a competitor review guide",
-      "Outreach: AI agents research and score partner sites and draft emails, an investor-finding agent with an MCP API, affiliate recruiting and application review",
-      "Engagement: segmented in-app notifications and drips, capped web push with quiet hours, and Telegram bot management with broadcasts",
-      "SEO audit: 59,000 Semrush keywords against weekly Search Console data, with AI page-fit and index checks",
-      "Analytics: acquisition, a chat-health funnel, call and conversation analysis, LLM cost per model, a live user map, a chat moderation queue and payment drift detection",
-    ],
-    stack: ["Next.js", "Supabase", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
+    stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
     lead: true,
     contributions: { commits: 788, prs: 249 },
   },
@@ -202,24 +194,36 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Every home page is checked before a model may read it, and every review again before it goes live." },
       { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
     ],
-    // The front page without the sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", dated: true, crop: [0.282, 0.06, 0.47, 0.47] },
-    highlights: [
-      "Badge verification: owners embed a badge, an automatic check confirms it (rendering JavaScript-built sites when needed), and a daily cron re-checks every verified tool; two misses unverify",
-      "Verified tools earn a followed link, a blue check and verified-first placement on every listing; owners claim listings with a personal code carried on the badge",
-      "Submit-a-tool pipeline: a submission waits for its badge, then an AI review job writes the listing and screenshots the site and its tutorial steps for admin review",
-      "Catalog pipeline: scrape, DeepSeek enrichment with Claude fallback, and import, with an originality gate that rejects any copied 10-word span",
-      "Semrush-driven category expansion: LLM assignment and fill passes grow a two-level tree of 1,000+ categories",
-      "Supabase security: RLS policies, column grants, SECURITY DEFINER RPCs and a moderation trigger guarding curation fields",
+    // The front page's search, without the counts and sponsored tools under it.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.29, 0.04, 0.453, 0.315] },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "Claude",
+      "DeepSeek",
+      "Vercel AI SDK",
+      "Firecrawl",
+      "Puppeteer",
+      "Recharts",
+      "Radix UI",
+      "Zod",
+      "Vitest",
+      "GitHub Actions",
     ],
-    stack: ["Next.js", "Tailwind", "Supabase", "DeepSeek", "Claude", "Firecrawl", "Vercel crons"],
     lead: true,
     contributions: { commits: 591, prs: 113 },
     repo: "mlsmi/aiwizard",
+    since: "2026-01",
   },
   {
     slug: "agi",
     name: "Alien Goats Invasion",
+    short: "Alien Goats",
     kind: "Multiplayer RPG",
     pitch:
       "A multiplayer RPG in a rebuilt Bay Area, from the Mission to a boss on Alcatraz. Your rarest NFT goat is your character.",
@@ -236,11 +240,32 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
     ],
     // The game world without the token strip and the side menu.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], gain: 1.7 },
     lead: true,
-    stack: ["Next.js", "Three.js", "Colyseus", "Solana", "Metaplex", "Drizzle", "Neon", "Redis"],
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Three.js",
+      "Colyseus",
+      "Supabase",
+      "PostgreSQL",
+      "Drizzle",
+      "Neon",
+      "Redis",
+      "Solana",
+      "Metaplex",
+      "Radix UI",
+      "Recharts",
+      "Remotion",
+      "Zod",
+      "GitHub Actions",
+    ],
     contributions: { commits: 2501, prs: 392 },
     repo: "mlsmi/agi",
+    since: "2025-11",
   },
   {
     slug: "buybitcoinsmart",
@@ -259,10 +284,27 @@ export const PROJECTS: Project[] = [
         text: "83 of 232 countries have a tax guide, each quoting an official source. The rest say that none was found.",
       },
     ],
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.14, 0.1, 0.72, 0.72] },
-    stack: ["Next.js", "Tailwind", "Supabase", "Claude", "i18n"],
+    // The headline and what it promises.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.452, 0.39, 0.25] },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "Claude",
+      "Playwright",
+      "Remotion",
+      "ffmpeg",
+      "D3",
+      "Zod",
+      "GitHub Actions",
+    ],
     contributions: { commits: 2702, prs: 150 },
     repo: "mlsmi/buybtcsmart",
+    since: "2026-08",
   },
   {
     slug: "airdropstop",
@@ -281,10 +323,12 @@ export const PROJECTS: Project[] = [
         text: "Of 483 AI drafts that passed, 370 had a blocking fault fixed first. Another 76 were held back.",
       },
     ],
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.12, 0.1, 0.76, 0.76] },
-    stack: ["Next.js", "Tailwind", "Firecrawl", "Claude"],
+    // The status board.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.525, 0.155, 0.36, 0.23] },
+    stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
+    since: "2024-07",
   },
   {
     slug: "ilusalong24",
@@ -302,9 +346,30 @@ export const PROJECTS: Project[] = [
         text: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
       },
     ],
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.08, 0.1, 0.6, 0.6] },
-    stack: ["Next.js", "Supabase", "next-intl", "Vercel"],
+    // The name and what it is, without the counts over it.
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.098, 0.21, 0.48, 0.307] },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "next-intl",
+      "MapLibre",
+      "Sentry",
+      "Claude",
+      "Vercel AI SDK",
+      "Puppeteer",
+      "Recharts",
+      "Radix UI",
+      "Zod",
+      "Vitest",
+      "GitHub Actions",
+    ],
     contributions: { commits: 630, prs: 141 },
     repo: "mlsmi/ilukliinikud",
+    since: "2026-04",
   },
 ];

@@ -219,13 +219,19 @@ export function mixShot(a: Shot, b: Shot, t: number): Shot {
   };
 }
 
-/** Where the line of sight through a pixel crosses the plane at depth `z`. */
-export function castToDepth(pose: Pose, px: { x: number; y: number }, view: { width: number; height: number }, z: number): Vec3 {
+/** The line of sight through a pixel, as a direction in the world. */
+export function sight(pose: Pose, px: { x: number; y: number }, view: { width: number; height: number }): Vec3 {
   const { right, up, forward } = basis(pose.yaw, pose.pitch);
   const k = Math.tan(pose.fov / 2);
   const nx = ((px.x / view.width) * 2 - 1 - pose.sx) * k * (view.width / view.height);
   const ny = (1 - (px.y / view.height) * 2 - pose.sy) * k;
-  const d = [0, 1, 2].map((i) => forward[i] + right[i] * nx + up[i] * ny);
+  const along = (i: number) => forward[i] + right[i] * nx + up[i] * ny;
+  return [along(0), along(1), along(2)];
+}
+
+/** Where the line of sight through a pixel crosses the plane at depth `z`. */
+export function castToDepth(pose: Pose, px: { x: number; y: number }, view: { width: number; height: number }, z: number): Vec3 {
+  const d = sight(pose, px, view);
   const t = (z - pose.z) / d[2];
   return [pose.x + d[0] * t, pose.y + d[1] * t, z];
 }
@@ -246,11 +252,7 @@ export function pick(
   px: { x: number; y: number },
   view: { width: number; height: number },
 ): number {
-  const { right, up, forward } = basis(pose.yaw, pose.pitch);
-  const k = Math.tan(pose.fov / 2);
-  const nx = ((px.x / view.width) * 2 - 1 - pose.sx) * k * (view.width / view.height);
-  const ny = (1 - (px.y / view.height) * 2 - pose.sy) * k;
-  const d = [0, 1, 2].map((i) => forward[i] + right[i] * nx + up[i] * ny);
+  const d = sight(pose, px, view);
   let best = -1;
   let bestT = Infinity;
   towers.forEach((tower, i) => {
@@ -281,11 +283,7 @@ export function pickPanel(
   px: { x: number; y: number },
   view: { width: number; height: number },
 ): number {
-  const { right, up, forward } = basis(pose.yaw, pose.pitch);
-  const k = Math.tan(pose.fov / 2);
-  const nx = ((px.x / view.width) * 2 - 1 - pose.sx) * k * (view.width / view.height);
-  const ny = (1 - (px.y / view.height) * 2 - pose.sy) * k;
-  const d = [0, 1, 2].map((i) => forward[i] + right[i] * nx + up[i] * ny);
+  const d = sight(pose, px, view);
   let best = -1;
   let nearest = Infinity;
   panels.forEach((p, i) => {

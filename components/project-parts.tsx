@@ -1,5 +1,7 @@
-import { longDate } from "@/lib/github/calendar";
+import { Sheet } from "@/components/sheet";
+import { longDate, monthYear } from "@/lib/github/calendar";
 import type { ShownProject } from "@/lib/live";
+import { NOTES } from "@/lib/notes";
 
 /** Pieces shared by the stops and the trio. */
 
@@ -7,20 +9,20 @@ export function host(url: string): string {
   return new URL(url).host.replace(/^www\./, "");
 }
 
-/** The "Label" of a "Label: detail" highlight, or null when it has none. */
-function labelOf(text: string): string | null {
-  const i = text.indexOf(": ");
-  return i > 0 && i <= 48 ? text.slice(0, i) : null;
+/** Who made it, and since when. */
+export function roleOf(project: ShownProject): string {
+  const role = project.role ?? "Built solo, end to end";
+  return project.since ? `${role}, since ${monthYear(project.since)}` : role;
 }
 
-/** A full sentence, and "Label: detail" gets its label in ink so long lists scan. */
-function Highlight({ text: words }: { text: string }) {
-  const text = /[.!?]$/.test(words) ? words : `${words}.`;
-  const label = labelOf(text);
-  if (!label) return <>{text}</>;
+/** "Label: detail" with its label on a line of its own, so long lists scan. */
+function Highlight({ text }: { text: string }) {
+  const i = text.indexOf(": ");
+  const [label, detail] = i > 0 && i <= 48 ? [text.slice(0, i), text.slice(i + 2)] : [null, text];
   return (
     <>
-      <span className="font-medium text-ink">{label}.</span> {text.charAt(label.length + 2).toUpperCase() + text.slice(label.length + 3)}
+      {label ? <b>{label}</b> : null}
+      {`${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`}
     </>
   );
 }
@@ -64,60 +66,73 @@ export function Visit({ project }: { project: ShownProject }) {
 }
 
 /**
- * Everything else about a product, on a sheet over the page. A native
- * popover: it opens without JS, closes with Escape or a press outside, and
- * its text is in the server HTML.
+ * Everything else about a product, on a sheet over the page. Where a small
+ * window leaves the story out of the page, the sheet tells it (--story in
+ * app/styles/stop.css).
  */
 export function Details({ project }: { project: ShownProject }) {
-  const id = `${project.slug}-details`;
+  const { decisions, does } = NOTES[project.slug] ?? {};
   return (
-    <>
-      <button type="button" popoverTarget={id} className="button">
-        All details
-      </button>
-      <div id={id} popover="auto" className="sheet" aria-labelledby={`${id}-name`} role="dialog">
-        <div className="sheet-head">
-          <h3 id={`${id}-name`} className="display">
-            {project.name}
-          </h3>
-          <button type="button" popoverTarget={id} popoverTargetAction="hide" className="button sheet-close">
-            Close
-          </button>
+    <Sheet id={`${project.slug}-details`} title={project.name} opener="All details">
+      <dl className="sheet-facts">
+        <div>
+          <dt>My role</dt>
+          <dd>{roleOf(project)}</dd>
         </div>
-        <p className="mt-4 text-base leading-relaxed text-muted">{project.pitch}</p>
-        <dl className="sheet-facts">
+        {project.lead ? null : (
           <div>
-            <dt>My role</dt>
-            <dd>{project.role ?? "Built solo, end to end"}</dd>
+            <dt>In numbers</dt>
+            <dd>{project.metrics.map((metric) => `${metric.value} ${metric.label}`).join("; ")}</dd>
           </div>
+        )}
+        <div>
+          <dt>{project.repo ? "The repository" : "My own commits"}</dt>
+          <dd>
+            {project.contributions.commits.toLocaleString("en-US")} commits, {project.contributions.prs.toLocaleString("en-US")} pull requests
+          </dd>
+        </div>
+        <div>
+          <dt>Runs on</dt>
+          <dd>{project.stack.map((name) => name.replaceAll(" ", "\u00a0")).join(", ")}</dd>
+        </div>
+        {project.picture ? (
           <div>
-            <dt>{project.repo ? "The repository" : "My own commits"}</dt>
-            <dd>
-              {project.contributions.commits.toLocaleString("en-US")} commits, {project.contributions.prs.toLocaleString("en-US")} pull
-              requests
-            </dd>
+            <dt>Picture from</dt>
+            <dd>{longDate(project.picture.taken)}</dd>
           </div>
-          <div>
-            <dt>Runs on</dt>
-            <dd>{project.stack.map((name) => name.replaceAll(" ", "\u00a0")).join(", ")}</dd>
-          </div>
-          {project.picture ? (
-            <div>
-              <dt>Picture from</dt>
-              <dd>{longDate(project.picture.taken)}</dd>
-            </div>
-          ) : null}
-        </dl>
-        {project.highlights ? (
-          <ul className="sheet-list">
-            {project.highlights.map((h) => (
-              <li key={h}>
-                <Highlight text={h} />
+        ) : null}
+      </dl>
+      {project.lead ? (
+        <section className="sheet-part sheet-story">
+          <h4 className="display">The hard part</h4>
+          <Story project={project} />
+        </section>
+      ) : null}
+      {decisions ? (
+        <section className="sheet-part">
+          <h4 className="display">Decisions along the way</h4>
+          <ul>
+            {decisions.map(({ title, text }) => (
+              <li key={title}>
+                <b>{title}</b>
+                {text}
               </li>
             ))}
           </ul>
-        ) : null}
-      </div>
-    </>
+        </section>
+      ) : null}
+      {does?.map(({ name, items }) => (
+        <section key={name} className="sheet-part">
+          <h4 className="display">{name}</h4>
+          <ul>
+            {items.map((text) => (
+              <li key={text}>
+                <Highlight text={text} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Sheet>
   );
 }

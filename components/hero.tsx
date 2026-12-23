@@ -13,11 +13,17 @@ import { SITE } from "@/lib/site-config";
  * around the name (app/world.css .world).
  */
 export function Hero({ data }: { data: ContributionData }) {
+  const angels = (
+    <a href="#aiangels" className="link">
+      AI&nbsp;Angels
+    </a>
+  );
+  // `more` is left out where a phone's window is too low for it; the sections say it again.
   const proof = [
     { value: String(PROJECTS.length), label: "products in production, six of them built solo" },
-    { value: data.totalLastYear.toLocaleString("en-US"), label: "GitHub contributions in the last year" },
-    { value: "130k+", label: "pages indexed by Google" },
-    { value: "~4,000", label: "clicks from Google every day" },
+    { value: data.totalLastYear.toLocaleString("en-US"), label: "GitHub contributions in a year", more: ", my agents\u2019 included" },
+    { value: "130k+", label: <>pages indexed on {angels}</>, more: ", where I lead engineering" },
+    { value: "~4,000", label: "clicks from Google a day", more: <>, on {angels} too</> },
   ];
 
   return (
@@ -33,8 +39,8 @@ export function Hero({ data }: { data: ContributionData }) {
             <span className="hero-role front">{SITE.role}</span>
           </h1>
           <p className="hero-pitch front">
-            I ship full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D games. Then I get them found, on
-            search engines and in LLMs.
+            I ship full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D games. Then I get them found,
+            on search engines and in LLMs.
           </p>
         </div>
         <div className="hero-actions front">
@@ -47,8 +53,11 @@ export function Hero({ data }: { data: ContributionData }) {
         </div>
         <dl className="hero-proof front">
           {proof.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
+            <div key={fact.value}>
+              <dt>
+                {fact.label}
+                {fact.more ? <span className="hero-more">{fact.more}</span> : null}
+              </dt>
               <dd className="display">{fact.value}</dd>
             </div>
           ))}

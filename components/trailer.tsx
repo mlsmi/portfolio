@@ -28,7 +28,7 @@ export function Trailer({ youtubeId, name }: { youtubeId: string; name: string }
         <svg aria-hidden viewBox="0 0 12 14" className="h-3 w-2.5 fill-current">
           <path d="M0 0l12 7-12 7z" />
         </svg>
-        Watch gameplay
+        <span className="sr-only">Watch </span>Gameplay
       </a>
       <dialog
         ref={dialog}

@@ -1,0 +1,682 @@
+.artefact {
+  border: 1px solid var(--line-strong);
+  background: rgb(7 10 18 / 0.86);
+  padding: 1rem;
+}
+
+.artefact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.artefact-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.artefact-aside {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.artefact-title .artefact-aside {
+  margin-left: 0.5rem;
+}
+
+.switch {
+  display: flex;
+  border: 1px solid var(--line-strong);
+}
+
+.switch button {
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.switch button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+@media (pointer: coarse) {
+  .switch button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Two models, one reply (components/artefacts/failover.tsx). A drawing in
+   per cent of its box; the lines run where WAYS says. */
+.failover {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.failover-view {
+  position: relative;
+  min-height: 11.5rem;
+}
+
+.failover-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.failover-view path {
+  fill: none;
+  stroke: rgb(148 163 184 / 0.4);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.25s;
+}
+
+.failover-view path[data-state="on"] {
+  stroke: var(--accent);
+}
+
+.failover-view path[data-state="cut"] {
+  stroke: var(--error);
+  stroke-dasharray: 2 7;
+}
+
+.failover-box {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border: 1px solid var(--line-strong);
+  background: #0a0f1b;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.failover-box b {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* What each has written keeps its colour in the reply. */
+[data-by="0"] {
+  --by: var(--accent);
+}
+
+[data-by="1"] {
+  --by: #eef4fb;
+}
+
+.failover-model {
+  left: 0;
+  width: 22%;
+  height: 32%;
+  transition:
+    border-color 0.25s,
+    color 0.25s;
+}
+
+.failover-model[data-by="1"] {
+  bottom: 0;
+}
+
+.failover-model[data-state="on"] {
+  border-color: var(--by);
+  color: var(--by);
+}
+
+.failover-model[data-state="cut"] {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.failover-check {
+  top: 18%;
+  bottom: 18%;
+  left: 36%;
+  z-index: 1;
+  width: 18%;
+  border-color: var(--accent-dim);
+  padding-inline: 0.375rem;
+}
+
+.failover-reply {
+  inset: 0 0 0 62%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: flex-start;
+  gap: 0.5rem 0.375rem;
+  padding: 0.875rem;
+}
+
+.failover-reply i {
+  width: calc(var(--w) * 0.4375rem);
+  height: 0.5rem;
+  background: var(--by, rgb(148 163 184 / 0.12));
+  transition: background-color 0.2s;
+}
+
+.failover-dot {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  background: var(--by);
+  box-shadow: 0 0 0.75rem var(--by);
+}
+
+.failover-parts {
+  display: grid;
+  gap: 0.625rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.failover-parts dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.failover-parts dd {
+  color: var(--muted);
+}
+
+@media (max-width: 47.99rem) {
+  /* The button stands between the two models it cuts off. */
+  .failover .artefact-head {
+    display: contents;
+  }
+
+  .failover .artefact-title {
+    margin-bottom: 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .failover .button {
+    z-index: 2;
+    width: 22%;
+    padding: 0;
+    font-size: 0.8125rem;
+    grid-area: 2 / 1;
+    place-self: center start;
+  }
+
+  .failover-view {
+    grid-area: 2 / 1;
+  }
+
+  .failover-check {
+    left: 33%;
+    width: 23%;
+    font-size: 0.75rem;
+  }
+
+  .failover-check b {
+    font-size: 0.8125rem;
+  }
+
+  .failover-parts > div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .failover-reply {
+    gap: 0.4375rem 0.25rem;
+    padding: 0.625rem;
+  }
+
+  .failover-reply i {
+    width: calc(var(--w) * 0.3125rem);
+    height: 0.4375rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .failover-parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Two lanes, so the slow one never holds up the quick one. */
+.lanes {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.lane {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lane p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.lane b {
+  font-weight: 600;
+}
+
+.lane span {
+  color: var(--muted);
+}
+
+.lane-track {
+  height: 1.875rem;
+  overflow: hidden;
+  background: rgb(148 163 184 / 0.06);
+}
+
+.lane-track > div {
+  display: grid;
+  width: 200%;
+  height: 100%;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.lane-track i {
+  margin-block: 0.4375rem;
+  margin-right: 0.375rem;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.lane-track i:nth-child(3n + 2) {
+  opacity: 0.5;
+}
+
+.lane-track i:nth-child(4n + 3) {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lane-track > div {
+    animation: lane-run var(--d) linear infinite;
+    animation-play-state: var(--play, running);
+  }
+}
+
+@keyframes lane-run {
+  from {
+    transform: translateX(-50%);
+  }
+}
+
+/* 1,197 squares, one per tool. */
+.import {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+}
+
+.import-squares {
+  display: block;
+  width: 100%;
+}
+
+.import [data-part="published"] {
+  --part: var(--accent);
+}
+
+.import [data-part="copied"] {
+  --part: var(--error);
+}
+
+.import [data-part="empty"] {
+  --part: #dbe4ef;
+}
+
+.import [data-part="known"] {
+  --part: rgb(148 163 184 / 0.44);
+}
+
+.import [data-part="later"] {
+  --part: rgb(148 163 184 / 0.18);
+}
+
+.import path {
+  fill: var(--part);
+  transition: opacity 0.25s;
+}
+
+.import dl {
+  display: grid;
+  gap: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.import dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.3125rem;
+  border-top: 2px solid var(--part);
+  padding-top: 0.5rem;
+}
+
+.import dt {
+  color: var(--muted);
+}
+
+.import dt b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.import dd {
+  font-size: 1.625rem;
+}
+
+@media (hover: hover) {
+  .import:has(dl [data-part="published"]:hover) path:not([data-part="published"]),
+  .import:has(dl [data-part="copied"]:hover) path:not([data-part="copied"]),
+  .import:has(dl [data-part="empty"]:hover) path:not([data-part="empty"]),
+  .import:has(dl [data-part="known"]:hover) path:not([data-part="known"]),
+  .import:has(dl [data-part="later"]:hover) path:not([data-part="later"]) {
+    opacity: 0.22;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .import dl {
+    gap: 0.5rem;
+  }
+
+  .import dl > div {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    align-items: baseline;
+    padding-top: 0.375rem;
+  }
+
+  .import dd {
+    order: -1;
+    font-size: 1.375rem;
+  }
+
+  .import dt b {
+    display: inline;
+    margin-right: 0.25rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .import dl {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* In a low window the counts stand beside the squares. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 47.99rem) {
+  .import {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    align-content: center;
+    gap: 0.875rem 1.5rem;
+  }
+
+  .import .artefact-title {
+    grid-column: 1 / -1;
+  }
+
+  .import dl {
+    grid-template-columns: 1fr;
+    align-content: space-between;
+    gap: 0;
+  }
+
+  .import dl > div {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    border: 0;
+    border-left: 3px solid var(--part);
+    padding: 0 0 0 0.625rem;
+  }
+
+  .import dt span {
+    display: none;
+  }
+
+  .import dd {
+    min-width: 2.125rem;
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+}
+
+/* It counts them in as the section arrives. */
+@supports (animation-timeline: view()) {
+  .world[data-live="full"] .import-squares {
+    animation: count-in linear both;
+    animation-timeline: --beat;
+    animation-range: entry 86% contain 14%;
+  }
+}
+
+@keyframes count-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The game's world: flat here, a model in the city. */
+.worldmap {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.worldmap > svg {
+  display: block;
+  width: min(100%, 22rem);
+}
+
+/* Decided without waiting for the script, like all that takes up room. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+  .world:not([data-flat]) .worldmap > svg {
+    display: none;
+  }
+}
+
+.worldmap-boss {
+  stroke-width: 1;
+}
+
+.enemies p {
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.enemies ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.enemies button {
+  display: grid;
+  width: 100%;
+  min-height: 2.75rem;
+  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  border-top: 1px solid var(--line);
+  color: #b3bfcf;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.enemies button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enemies button:is(:hover, :focus-visible, [data-on="true"]) {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.enemies i {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--accent);
+}
+
+.enemies b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .enemies {
+    position: relative;
+  }
+
+  /* On the picture, under the model it speaks of. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-flat]) .enemies p {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 1rem);
+      max-width: 24rem;
+      text-align: right;
+      text-wrap: balance;
+    }
+  }
+
+  .enemies ol {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    margin-top: 0.5rem;
+  }
+
+  .enemies button {
+    min-height: clamp(1.75rem, 6svh - 1rem, 2.375rem);
+  }
+}
+
+/* 232 squares, and the one that is pointed at by name. */
+.sources svg {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.sources p {
+  margin-top: 0.625rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.sources b {
+  margin-right: 0.25rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A sentence, and the status it carries. */
+.quote {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.quote p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.0625rem;
+}
+
+.quote p b {
+  font-weight: 600;
+}
+
+.quote p span {
+  border: 1px solid var(--accent);
+  padding: 0.125rem 0.625rem;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.quote blockquote {
+  color: #b3bfcf;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.quote mark {
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: 0 1px 0 var(--accent);
+}
+
+.quote figcaption {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.grammar {
+  width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.grammar th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.grammar thead th {
+  font-size: 0.8125rem;
+}
+
+.grammar th,
+.grammar td {
+  padding: 0.3125rem 0.5rem 0.3125rem 0;
+}
+
+.grammar tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.grammar b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 90rem) {
+  .grammar {
+    font-size: 0.875rem;
+  }
+}

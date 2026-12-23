@@ -8,6 +8,8 @@ export const SITE = {
   /** This site's own repository, the public one. */
   sourceUrl: "https://github.com/mlsmi/portfolio",
   linkedinUrl: "https://ee.linkedin.com/in/meelismikiver",
+  /** Shown beside the contact form and in the brief once it is filled in. */
+  email: "" as string,
   /** Year active shipping began (the account dates from 2015, idle before Q4 2022). */
   activeSince: 2022,
   location: "Estonia (EET)",

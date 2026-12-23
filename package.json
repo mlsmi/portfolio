@@ -15,6 +15,7 @@
     "test": "tsx --test 'lib/**/*.test.ts'",
     "capture": "tsx scripts/capture.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "behave": "tsx scripts/behave.ts",
     "live:refresh": "tsx scripts/refresh-live.ts"
   },
   "dependencies": {

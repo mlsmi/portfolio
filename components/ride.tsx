@@ -12,11 +12,16 @@ export function Ride({ data }: { data: ContributionData }) {
   return (
     <section data-beat="ride" aria-labelledby="ride-heading" className="beat ride">
       <div data-pin className="pin ride-pin front">
-        <div data-world-words="0.37" className="wrap beat-copy ride-copy">
-          <h2 id="ride-heading" className="display scene-title">
+        <div data-world-words="0.37" className="wrap beat-copy cascade ride-copy">
+          <h2 id="ride-heading" className="display scene-title herald">
             Every tower is one day.
           </h2>
           <p className="scene-text">As tall as what shipped on it, by me and the agents I direct.</p>
+          <p>
+            <a href="#work" className="link ride-skip">
+              Skip to the work
+            </a>
+          </p>
         </div>
         <div aria-hidden data-world-words="1" className="wrap beat-copy ticker">
           <p data-world-day className="display ticker-day">

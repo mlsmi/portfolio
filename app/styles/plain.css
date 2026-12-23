@@ -1,0 +1,69 @@
+/* Without the camera the sections are ordinary ones, a hairline apart, and
+   nothing speaks of flying. */
+.if-plain {
+  display: none;
+}
+
+@media (scripting: none), (prefers-reduced-motion: reduce), (max-height: 29.99rem) {
+  .beat {
+    padding-block: 3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .stop-copy {
+    margin-top: 1.5rem;
+  }
+
+  .ride,
+  .if-flying {
+    display: none;
+  }
+
+  .if-plain {
+    display: inline;
+  }
+}
+
+.world[data-flat] .beat {
+  padding-block: 3rem;
+  border-top: 1px solid var(--line);
+}
+
+.world[data-flat] .stop-copy {
+  margin-top: 1.5rem;
+}
+
+.world[data-flat] .ride,
+.world[data-flat] .if-flying {
+  display: none;
+}
+
+.world[data-flat] .if-plain {
+  display: inline;
+}
+
+/* On paper: the copy, without the staging. */
+@media print {
+  .skip,
+  .site-header,
+  .world-view,
+  .drops {
+    display: none;
+  }
+
+  .world * {
+    animation: none !important;
+  }
+
+  .pin {
+    position: static !important;
+  }
+
+  .beat {
+    min-height: 0 !important;
+  }
+
+  .world .screen > * {
+    opacity: 1 !important;
+  }
+}

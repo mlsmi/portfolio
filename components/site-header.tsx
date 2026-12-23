@@ -1,59 +1,70 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MotionToggle } from "@/components/motion-toggle";
+import { Sheet } from "@/components/sheet";
 import { useSlidingHighlight } from "@/components/sliding-highlight";
 import { SITE } from "@/lib/site-config";
 
-const NAV = [
-  // Phones scroll straight through these, and the bar has no room there.
-  { href: "#activity", label: "Activity", wide: true },
-  { href: "#work", label: "Work" },
-  { href: "#method", label: "Method", wide: true },
-  { href: "#stack", label: "Stack", wide: true },
+const SECTIONS = [
+  { id: "activity", label: "Activity", what: "A year of days, live from GitHub" },
+  { id: "work", label: "Work", what: "Eight products, all in production" },
+  { id: "method", label: "Method", what: "What stops an agent's mistakes" },
+  { id: "stack", label: "Stack", what: "What they run on" },
 ];
 
-/** Past this scroll offset (px) the bar contracts into its floating form. */
-const FLOAT_AFTER = 120;
+/** Past this scroll offset (px) the bar gets its plate. */
+const PLATE_AFTER = 120;
+
+type Stop = { slug: string; name: string; lead: boolean };
 
 /**
  * Resizable Navbar, adapted from Aceternity UI
  * (ui.aceternity.com/components/resizable-navbar) without `motion`: a
- * bare line of type at the top that contracts into a floating, inset bar
- * once the page scrolls (data-scrolled drives the CSS transition, .site-bar
- * in app/world.css), with a highlight that glides between links.
+ * bare line of type at the top that closes up over an opaque plate once the
+ * page scrolls (data-scrolled drives the CSS transitions, app/styles/
+ * header.css), with a highlight that glides between links and rests on the
+ * section being read: whichever started last above the middle of the
+ * window. A hairline along the plate fills with scroll progress.
  *
- * The highlight rests on the section being read: whichever of the linked
- * sections started last above the middle of the window. A hairline along
- * the bar's bottom edge fills with scroll progress (CSS scroll timeline).
+ * On a phone one button takes the links' place. It says where the visitor
+ * is and opens every section and product.
  */
-export function SiteHeader() {
+export function SiteHeader({ stops }: { stops: Stop[] }) {
   // Off the front page (the brief, the 404) its sections are elsewhere.
   const home = usePathname() === "/" ? "" : "/";
   const header = useRef<HTMLElement>(null);
+  const [now, setNow] = useState("");
   const { container, highlight, onPointerOver, onPointerLeave, rest } =
     useSlidingHighlight<HTMLElement>("a:not([data-plain])");
+
+  /** Every place on the page in order: what the phone's button calls it, and the link that stands for it. */
+  const places = useMemo(() => {
+    const [activity, work, ...later] = SECTIONS.map(({ id, label }) => ({ id, label, link: id }));
+    const leads = stops.filter((s) => s.lead).map((s) => ({ id: s.slug, label: s.name, link: "work" }));
+    const rest = stops.filter((s) => !s.lead).slice(0, 1).map((s) => ({ id: s.slug, label: "Directories", link: "work" }));
+    return [activity, work, ...leads, ...rest, ...later, { id: "contact", label: "Contact", link: "" }];
+  }, [stops]);
 
   useEffect(() => {
     const el = header.current;
     const nav = container.current;
     if (!el || !nav) return;
-    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href*="#"]:not([data-plain])')).flatMap((a) => {
-      const section = document.getElementById(a.hash.slice(1));
-      return section ? [{ a, section }] : [];
+    const found = places.flatMap((place) => {
+      const section = document.getElementById(place.id);
+      return section ? [{ ...place, section, a: nav.querySelector<HTMLAnchorElement>(`a[href$="#${place.link}"]:not([data-plain])`) }] : [];
     });
-    const last = document.getElementById("contact");
     let frame = 0;
     let current: HTMLAnchorElement | null = null;
     const sync = () => {
       frame = 0;
-      el.dataset.scrolled = String(window.scrollY > FLOAT_AFTER);
+      el.dataset.scrolled = String(window.scrollY > PLATE_AFTER);
       const middle = window.innerHeight * 0.5;
-      const over = last ? last.getBoundingClientRect().top < middle : false;
-      const at = over ? undefined : links.filter(({ section }) => section.getBoundingClientRect().top < middle).pop();
-      const next = at?.a ?? null;
+      const at = found.filter(({ section }) => section.getBoundingClientRect().top < middle).pop();
+      setNow(at?.label ?? "");
+      const next = at?.link ? at.a : null;
       if (next === current) return;
       current?.removeAttribute("aria-current");
       next?.setAttribute("aria-current", "location");
@@ -71,29 +82,24 @@ export function SiteHeader() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [container, rest, home]);
+  }, [container, rest, home, places]);
 
   return (
     <header ref={header} data-scrolled="false" className="site-header">
       <div className="site-bar">
+        <span aria-hidden className="site-plate" />
         <a href={`${home}#top`} className="display site-mark">
           {SITE.name}
         </a>
-        <nav
-          ref={container}
-          aria-label="Site"
-          className="relative"
-          onPointerOver={onPointerOver}
-          onPointerLeave={onPointerLeave}
-        >
+        <nav ref={container} aria-label="Site" className="site-nav" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
           <span ref={highlight} aria-hidden className="slide-hl border border-accent/20 bg-accent-soft" />
           <ul className="site-links">
-            {NAV.map((item) => (
-              <li key={item.href} data-wide={item.wide}>
-                <a href={home + item.href}>{item.label}</a>
+            {SECTIONS.map(({ id, label }) => (
+              <li key={id}>
+                <a href={`${home}#${id}`}>{label}</a>
               </li>
             ))}
-            <li data-wide>
+            <li>
               <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
                 GitHub
               </a>
@@ -101,12 +107,57 @@ export function SiteHeader() {
             <li>
               <MotionToggle />
             </li>
-            <li>
-              <a href={`${home}#contact`} data-plain className="button button-solid site-hire">
-                Hire me
-              </a>
-            </li>
           </ul>
+          <Sheet
+            low
+            id="sections"
+            title="Go to"
+            openerClass="site-now"
+            openerLabel={now ? `${now}: all sections` : "Menu: all sections"}
+            opener={
+              <>
+                <span>{now || "Menu"}</span>
+                <svg aria-hidden viewBox="0 0 12 12">
+                  <path d="m2 4.25 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </>
+            }
+          >
+            <ul className="menu">
+              {[...SECTIONS, { id: "contact", label: "Contact", what: "A role or a project" }].map(({ id, label, what }) => (
+                <li key={id}>
+                  <a href={`${home}#${id}`} data-now={now === label || undefined}>
+                    <b className="display">{label}</b>
+                    <span>{what}</span>
+                  </a>
+                  {id === "work" ? (
+                    <ul className="menu-products">
+                      {stops.map((stop) => (
+                        <li key={stop.slug}>
+                          <a href={`${home}#${stop.slug}`} data-now={now === stop.name || undefined}>
+                            {stop.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <div className="menu-foot">
+              <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+              <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer">
+                LinkedIn
+              </a>
+              <a href="/brief">One-page brief</a>
+              <MotionToggle labelled />
+            </div>
+          </Sheet>
+          <a href={`${home}#contact`} data-plain className="button button-solid site-hire">
+            Hire me
+          </a>
         </nav>
       </div>
     </header>

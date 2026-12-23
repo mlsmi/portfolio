@@ -13,8 +13,8 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
     <section id="work" data-beat="overview" aria-labelledby="work-heading" className="beat overview">
       <div data-pin className="pin overview-pin">
         <div className="wrap overview-body front">
-          <div className="overview-head beat-copy">
-            <h2 id="work-heading" className="display scene-title">
+          <div className="overview-head beat-copy cascade">
+            <h2 id="work-heading" className="display scene-title herald">
               {numberWord(projects.length)} products, all in production
             </h2>
             <p className="scene-text">

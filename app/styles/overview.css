@@ -1,0 +1,143 @@
+.overview {
+  --hold: 18svh;
+  --lap: 42;
+}
+
+.overview-pin {
+  display: grid;
+}
+
+/* No rain through the words. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] .overview-pin::before {
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--shade) / 0.72) 40svh,
+      rgb(var(--shade) / 0.6) calc(40svh + 17rem),
+      rgb(var(--shade) / 0) calc(40svh + 24rem),
+      rgb(var(--shade) / 0) calc(100% - 40svh - 22rem),
+      rgb(var(--shade) / 0.8) calc(100% - 40svh - 15rem)
+    );
+  }
+}
+
+.overview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.overview-head {
+  display: grid;
+  gap: 1rem;
+}
+
+.overview-head .scene-title {
+  max-width: 7em;
+}
+
+.overview-head .scene-text {
+  max-width: 34rem;
+}
+
+/* The eight screens stand in here, all of them. */
+.overview-stage {
+  min-height: calc(var(--air) * 11rem);
+  flex: 1;
+}
+
+.index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+}
+
+.index a {
+  display: grid;
+  height: 100%;
+  min-height: 3.25rem;
+  align-content: center;
+  gap: 0.25rem;
+  border-top: 1px solid var(--line-strong);
+  padding-block: 0.5rem;
+  transition:
+    border-color 0.25s,
+    color 0.25s,
+    opacity 0.25s;
+}
+
+.index a > .display {
+  font-size: clamp(1.125rem, 5vw, 1.25rem);
+}
+
+@media (min-width: 40rem) {
+  .index a > .display {
+    font-size: clamp(1.25rem, 2vw, 2rem);
+  }
+}
+
+.index a > span:last-child {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.index a:hover,
+.index a:focus-visible,
+.index a[data-on="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.world:has(.index a[data-on="true"]) .index a:not([data-on="true"]) {
+  opacity: 0.5;
+}
+
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .overview-body {
+    gap: 0.625rem;
+    padding-top: calc(var(--air) * 5.375rem);
+  }
+
+  .overview-head {
+    gap: 0.625rem;
+  }
+
+  .overview-stage {
+    min-height: calc(var(--air) * 7.75rem);
+  }
+
+  .index a {
+    min-height: 2.75rem;
+    gap: 0.125rem;
+    padding-block: 0.25rem;
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .overview {
+    --hold: 40svh;
+    --lap: 35;
+  }
+
+  /* Over the low end of the row, clear of the tall towers. */
+  .overview-head .scene-text {
+    max-width: 29rem;
+  }
+
+  .overview-stage {
+    margin-top: calc(var(--air) * -14svh);
+  }
+
+  .index {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+
+  .index a {
+    padding-block: clamp(0.375rem, 1.4svh, 0.875rem);
+  }
+
+  .index a > span:last-child {
+    font-size: 0.9375rem;
+  }
+}

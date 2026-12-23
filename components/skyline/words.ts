@@ -1,0 +1,174 @@
+import { type CalendarCell, shortDate } from "@/lib/github/calendar";
+import { type Shot, type Tower, clamp01, project } from "@/lib/skyline/camera";
+import { ramp } from "@/lib/skyline/route";
+
+import type { PieceState } from "./renderer";
+import type { Pieces, Plan, Scene } from "./scenes";
+import type { stagehand } from "./stagehand";
+
+type View = { width: number; height: number };
+
+type Moment = {
+  here: Scene;
+  next: Scene | undefined;
+  flight: number;
+  hold: number;
+  dt: number;
+  /** Seconds since the city began to go up, or Infinity once nothing may move. */
+  age: number;
+  /** What the camera looks at. */
+  seen: Shot;
+  states: PieceState[];
+  /** Product screens to name: how much of each name shows. */
+  named: number[];
+};
+
+const find = <T extends Element>(root: ParentNode, what: string) => root.querySelector<T>(`[data-world-${what}]`);
+/** The header bar's foot, with a little air. No flag hangs higher. */
+const CEILING = 76;
+/** From one name to the next under it, in px. */
+const LINE = 20;
+
+const write = (el: HTMLElement | null, text: string) => {
+  if (el && el.textContent !== text) el.textContent = text;
+};
+const put = (el: HTMLElement, shows: number, x = 0, y = 0) => {
+  if (shows > 0.004) el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+  el.style.opacity = shows.toFixed(3);
+  el.style.visibility = shows > 0.004 ? "visible" : "hidden";
+};
+
+/**
+ * The page's own words that hang on the picture: the hero name standing
+ * behind the towers, the flags on single days, the ride's ticker, the names
+ * at the screens, the marks on the set pieces and the buttons that stand
+ * under their screens (data-world-under).
+ */
+export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], still: boolean) {
+  const name = find<HTMLElement>(world, "name");
+  const ticker = { day: find<HTMLElement>(world, "day"), count: find<HTMLElement>(world, "count"), sum: find<HTMLElement>(world, "sum") };
+  const flags = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-flag]")).map((el) => {
+    const i = cells.findIndex((c) => c.date === el.dataset.worldFlag);
+    return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0, cut: 0 };
+  });
+  const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0 }));
+  const labels = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-label]"));
+  const under = Array.from(world.querySelectorAll<HTMLElement>("[data-world-under]"), (el) => ({ el, left: 0, x: NaN }));
+  const lengths = labels.map(() => 0);
+  const running: number[] = [];
+  cells.reduce((n, c) => (running.push(n + c.count), n + c.count), 0);
+  /** Where the ride's words stand, and until when; no flag may cross them. */
+  let taken: Array<{ right: number; top: number; bottom: number; until: number }> = [];
+
+  return {
+    measure(route: Plan) {
+      for (const flag of flags) {
+        const label = flag.el.firstElementChild as HTMLElement | null;
+        flag.wide = label?.offsetWidth ?? 0;
+        flag.rise = (label?.offsetTop ?? 0) - flag.cut;
+      }
+      taken = Array.from(world.querySelectorAll<HTMLElement>("[data-world-words] > *"), (el) => {
+        const box = el.getBoundingClientRect();
+        const pin = el.closest("[data-pin]")?.getBoundingClientRect().top ?? 0;
+        const until = Number(el.parentElement?.dataset.worldWords || 1);
+        return { right: box.right + 16, top: box.top - pin - 12, bottom: box.bottom - pin + 12, until };
+      });
+      for (const mark of marks) mark.half = (mark.el.firstElementChild as HTMLElement).offsetWidth / 2 + 8;
+      if (name && !still) name.style.top = `${(route.name.y - name.offsetHeight).toFixed(1)}px`;
+      labels.forEach((el, i) => (lengths[i] = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.offsetWidth));
+      for (const item of under) item.left = item.el.parentElement?.getBoundingClientRect().left ?? 0;
+    },
+
+    /** The ride's counter: -1 before the first day, then a day, or the whole year. */
+    count(day: number) {
+      const i = day < 0 ? 0 : Math.min(day, cells.length - 1);
+      write(ticker.day, shortDate(cells[i].date));
+      write(ticker.count, cells[i].count.toLocaleString("en-US"));
+      write(ticker.sum, running[i].toLocaleString("en-US"));
+    },
+
+    hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
+      const { here, next, flight, hold, dt, age, seen, states, named } = moment;
+      if (name && !still) {
+        const { anchor, x, y, w } = route.name;
+        const gone = here.kind === "hero" ? ramp(flight, 0.12, 0.62) : 1;
+        if (gone < 1) {
+          const p = project(vp, anchor, width, height);
+          name.style.transform = `translate3d(${(p.x - x).toFixed(2)}px, ${(p.y - y).toFixed(2)}px, 0) scale(${(w / Math.max(20, p.w)).toFixed(4)})`;
+        }
+        name.style.opacity = String(1 - gone);
+        name.style.visibility = gone >= 1 ? "hidden" : "visible";
+      }
+
+      // One flag at a time: the one nearest to where the ride is.
+      const riding = here.kind === "ride" ? 1 : next?.kind === "ride" ? 0 : -1;
+      const past = (i: number) => Math.abs(seen.target[0] + 2 - (towers[i]?.x ?? Infinity));
+      const nearest = riding === 1 && flags.length ? flags.reduce((best, flag) => (past(flag.i) < past(best.i) ? flag : best), flags[0]) : null;
+      for (const flag of flags) {
+        const tower = towers[flag.i];
+        if (!tower) continue;
+        const p = project(vp, [tower.x, tower.height, tower.z], width, height);
+        const turned = p.x + flag.wide > width;
+        const from = p.x - (turned ? flag.wide : 0);
+        const crosses = taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
+        let want = 0;
+        if (riding === 1) {
+          want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) : 0;
+        } else if (flag.peak && here.kind === "hero" && width > height) {
+          // The skyline's one label, once the city is up.
+          want = ramp(age, 2.2, 3.1) * (1 - ramp(flight, 0, 0.16));
+        }
+        flag.shown = still || (want === 0 && riding !== 1) ? want : flag.shown + (want - flag.shown) * (1 - Math.exp(-dt * 12));
+        put(flag.el, flag.shown, p.x, p.y);
+        flag.el.dataset.turned = String(turned);
+        // Its pole gets shorter before the label could slide under the header.
+        const cut = Math.max(0, CEILING - p.y - flag.rise);
+        if (Math.abs(cut - flag.cut) > 0.5) flag.el.style.setProperty("--cut", `${(flag.cut = cut).toFixed(1)}px`);
+      }
+
+      for (const { el, half } of marks) {
+        const mark = crew.mark(route, pieces, el.dataset.worldMark ?? "", states);
+        if (!mark || mark.shows <= 0) {
+          put(el, 0);
+          continue;
+        }
+        const p = project(vp, mark.at, width, height);
+        // World units to pixels where it stands, for what has to keep its size against the piece.
+        el.style.setProperty("--unit", `${(height / (2 * Math.tan((seen.fov * Math.PI) / 360) * Math.max(1, p.w))).toFixed(2)}px`);
+        // Its words stay in the window.
+        const shift = half * 2 < width ? Math.max(half, Math.min(width - half, p.x)) - p.x : 0;
+        el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
+        put(el, mark.shows, p.x, p.y);
+      }
+
+      let before: { right: number; y: number } | null = null;
+      labels.forEach((el, i) => {
+        const panel = route.panels[i];
+        const shows = clamp01(named[i] ?? 0);
+        if (!panel || shows <= 0.004) {
+          put(el, 0);
+          return;
+        }
+        const p = project(vp, [panel.x, 0, panel.z], width, height);
+        const half = lengths[i] / 2;
+        // Where the far ones stand close, a name steps under the one before.
+        const y = before && p.x - half < before.right + 8 && Math.abs(p.y - before.y) < LINE ? before.y + LINE : p.y;
+        before = { right: p.x + half, y };
+        put(el, shows, p.x, y);
+      });
+      if (here.kind === "stack" || next?.kind === "stack") {
+        under.forEach((item, i) => {
+          const panel = route.panels[i];
+          const x = panel ? project(vp, [panel.x, 0, panel.z], width, height).x - item.left : 0;
+          if (Math.abs(x - item.x) < 0.2) return;
+          item.x = x;
+          item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
+        });
+      }
+    },
+
+    reset() {
+      name?.removeAttribute("style");
+    },
+  };
+}

@@ -1,7 +1,7 @@
 import { DIAL, DIAL_RINGS, type Scale, block, ringPath } from "@/lib/dial";
 
 /** What the admin runs, as short names for the dial's index. */
-export const ADMIN_PARTS = [
+const ADMIN_PARTS = [
   "Companion generator",
   "AI studio",
   "A/B experiments",
@@ -16,8 +16,8 @@ export const ADMIN_PARTS = [
 
 /**
  * The AI Angels admin at its real size, one block per API route, page and
- * cron pipeline. This is the still version; in the 3D city the same dial
- * runs (components/skyline/drawings.ts).
+ * cron pipeline. This is the still version; in the 3D city a wheel of the
+ * same parts turns (wheelPiece in lib/skyline/pieces.ts).
  */
 export function AdminDial({ scale }: { scale: Scale }) {
   const pitch = 78;

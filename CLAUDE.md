@@ -31,19 +31,21 @@ projects") builds and deploys every commit that lands on it. Changes go:
 CI is not set up; you are the test runner:
 
 ```bash
-npm test            # stats, live numbers, calendar, camera, route, contact form (node:test)
+npm test            # stats, live numbers, calendar, camera, route, set pieces, contact form (node:test)
 npm run lint
 npm run typecheck
 npm run build       # route table must show: / and /brief with 1d revalidate, only /api/contact dynamic
 npm start           # then, in another step:
 npm run smoke       # 23 checks against http://localhost:3000
+npm run behave      # the same build in a real browser: keyboard, dialogs, links, no motion/WebGL/JS, print
 ```
 
 ## Where things live
 
 - All copy and data: `lib/site-config.ts`, `lib/facts.ts`,
-  `lib/projects.ts` (8 projects), `lib/cases/` (the data behind the
-  drawings, dated, read by hand from the products' repos), `lib/skills.ts`.
+  `lib/projects.ts` (8 projects), `lib/notes.ts` (their "All details"),
+  `lib/cases/` (the data behind the drawings and set pieces, dated, read by
+  hand from the products' repos), `lib/skills.ts`.
   `/brief` reads the same files and must keep printing on one A4 page.
   Countable project metrics are `live` (README "Live project numbers"):
   `lib/live/` reads them from each site's public files per build and daily,
@@ -62,8 +64,10 @@ npm run smoke       # 23 checks against http://localhost:3000
   headings and figures. No em or en dashes in any user-visible text. No new
   dependencies without need.
 - The page is one flight through a 3D city (README "The city"):
-  `app/world.css` composes it, `components/skyline/scenes.ts` measures the
-  result and points the camera to match, `lib/skyline/` is the tested maths.
+  `app/world.css` and `app/styles/` (one file per section) compose it,
+  `components/skyline/scenes.ts` measures the result and points the camera
+  to match, `lib/skyline/` is the tested maths. The set pieces
+  (`lib/skyline/pieces.ts`) are built from the products' own data.
   One tower per calendar day, always the real counts; the city and the SVG
   calendar share `lib/github/calendar.ts`. The hero name sits behind the
   canvas, so nothing around it may open a stacking context. After touching

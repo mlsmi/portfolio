@@ -2,12 +2,13 @@ import type { CSSProperties } from "react";
 
 import { LANES } from "@/lib/cases";
 
-/** The companion generator's two cron lanes. The motion is illustrative. */
+/** The companion generator's two cron lanes. A diagram: how long the blocks are is not measured. */
 export function CronLanes() {
   return (
     <div className="artefact">
       <div className="artefact-head">
-        <p className="artefact-title">The companion generator, two lanes at once</p>
+        <p className="artefact-title">The companion generator&apos;s two lanes</p>
+        <p className="artefact-aside">A diagram, not to scale</p>
       </div>
       <div className="lanes">
         {LANES.map((lane) => (

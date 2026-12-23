@@ -1,8 +1,10 @@
+import { Fragment } from "react";
+
 import { CronLanes } from "@/components/artefacts/cron-lanes";
+import { Failover } from "@/components/artefacts/failover";
 import { ImportRun } from "@/components/artefacts/import-run";
-import { MessagePath } from "@/components/artefacts/message-path";
-import { RunTape } from "@/components/artefacts/run-tape";
-import { StatusQuote, TaxSources, TownGrammar } from "@/components/artefacts/trio-parts";
+import { TaxSources } from "@/components/artefacts/tax-sources";
+import { StatusQuote, TownGrammar } from "@/components/artefacts/trio-parts";
 import { WorldMap } from "@/components/artefacts/world-map";
 import { Finale } from "@/components/finale";
 import { GithubActivity } from "@/components/github-activity";
@@ -10,24 +12,28 @@ import { Hero } from "@/components/hero";
 import { Method } from "@/components/method";
 import { Overview } from "@/components/overview";
 import { Ride } from "@/components/ride";
+import { Run } from "@/components/run";
 import { SiteFooter } from "@/components/site-footer";
-import { Skyline } from "@/components/skyline/skyline";
+import { type Mark, Skyline } from "@/components/skyline/skyline";
 import { StackSection } from "@/components/stack-section";
-import { Stop } from "@/components/stop";
+import { type Look, Stop } from "@/components/stop";
 import { Trio } from "@/components/trio";
 import { cityFlags } from "@/lib/cases/flags";
 import { packDays } from "@/lib/github/calendar";
 import { getGitHubActivity } from "@/lib/github/fetch";
 import { getLiveProjects } from "@/lib/live";
+import { PROJECTS } from "@/lib/projects";
 import { SITE, siteUrl } from "@/lib/site-config";
 
 /** The one ISR surface: refresh the GitHub data and project numbers daily. */
 export const revalidate = 86400;
 
+/** No two products next to each other are staged the same way. */
+const LOOKS: Record<string, Look> = { marsrally: "screen", aiangels: "band", "aiangels-admin": "wheel", aiwizard: "band", agi: "valley" };
+
 /** Each product's own data, drawn. */
 const DRAWINGS = {
-  marsrally: <RunTape />,
-  aiangels: <MessagePath />,
+  aiangels: <Failover />,
   "aiangels-admin": <CronLanes />,
   aiwizard: <ImportRun />,
   agi: <WorldMap />,
@@ -35,6 +41,30 @@ const DRAWINGS = {
   airdropstop: <StatusQuote />,
   ilusalong24: <TownGrammar />,
 } as Record<string, React.ReactNode>;
+
+const ADMIN = PROJECTS.find((project) => project.scale)?.scale;
+
+/** Words the city carries itself; the sections say the same in full. */
+const MARKS: Mark[] = [
+  {
+    at: "wheel:hub",
+    figures: ADMIN && [
+      [String(ADMIN.routes), "API routes"],
+      [String(ADMIN.pages), "admin pages"],
+      [String(ADMIN.crons), "cron pipelines"],
+    ],
+  },
+  { at: "run:start", text: "Start" },
+  { at: "run:finish", text: "Finish", wide: true },
+  { at: "run:refused", strong: "0:31", text: "first check that does not match" },
+  { at: "run:lost", strong: "219 m away", text: "where the copy would have ended", wide: true },
+  { at: "valley:start", strong: "Mission District", text: "where everyone starts" },
+  { at: "valley:bridge", text: "Golden Gate Bridge", wide: true },
+  { at: "valley:alcatraz", strong: "Alcatraz", text: "two of the three bosses" },
+  { at: "valley:loop", strong: "The Infinite Loop", text: "the third", wide: true },
+  { at: "valley:data", text: "The Data Center", wide: true },
+  { at: "plot:foot", strong: "Tomorrow", text: "Nothing stands here yet." },
+];
 
 export default async function Home() {
   const [activity, { projects }] = await Promise.all([getGitHubActivity(), getLiveProjects()]);
@@ -56,7 +86,12 @@ export default async function Home() {
     // a stacking context, or the name could not stand behind the towers.
     <div className="world">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
-      <Skyline days={packDays(data.days)} flags={cityFlags(data.days)} />
+      <Skyline
+        days={packDays(data.days)}
+        flags={cityFlags(data.days)}
+        names={projects.map((project) => project.short ?? project.name)}
+        marks={MARKS}
+      />
       <main id="main">
         <Hero data={data} />
         <Ride data={data} />
@@ -65,11 +100,14 @@ export default async function Home() {
         {projects
           .filter((p) => p.lead)
           .map((project, i) => (
-            <Stop key={project.slug} project={project} side={i % 2 === 0 ? "right" : "left"}>
-              {DRAWINGS[project.slug]}
-            </Stop>
+            <Fragment key={project.slug}>
+              <Stop project={project} side={i % 2 === 0 ? "right" : "left"} look={LOOKS[project.slug] ?? "band"}>
+                {DRAWINGS[project.slug]}
+              </Stop>
+              {project.slug === "marsrally" ? <Run /> : null}
+            </Fragment>
           ))}
-        <Trio projects={projects.filter((p) => !p.lead)} drawings={DRAWINGS} />
+        <Trio projects={projects.filter((p) => !p.lead)} from={projects.findIndex((p) => !p.lead)} drawings={DRAWINGS} />
         <Method />
         <StackSection />
         <Finale />

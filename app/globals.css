@@ -77,13 +77,14 @@ body {
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 5rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+/* Only links on the page glide. One that leads here from elsewhere has the
+   whole city in between, and jumps: it lands before the script runs. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.world:is([data-live], [data-flat])) {
+    scroll-behavior: smooth;
   }
 }
 

@@ -229,8 +229,8 @@
   }
 
   .brief-products tr {
-    grid-template-columns: 42mm 1fr 60mm;
-    gap: 5mm;
+    grid-template-columns: 58mm 1fr 57mm;
+    gap: 4mm;
     padding-block: 3.5pt;
     break-inside: avoid;
   }

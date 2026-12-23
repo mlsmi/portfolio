@@ -1,0 +1,141 @@
+"use client";
+
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+
+import { MESSAGE_PARTS } from "@/lib/cases";
+import { CUT, WORDS, alongLine, cutOff, fresh, step, underway, whole } from "@/lib/failover";
+import { motionPaused, onMotionChange } from "@/lib/motion";
+
+const MODELS = ["Model A", "Model B"];
+/** From each model through the classifier to the reply, in per cent of the drawing. */
+const WAYS = [16, 84].map((y) => [22, y, 29, y, 29, 50, 36, 50, 54, 50, 62, 50]);
+/** How it ends, left alone. */
+const DONE = whole();
+/** On a page that stands still every press cuts it off somewhere else. */
+const ELSEWHERE = [5, 20, CUT];
+
+const line = (way: number[], from: number, to: number) =>
+  way.slice(from * 2, to * 2).reduce((d, v, i) => `${d}${i === 0 ? "M" : i % 2 ? " " : "L"}${v}`, "");
+
+/**
+ * AI Angels: what happens to a reply when its model fails in the middle of
+ * a sentence (lib/failover.ts). Two of them stand ready, one writes, and a
+ * safety classifier reads every word on its way. The button cuts off
+ * whichever is writing. Server HTML and still pages show how it ends.
+ */
+export function Failover() {
+  const view = useRef<HTMLDivElement>(null);
+  const reply = useRef(DONE);
+  const moving = useRef(false);
+  const presses = useRef(0);
+  const [{ by, writes, cut }, show] = useState(DONE);
+  const stateOf = (i: number) => (cut === i ? "cut" : writes === i ? "on" : "off");
+
+  useEffect(() => {
+    const el = view.current;
+    if (!el) return;
+    const dots = Array.from(el.querySelectorAll<HTMLElement>("[data-dot]"));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let raf = 0;
+    let last = 0;
+    let visible = false;
+
+    const tick = (now: number) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const was = reply.current;
+      const is = (reply.current = step(was, dt));
+      if (is.by !== was.by || is.writes !== was.writes || is.cut !== was.cut) show(is);
+      const list = underway(is);
+      dots.forEach((dot, i) => {
+        dot.hidden = i >= list.length;
+        if (dot.hidden) return;
+        const [x, y] = alongLine(WAYS[is.writes], list[i], 3);
+        dot.style.left = `${x.toFixed(2)}%`;
+        dot.style.top = `${y.toFixed(2)}%`;
+        dot.dataset.by = String(is.writes);
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      moving.current = visible && !still.matches && !motionPaused();
+      if (moving.current) {
+        if (reply.current.own && reply.current.by.length === WORDS.length) reply.current = fresh();
+        raf = requestAnimationFrame(tick);
+      } else if (visible) {
+        dots.forEach((dot) => (dot.hidden = true));
+        show((reply.current = whole()));
+      }
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      wake();
+    });
+    seen.observe(el);
+    const off = onMotionChange(wake);
+    return () => {
+      cancelAnimationFrame(raf);
+      seen.disconnect();
+      off();
+    };
+  }, []);
+
+  const press = () => {
+    reply.current = moving.current ? cutOff(reply.current, true) : whole(ELSEWHERE[presses.current++ % ELSEWHERE.length]);
+    show(reply.current);
+  };
+
+  return (
+    <div className="artefact failover">
+      <div className="artefact-head">
+        <p className="artefact-title">
+          When a model fails mid-sentence <span className="artefact-aside">A diagram</span>
+        </p>
+        <button type="button" className="button" onClick={press}>
+          Cut it off
+        </button>
+      </div>
+      <div
+        ref={view}
+        role="img"
+        aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads every word on its way. When the one that writes is cut off, the other goes on from the same word."
+        className="failover-view"
+      >
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {WAYS.map((way, i) => (
+            <path key={i} d={line(way, 0, 4)} data-state={stateOf(i)} />
+          ))}
+          <path d={line(WAYS[0], 4, 6)} data-state="on" />
+        </svg>
+        {MODELS.map((name, i) => (
+          <p key={name} className="failover-box failover-model" data-by={i} data-state={stateOf(i)}>
+            <b>{name}</b>
+            <span>{cut === i ? "cut off" : writes === i ? "writes" : "ready"}</span>
+          </p>
+        ))}
+        <p className="failover-box failover-check">
+          <b>Safety classifier</b>
+          <span>reads along</span>
+        </p>
+        <p className="failover-box failover-reply">
+          {WORDS.map((length, i) => (
+            <i key={i} data-by={by[i] ?? "none"} style={{ "--w": length } as CSSProperties} />
+          ))}
+        </p>
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} data-dot hidden className="failover-dot" />
+        ))}
+      </div>
+      <dl className="failover-parts">
+        {MESSAGE_PARTS.map((part) => (
+          <div key={part.name}>
+            <dt>{part.name}</dt>
+            <dd>{part.what}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}

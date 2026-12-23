@@ -143,6 +143,12 @@ export function longDate(iso: string): string {
   return `${MONTHS_FULL[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
+/** "April 2026", from "2026-04" */
+export function monthYear(iso: string): string {
+  const [year, month] = iso.split("-");
+  return `${MONTHS_FULL[Number(month) - 1]} ${year}`;
+}
+
 /**
  * The year seen side on, one bar per week (its busiest day), as a single
  * SVG path in a `weeks` x 100 box. It stands in for the 3D skyline without

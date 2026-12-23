@@ -69,7 +69,7 @@ in vec3 vWorld, vNormal, vLocal;
 flat in vec4 vInfo;
 uniform vec3 uHeat[5];
 uniform vec3 uCam;
-uniform float uLand, uTime, uMirror, uFloor;
+uniform float uLand, uTime, uMirror, uFloor, uHush;
 uniform vec2 uFog;
 uniform vec3 uHaze;
 out vec4 outColor;
@@ -150,6 +150,7 @@ void main() {
   float d = distance(uCam, vWorld);
   float fog = smoothstep(uFog.x, uFog.y, d) * (1. - uLand);
   col = mix(col, vec3(.018, .036, .056) + uHaze * .3, fog * .86);
+  col = mix(col, vec3(.014, .024, .038), uHush);
 
   float a = 1.;
   if (uMirror < 0.) {
@@ -175,7 +176,7 @@ precision highp float;
 in vec3 vWorld;
 uniform sampler2D uSpill;
 uniform vec4 uCity;   // half width, half depth, pitch, weeks
-uniform float uLand, uBuild, uTime;
+uniform float uLand, uBuild, uTime, uHush;
 uniform vec2 uGlass;  // opacity near the city, far from it
 out vec4 outColor;
 ${HASH}
@@ -216,7 +217,7 @@ void main() {
     float front = smoothstep(-.5, .9, f.y);
     col += uLightHue[i].rgb * (mix(.12, .3, front) + street * .3) * h * h / (d2 * 1.6 + h * h * .5) * .55;
   }
-  float keep = (1. - uLand) * (1. - smoothstep(60., 150., length(p * vec2(.8, 1.))));
+  float keep = (1. - uLand) * (1. - uHush) * (1. - smoothstep(60., 150., length(p * vec2(.8, 1.))));
   outColor = vec4(col, a) * keep;
 }`;
 
@@ -249,7 +250,7 @@ in vec3 vWorld;
 uniform sampler2D uTex;
 uniform vec3 uCam, uHue, uSize, uHaze;
 uniform vec4 uAt, uCrop;  // crop: scale and offset into the texture (object-fit: cover)
-uniform float uMirror, uPower, uAlpha, uTime;
+uniform float uMirror, uPower, uAlpha, uShine, uGain;
 out vec4 outColor;
 void main() {
   // Rising out of the floor: nothing of it shows below the surface.
@@ -268,7 +269,7 @@ void main() {
   } else if (rim > 0.) {
     float w = fwidth(rim) + 1e-4;
     float lip = smoothstep(uSize.z * .55 - w, uSize.z * .55 + w, rim);
-    col = mix(vec3(.012, .018, .03), vec3(.2, .28, .34) + uHue * .3, lip * (.25 + .75 * on));
+    col = mix(vec3(.012, .018, .03), (vec3(.2, .28, .34) + uHue * .3) * (uShine + 1.2 * smoothstep(1., 1.15, uShine)), lip * (.25 + .75 * on));
   } else {
     // Switching on: the picture opens from a bright line in the middle.
     float open = smoothstep(.02, .75, uPower);
@@ -278,6 +279,7 @@ void main() {
     vec3 pic = uMirror < 0. ? textureLod(uTex, uv, 1.5 + abs(vWorld.y) * .75).rgb : texture(uTex, uv).rgb;
     float line = exp(-abs(abs(vUv.y - .5) - .5 * open) * 90.) * (1. - open) * step(.001, uPower);
     vec3 idle = vec3(.012, .019, .031) + vec3(.02, .04, .055) * (1. - vUv.y);
+    pic = (1. - pow(1. - min(pic, 1.), vec3(uGain))) * uShine;
     col = mix(idle, pic * mix(1.25, 1., open), seen * on) + vec3(.75, .95, 1.) * line;
   }
   float a = uAlpha;
@@ -287,39 +289,264 @@ void main() {
   if (uMirror > 0. && front && rim <= 0. && uAlpha > .99) outColor.a = ${PICTURE.toFixed(4)};
 }`;
 
+/**
+ * Blocks of any size at any angle: the set pieces built from the products'
+ * own data (lib/skyline/pieces.ts). uMode says what is read off them:
+ * 0 nothing, 1 a run up to uRead, 2 a light going round each ring,
+ * 3 the one kind that uRead picks out (-1: all).
+ */
+export const SOLID_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec4 iAt;    // the middle of its foot, and its turn
+layout(location=3) in vec4 iSize;  // along, up, across, and its lean
+layout(location=4) in vec4 iInk;   // colour, and how brightly it shines
+layout(location=5) in vec4 iMeta;  // when it goes up, its place, its part, how much of it shines
+uniform mat4 uVP;
+uniform vec4 uAt;      // where the piece stands, and its turn
+uniform vec4 uGrown;   // per part: how far it has gone up
+uniform vec4 uSpun;    // per part: how far it has gone round, 0..1
+uniform vec4 uHead;    // where the third part is, and its turn
+uniform float uMirror, uTime, uRead, uShine;
+uniform int uMode;
+out vec3 vWorld, vNormal, vLocal;
+flat out vec3 vSize, vFace;
+flat out vec4 vInk;
+flat out float vSolid;
+vec2 leaned(vec2 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+vec3 turned(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+}
+void main() {
+  int part = int(iMeta.z + .5);
+  float t = clamp(uGrown[part] * 1.5 - iMeta.x * .5, 0., 1.);
+  float up = 1. - pow(1. - t, 3.);
+  vec3 size = vec3(iSize.x, iSize.y * up, iSize.z);
+  vec3 p = aPos * size, n = aNormal;
+  p.xy = leaned(p.xy, iSize.w);
+  n.xy = leaned(n.xy, iSize.w);
+  p = turned(p, iAt.w);
+  n = turned(n, iAt.w);
+  vec3 at = iAt.xyz;
+  float light = iInk.a;
+  if (uMode == 1) {
+    if (part == 2) {
+      p = turned(p + at, uHead.w);
+      n = turned(n, uHead.w);
+      at = uHead.xyz;
+    } else if (iMeta.y >= 0.) {
+      // Read already, being read just now, or still to come.
+      float since = uRead - iMeta.y;
+      light *= since >= 0. ? 1. + 2.4 * exp(-since * 110.) : .13;
+    }
+  } else if (uMode == 2) {
+    light *= .34 + 1.15 * exp(-fract(uSpun[part] * 2.6 + float(part) * .37 - iMeta.y) * 5.5);
+  } else if (uMode == 3 && part == 1) {
+    // Everyone wanders a little round where they belong.
+    float seed = fract(iAt.x * 13.7 + iAt.z * 7.3);
+    float loose = step(iSize.y, .3);
+    at.xz += vec2(sin(uTime * (.3 + seed * .5) + seed * 40.), cos(uTime * (.26 + seed * .4) + seed * 23.)) * .07 * loose;
+    light *= uRead < 0. ? 1. : abs(iMeta.y - uRead) < .5 ? 1.8 : .1;
+  }
+  p += at;
+  if (uMode == 2) {
+    float gone = -uSpun[part] * 6.2831853;
+    p.xy = leaned(p.xy, gone);
+    n.xy = leaned(n.xy, gone);
+  }
+  p = turned(p, uAt.w) + uAt.xyz;
+  n = turned(n, uAt.w);
+  p.y *= uMirror;
+  vWorld = p;
+  vNormal = n;
+  vLocal = aPos;
+  vSize = size;
+  vFace = aNormal;
+  vInk = vec4(iInk.rgb, light * uShine * smoothstep(0., .25, t));
+  vSolid = iMeta.w;
+  gl_Position = up <= 0. ? vec4(2., 2., 2., 1.) : uVP * vec4(p, 1.);
+}`;
+
+export const SOLID_FS = `#version 300 es
+precision highp float;
+in vec3 vWorld, vNormal, vLocal;
+flat in vec3 vSize, vFace;
+flat in vec4 vInk;
+flat in float vSolid;
+uniform vec3 uCam, uHaze;
+uniform vec2 uFog;
+uniform float uMirror, uAlpha;
+out vec4 outColor;
+${LIGHTS}
+void main() {
+  if (vWorld.y * uMirror < -.001) discard;
+  // How far in from the edge of this face, in world units.
+  vec3 in3 = (.5 - abs(vec3(vLocal.x, vLocal.y - .5, vLocal.z))) * vSize;
+  vec2 q = abs(vFace.y) > .5 ? in3.xz : abs(vFace.x) > .5 ? in3.zy : in3.xy;
+  float edge = min(q.x, q.y);
+  float w = fwidth(edge) + 1e-5;
+  float line = 1. - smoothstep(w * .8, w * 2., edge);
+  vec3 n = normalize(vNormal);
+  float key = max(dot(n, vec3(-.55, .6, .58)), 0.);
+  vec3 col = mix(vec3(.010, .018, .031), vec3(.05, .08, .118), key);
+  for (int i = 0; i < uLights; i++) {
+    float h = uLightHue[i].w;
+    vec3 to = vec3(uLightAt[i].x, h * .55, uLightAt[i].y) - vec3(vWorld.x, abs(vWorld.y), vWorld.z);
+    float d2 = dot(to, to);
+    col += uLightHue[i].rgb * max(dot(n, to * inversesqrt(d2)), 0.) * .16 * h * h / (d2 + h * h * .5);
+  }
+  float body = mix(.07 + .1 * step(.5, n.y), .5 + .5 * key + .14 * line, vSolid);
+  col += vInk.rgb * vInk.a * max(body, line * (1. - vSolid * .5));
+  float fog = smoothstep(uFog.x, uFog.y, distance(uCam, vWorld));
+  col = mix(col, vec3(.018, .036, .056) + uHaze * .3, fog * .7);
+  float a = uAlpha;
+  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .24) * .66;
+  outColor = vec4(col * a, a);
+}`;
+
 /** Commits falling out of the sky, each onto the day it belongs to. */
 export const DROP_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aPos;
-layout(location=1) in vec4 iDrop;  // x, z, roof height, phase
-layout(location=2) in float iSpeed;
+layout(location=1) in vec4 iAt;   // x, y, z of its head, and how much of it shows
+layout(location=2) in vec4 iInk;  // its colour, and the length of its tail
 uniform mat4 uVP;
-uniform vec3 uRight;
-uniform float uTime, uTall, uFall;
+uniform vec3 uRight, uUp;  // of the camera: from above, the tail points away from it
 uniform vec2 uStreak;  // half width, length
 out vec2 vUv;
-out float vFade;
+flat out vec4 vInk;
 void main() {
-  float t = fract(uTime * iSpeed + iDrop.w);
-  float base = iDrop.z * uTall + (1. - t) * uFall;
-  vec3 p = vec3(iDrop.x, base + aPos.y * uStreak.y, iDrop.y) + uRight * aPos.x * uStreak.x;
+  float tail = aPos.y * uStreak.y * iInk.w;
+  vec3 p = iAt.xyz + vec3(0., tail, 0.) + uRight * aPos.x * uStreak.x + uUp * (aPos.y - .06) * uStreak.x * 2.;
   vUv = aPos;
-  vFade = smoothstep(0., .18, t);
+  vInk = vec4(iInk.rgb, iAt.w);
   gl_Position = uVP * vec4(p, 1.);
 }`;
 
 export const DROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
-in float vFade;
+flat in vec4 vInk;
 uniform float uAlpha;
 out vec4 outColor;
 void main() {
   float x = 1. - abs(vUv.x);
   float tail = pow(1. - vUv.y, 2.2);
   float head = smoothstep(.1, 0., vUv.y);
-  float a = x * (tail * .55 + head) * vFade * uAlpha;
-  outColor = vec4(mix(vec3(.404, .878, .957), vec3(.93, 1., 1.), head) * a, a * .5);
+  float a = x * (tail * .55 + head) * vInk.a * uAlpha;
+  outColor = vec4(mix(vInk.rgb, vec3(.93, 1., 1.), head * .85) * a, a * .5);
+}`;
+
+/** At most this many products have squares in the gate (renderer.ts). */
+export const MAX_BLOCKS = 8;
+
+/** The gate's squares: which are there, and what of one a pixel covers. */
+const SQUARES = `
+uniform vec4 uGate;    // left, back, height, pitch
+uniform vec2 uCells;   // columns, rows
+uniform int uBlocks;
+uniform vec3 uBlock[${MAX_BLOCKS}];  // first column, squares, light
+/** The light of the square at a cell, 0 where there is none. */
+float lightOf(vec2 id) {
+  if (id.y < 0. || id.y >= uCells.y) return 0.;
+  for (int i = 0; i < uBlocks; i++) {
+    float column = id.x - uBlock[i].x;
+    if (column >= 0. && column * uCells.y + id.y < uBlock[i].y) return uBlock[i].z;
+  }
+  return 0.;
+}
+/** How much of the pixel lies on the square, from the middle of its cell. */
+float cover(vec2 cell, float size) {
+  vec2 off = abs(fract(cell) - .5);
+  vec2 aa = max(fwidth(cell), 1e-4);
+  vec2 on = smoothstep(vec2(size * .5) + aa * .5, vec2(size * .5) - aa * .5, off);
+  // Too small to resolve: fade to the average instead of shimmering.
+  on = mix(on, vec2(size), smoothstep(.45, .95, aa));
+  return on.x * on.y;
+}`;
+
+/** A plane of light over the city, one square per test (lib/skyline/gate.ts). */
+export const GATE_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+uniform mat4 uVP;
+uniform vec4 uGate;
+uniform vec2 uCells;
+out vec2 vCell;
+void main() {
+  vCell = (aPos * .5 + .5) * uCells;
+  vec2 at = uGate.xy + vCell * uGate.w;
+  gl_Position = uVP * vec4(at.x, uGate.z, at.y, 1.);
+}`;
+
+export const GATE_FS = `#version 300 es
+precision highp float;
+in vec2 vCell;
+uniform float uOn, uLevel, uBuilt, uTime;  // there at all, how bright, how far it has assembled
+out vec4 outColor;
+${HASH}
+${SQUARES}
+void main() {
+  vec2 id = floor(vCell);
+  float light = lightOf(id);
+  if (light <= 0.) discard;
+  float seed = hash(id + 11.);
+  // It assembles from the first test to the last.
+  float born = uBuilt * 1.25 - (id.x / uCells.x) * .9 - seed * .12;
+  float there = smoothstep(0., .07, born);
+  float fresh = there * exp(-max(born, 0.) * 14.) * step(uBuilt, .999);
+  float size = ${0.72} * (.35 + .65 * there);
+  float on = cover(vCell, size) * there;
+  float breath = .86 + .14 * sin(uTime * (.3 + seed * .9) + seed * 40.);
+  float level = light * uLevel * breath;
+  vec3 col = mix(vec3(.404, .878, .957), vec3(.93, 1., 1.), fresh * .8) * (level + fresh * .7);
+  // A little solid, so that what is under it steps back.
+  float a = on * clamp(level * .9 + .18 + fresh * .5, 0., 1.);
+  outColor = vec4(col * on, a) * uOn;
+}`;
+
+/** Where a commit meets the gate the squares round it light up. */
+export const PING_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec4 iAt;   // x, z, how far the ring has run, its strength
+layout(location=2) in vec4 iInk;  // colour, and the strength of the squares it hit
+uniform mat4 uVP;
+uniform vec4 uGate;
+uniform float uReach;
+out vec2 vCell;
+out vec2 vMiddle;
+flat out vec4 vAt, vInk;
+void main() {
+  vec2 at = iAt.xy + aPos * uReach;
+  vCell = (at - uGate.xy) / uGate.w;
+  vMiddle = (iAt.xy - uGate.xy) / uGate.w;
+  vAt = iAt;
+  vInk = iInk;
+  gl_Position = uVP * vec4(at.x, uGate.z + .03, at.y, 1.);
+}`;
+
+export const PING_FS = `#version 300 es
+precision highp float;
+in vec2 vCell, vMiddle;
+flat in vec4 vAt, vInk;
+uniform float uOn, uReach;
+out vec4 outColor;
+${SQUARES}
+void main() {
+  vec2 id = floor(vCell);
+  if (vAt.w + vInk.a < .004 || lightOf(id) <= 0.) discard;
+  float d = distance(id + .5, vMiddle) * uGate.w;
+  float ring = exp(-pow((d - vAt.z) * 1.5, 2.)) * vAt.w;
+  float hit = exp(-d * d * .9) * vInk.a;
+  float a = clamp(ring + hit, 0., 1.) * smoothstep(uReach, uReach * .7, d) * cover(vCell, ${0.72}) * uOn;
+  vec3 col = mix(vInk.rgb, vec3(.93, 1., 1.), hit * hit * .35);
+  outColor = vec4(col * a, a * .75);
 }`;
 
 export const SCREEN_VS = `#version 300 es

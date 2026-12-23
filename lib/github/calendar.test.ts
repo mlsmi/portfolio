@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CELL, GAP, PITCH, calendarCells, calendarHalves, levelPath, longDate, packDays, silhouettePath, tipText, unpackDays, weekCount, weekLevels } from "./calendar";
+import { CELL, GAP, PITCH, calendarCells, calendarHalves, levelPath, longDate, monthYear, packDays, silhouettePath, tipText, unpackDays, weekCount, weekLevels } from "./calendar";
 import type { ContributionDay } from "./types";
 
 const day = (date: string, count: number): ContributionDay => ({ date, count, level: 0 });
@@ -19,6 +19,7 @@ test("tooltips use GitHub's wording", () => {
   assert.equal(tipText(day("2026-03-01", 1)), "1 contribution on March 1st.");
   assert.equal(tipText(day("2026-05-22", 0)), "No contributions on May 22nd.");
   assert.equal(longDate("2026-10-18"), "October 18");
+  assert.equal(monthYear("2026-04"), "April 2026");
 });
 
 test("silhouette has one bar per week, scaled to the busiest day", () => {

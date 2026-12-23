@@ -1,49 +1,38 @@
+import { Sheet } from "@/components/sheet";
 import { StackWall } from "@/components/stack-wall";
 import { PROJECTS } from "@/lib/projects";
 import { SKILL_GROUPS } from "@/lib/skills";
 
-const PRODUCTS = PROJECTS.map(({ slug, name, stack }) => ({ slug, name, stack }));
+const PRODUCTS = PROJECTS.map(({ slug, name, short, stack }) => ({ slug, name: short ?? name, stack }));
 
+/** What the products run on, over the row of their screens. */
 export function StackSection() {
   return (
-    <section id="stack" data-solid aria-labelledby="stack-heading" className="solid stack">
-      <div className="wrap">
-        <div className="stack-head">
-          <h2 id="stack-heading" className="display">
-            Stack
-          </h2>
-          <div>
-            <p>Everything here runs in production. Pick a product to see its share.</p>
-            <button type="button" popoverTarget="skills" className="button">
-              All skills, by field
-            </button>
-          </div>
-        </div>
-        <StackWall products={PRODUCTS} />
-      </div>
-      <div id="skills" popover="auto" role="dialog" aria-labelledby="skills-heading" className="sheet">
-        <div className="sheet-head">
-          <h3 id="skills-heading" className="display">
-            Skills, by field
-          </h3>
-          <button type="button" popoverTarget="skills" popoverTargetAction="hide" className="button">
-            Close
-          </button>
-        </div>
-        <dl className="skills">
-          {SKILL_GROUPS.map((group) => (
-            <div key={group.name}>
-              <dt className="display">{group.name}</dt>
-              <dd>
-                <ul>
-                  {group.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </dd>
+    <section id="stack" data-beat="stack" aria-labelledby="stack-heading" className="beat stack">
+      <div data-pin className="pin stack-pin">
+        <div className="wrap stack-wrap">
+          <div className="stack-head beat-copy cascade front">
+            <h2 id="stack-heading" className="display scene-title herald">
+              Stack
+            </h2>
+            <p className="scene-text">Everything here runs in production. The bigger the word, the more of the eight run on it.</p>
+            <div>
+              <Sheet id="skills" title="Skills, by field" opener="All skills, by field">
+                {SKILL_GROUPS.map((group) => (
+                  <section key={group.name} className="sheet-part">
+                    <h4 className="display">{group.name}</h4>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </Sheet>
             </div>
-          ))}
-        </dl>
+          </div>
+          <StackWall products={PRODUCTS} />
+        </div>
       </div>
     </section>
   );

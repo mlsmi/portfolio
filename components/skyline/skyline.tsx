@@ -3,14 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Flag } from "@/lib/cases/flags";
-import { type PackedDays, calendarCells, shortDate, tipText, unpackDays, weekCount } from "@/lib/github/calendar";
-import { type Shot, clamp01, pick, pickPanel, project, toPose, viewProjection } from "@/lib/skyline/camera";
-import { STRAIGHT, fly, locate, ramp, screenState } from "@/lib/skyline/route";
+import { type PackedDays, calendarCells, shortDate, unpackDays, weekCount } from "@/lib/github/calendar";
 import { motionPaused, onMotionChange } from "@/lib/motion";
+import { onPlot } from "@/lib/plot";
+import { onRunClock } from "@/lib/run-clock";
+import { type Shot, cellToWorld, clamp01, toPose, viewProjection } from "@/lib/skyline/camera";
+import { fresh, govern } from "@/lib/skyline/governor";
+import { STRAIGHT, fly, locate, ramp, screenState } from "@/lib/skyline/route";
 
-import { DRAWINGS, type Drawing } from "./drawings";
-import { type Frame, type Region, SkylineRenderer } from "./renderer";
-import { type Plan, type Scene, plan } from "./scenes";
+import { gatekeeper } from "./gatekeeper";
+import { pictures } from "./pictures";
+import { pointing } from "./pointer";
+import { buildPieces } from "./props";
+import { type Frame, SkylineRenderer } from "./renderer";
+import { type City, type Pieces, type Plan, type Scene, isWide, plan } from "./scenes";
+import { stagehand } from "./stagehand";
+import { words } from "./words";
 
 const BUILD_SECONDS = 2.6;
 /** Rendering gives way to smoothness past this many device pixels. */
@@ -20,39 +28,42 @@ const MAX_PIXELS_TOUCH = 1_700_000;
 const IDLE_FRAME = 1 / 34;
 /** Asked for by the visitor, or too low a window to stage anything in. */
 const STILL = ["(prefers-reduced-motion: reduce)", "(max-height: 29.99rem)"];
-const WHOLE: Region = [0, 0, 1, 1];
+/** A screen that is singled out, and the others meanwhile: still legible, so they do not look broken. */
+const CHOSEN = 1.15;
+const OTHERS = 0.36;
 
-/** One product's screen: where its picture comes from. */
-type Feed = {
-  el: HTMLElement;
-  image: HTMLImageElement | null;
-  video: HTMLVideoElement | null;
-  drawing: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; draw: Drawing } | null;
-  region: Region;
-  painted: "none" | "image" | "video" | "drawing";
-  videoTime: number;
-  metered: number;
+/** Words that hang on a place of a set piece (lib/skyline/pieces.ts has the places): a line, or figures and what they count. */
+export type Mark = {
+  at: string;
+  text?: string;
+  strong?: string;
+  figures?: Array<[string, string]>;
+  /** Only where there is room for it. */
+  wide?: true;
 };
 
 /**
  * The city the whole page takes place in: one tower per day of the GitHub
- * calendar, and the eight products as lit screens standing in it
- * (components/skyline/renderer.ts draws both). One camera flies through it
- * with the scroll; components/skyline/scenes.ts plans its route from the
- * layout:
+ * calendar, the eight products as lit screens standing in it, and set
+ * pieces built from their data (components/skyline/renderer.ts draws all of
+ * it). One camera flies through with the scroll; components/skyline/scenes.ts
+ * plans its route from the layout:
  *
  *   the skyline with the hero name behind it, a ride through the year, the
  *   landing on the SVG calendar, take-off over all eight screens, a stop at
- *   each product, and the whole city again behind the contact form.
+ *   each product, the gate of tests the commits have to pass, that gate from
+ *   above, the tools that light up what they built, and the edge of the
+ *   city, where tomorrow goes.
  *
  * This only ever enhances: names, copy, pictures and calendar are ordinary
  * server HTML found through data attributes in the surrounding .world.
  * Scrolling is native, nothing is hijacked. While WebGL runs, data-live on
- * .world hides the pictures the city shows instead. Without WebGL2
- * data-flat collapses the page to plain sections; with reduced motion, or
- * in a very low window, the city is one still frame behind the hero.
+ * .world hides the pictures the city shows instead. Without WebGL2, or on a
+ * machine too slow for it, data-flat collapses the page to plain sections;
+ * with reduced motion, or in a very low window, the city is one still frame
+ * behind the hero.
  */
-export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag[] }) {
+export function Skyline({ days: packed, flags, names, marks }: { days: PackedDays; flags: Flag[]; names: string[]; marks: Mark[] }) {
   const view = useRef<HTMLDivElement>(null);
   // Counts how often the answer to STILL has changed: each time, start over.
   const [turn, setTurn] = useState(0);
@@ -76,14 +87,6 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
     }
     stage.prepend(canvas);
 
-    const find = <T extends Element>(what: string) => world.querySelector<T>(`[data-world-${what}]`);
-    const name = find<HTMLElement>("name");
-    const ticker = { day: find<HTMLElement>("day"), count: find<HTMLElement>("count"), sum: find<HTMLElement>("sum") };
-    const tip = stage.querySelector<HTMLElement>("[data-world-tip]");
-    const flagEls = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-flag]")).map((el) => {
-      const i = cells.findIndex((c) => c.date === el.dataset.worldFlag);
-      return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0 };
-    });
     const queries = STILL.map((query) => window.matchMedia(query));
     const still = queries.some((query) => query.matches);
     const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -94,124 +97,79 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
     world.dataset.live = still ? "still" : "full";
 
     const peak = cells.reduce((best, cell, i) => (cell.count > cells[best].count ? i : best), 0);
-    const running: number[] = [];
-    cells.reduce((n, c) => (running.push(n + c.count), n + c.count), 0);
-
-    const feeds: Feed[] = Array.from(world.querySelectorAll<HTMLElement>("[data-world-screen]")).map((el) => {
-      const draw = DRAWINGS[el.dataset.worldScreen ?? ""]?.(el);
-      let drawing: Feed["drawing"] = null;
-      if (draw) {
-        const sheet = document.createElement("canvas");
-        sheet.width = draw.width;
-        sheet.height = draw.height;
-        const ctx = sheet.getContext("2d");
-        if (ctx) drawing = { canvas: sheet, ctx, draw };
-      }
-      const crop = el.dataset.crop?.split(",").map(Number);
-      const region = crop?.length === 4 ? (crop as Region) : WHOLE;
-      return { el, image: el.querySelector("img"), video: el.querySelector("video"), drawing, region, painted: "none", videoTime: -1, metered: 0 };
-    });
+    const { towers } = renderer;
+    const { week, row } = cells[cells.length - 1];
+    const city: City = { weeks, towers, peak: towers[peak], tomorrow: cellToWorld(row === 6 ? week + 1 : week, (row + 1) % 7, weeks) };
+    const wall = world.querySelector<HTMLElement>("[data-world-only]");
 
     let width = 0;
     let height = 0;
-    let quality = 1;
+    let governor = fresh();
     let route: Plan | null = null;
-    /** Where the ride's words stand, and until when; no flag may cross them. */
-    let words: Array<{ right: number; top: number; bottom: number; until: number }> = [];
+    let pieces: Pieces | null = null;
+    let wide: boolean | null = null;
+    let frame: Frame | null = null;
+    let raf = 0;
+    let last = 0;
+    let clock = 0;
+    let started = 0;
+    let visible = false;
+    let idle = 0;
+
+    const wake = () => {
+      idle = 0;
+      if (raf || !visible) return;
+      last = 0;
+      raf = requestAnimationFrame(draw);
+    };
+
+    const pics = pictures(world, renderer, wake);
+    const keeper = gatekeeper(world);
+    const crew = stagehand(world);
+    const copy = words(world, stage, cells, still);
+    const scrolled = () => -world.getBoundingClientRect().top;
+    let y = still ? 0 : scrolled();
+    const look = () => (frame && route ? { pose: frame.pose, route, towers, y, width, height } : null);
+    const pointer = pointing(world, stage, cells, look, {
+      wake,
+      target: (el) => {
+        keeper.point(el);
+        crew.point(el);
+      },
+    });
+    const drift = { x: 0, y: 0 };
+    const shine = new Array<number>(pics.count).fill(1);
 
     const layout = () => {
       width = stage.clientWidth;
       height = stage.clientHeight;
       if (!width || !height) return;
       const most = touch ? MAX_PIXELS_TOUCH : MAX_PIXELS;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / (width * height))) * quality;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / (width * height))) * governor.quality;
       renderer.resize(width, height, ratio);
       // One taller than the window scrolls through before it holds.
       for (const pin of world.querySelectorAll<HTMLElement>("[data-pin]")) {
         pin.style.setProperty("--over", `${still ? 0 : Math.max(0, pin.offsetHeight - height)}px`);
       }
-      for (const flag of flagEls) {
-        const label = flag.el.firstElementChild as HTMLElement | null;
-        flag.wide = label?.offsetWidth ?? 0;
-        flag.rise = label?.offsetTop ?? 0;
+      if (!pieces || wide !== isWide(world)) {
+        wide = isWide(world);
+        pieces = buildPieces(world, wide, towers);
+        renderer.setPieces(Object.values(pieces));
       }
-      words = Array.from(world.querySelectorAll<HTMLElement>("[data-world-words] > *"), (el) => {
-        const box = el.getBoundingClientRect();
-        const pin = el.closest("[data-pin]")?.getBoundingClientRect().top ?? 0;
-        const until = Number(el.parentElement?.dataset.worldWords || 1);
-        return { right: box.right + 16, top: box.top - pin - 12, bottom: box.bottom - pin + 12, until };
-      });
-      route = plan(world, { width, height }, weeks, renderer.towers[peak].x);
-      renderer.setPanels(
-        route.panels,
-        feeds.map((feed) => feed.region),
-      );
-      if (name && !still) name.style.top = `${(route.name.y - name.offsetHeight).toFixed(1)}px`;
-    };
-
-    const scrolled = () => -world.getBoundingClientRect().top;
-    const pointer = { x: 0, y: 0, inside: false, px: 0, py: 0 };
-    const drift = { x: 0, y: 0 };
-    let y = still ? 0 : scrolled();
-    let frame: Frame | null = null;
-    let hover = -1;
-    /** A product singled out from the index, or by pointing at its screen. */
-    let singled = -1;
-    const dim = new Array<number>(feeds.length).fill(1);
-    let raf = 0;
-    let last = 0;
-    let clock = 0;
-    let started = 0;
-    let visible = false;
-    let slow = 0;
-    let calm = 0;
-    let idle = 0;
-    let loading = false;
-
-    /** Pictures load once the ride is under way, not with the page. */
-    const load = () => {
-      if (loading) return;
-      loading = true;
-      for (const feed of feeds) if (feed.image) feed.image.loading = "eager";
-    };
-
-    /** Bring the pictures on the screens that are showing up to date. */
-    const project2d = (power: number[]) => {
-      feeds.forEach((feed, i) => {
-        const on = power[i] > 0.01;
-        const { video, image, drawing } = feed;
-        if (video) {
-          const play = on && !motionPaused();
-          if (play && video.paused) {
-            if (video.preload !== "auto") video.preload = "auto";
-            video.play().catch(() => {});
-          } else if (!play && !video.paused) video.pause();
-          if (on && video.readyState >= 2 && video.currentTime !== feed.videoTime) {
-            feed.videoTime = video.currentTime;
-            const meter = clock - feed.metered > 0.2;
-            if (meter) feed.metered = clock;
-            renderer.paint(i, video, meter || feed.painted !== "video");
-            feed.painted = "video";
-          }
-        }
-        if (drawing && on) {
-          drawing.draw.draw(drawing.ctx, clock);
-          renderer.paint(i, drawing.canvas, feed.painted !== "drawing");
-          feed.painted = "drawing";
-        } else if (feed.painted === "none" && image?.complete && image.naturalWidth > 0) {
-          renderer.paint(i, image);
-          feed.painted = "image";
-        }
-      });
+      route = plan(world, { width, height }, city, pieces);
+      renderer.setGate(route.gate);
+      renderer.setPanels(route.panels, pics.looks(wide));
+      copy.measure(route);
     };
 
     const draw = (now: number) => {
       raf = 0;
-      if (!route) return;
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+      if (!route || !pieces) return;
+      const gap = last ? (now - last) / 1000 : 0;
+      const dt = last ? Math.min(0.1, gap) : 1 / 60;
       const paused = motionPaused();
       const goal = still ? 0 : scrolled();
-      const moving = Math.abs(goal - y) > 0.3 || Math.abs(pointer.x - drift.x) + Math.abs(pointer.y - drift.y) > 0.01;
+      const moving = Math.abs(goal - y) > 0.3 || Math.abs(pointer.state.x - drift.x) + Math.abs(pointer.state.y - drift.y) > 0.01;
       // At rest only the ambient life moves: half the frames will do.
       if (!moving && started && now - started > BUILD_SECONDS * 1000 && last && dt < IDLE_FRAME) {
         raf = requestAnimationFrame(draw);
@@ -220,19 +178,27 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
       last = now;
       if (!started) started = now;
       if (!paused) clock += dt;
+      const calm = still || paused;
+      const age = calm ? Infinity : (now - started) / 1000;
+      const ease = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate));
       // A long jump (a link to a section) cuts instead of racing there.
       y = Math.abs(goal - y) > height * 2.2 ? goal : y + (goal - y) * (1 - Math.exp(-dt * 11));
       if (Math.abs(goal - y) < 0.4) y = goal;
-      drift.x += (pointer.x - drift.x) * (1 - Math.exp(-dt * 3.2));
-      drift.y += (pointer.y - drift.y) * (1 - Math.exp(-dt * 3.2));
+      drift.x += (pointer.state.x - drift.x) * (1 - Math.exp(-dt * 3.2));
+      drift.y += (pointer.state.y - drift.y) * (1 - Math.exp(-dt * 3.2));
 
-      const { scenes, panels, covered } = route;
-      const covering = y > covered.from + 1 && y < covered.to - 1;
+      const { scenes, panels } = route;
       const { at, hold, flight } = locate(scenes, y);
       const here = scenes[at];
       const next = scenes[at + 1];
-      const from = here.shot(hold);
-      const sway = still || paused ? 0 : 1;
+      // Where a run is read along, the camera leans after the rover.
+      const lead = crew.lead(route, pieces, calm ? 0 : dt);
+      const led = (s: Shot, scene: Scene, amount: number): Shot =>
+        scene.kind !== "run" || !lead || amount <= 0
+          ? s
+          : { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] };
+      const from = led(here.shot(hold), here, 1 - ramp(flight, 0, 0.5));
+      const sway = calm ? 0 : 1;
       const swayed = (s: Shot, amount: number): Shot => ({
         ...s,
         yaw: s.yaw + (drift.x * 2.4 + Math.sin(clock * 0.21) * 0.8) * amount * sway,
@@ -246,16 +212,17 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
       const hang = (s: Shot, { hung }: Scene): Shot => {
         if (!hung) return s;
         const off = hung.el.getBoundingClientRect().top - hung.rest;
-        const slid = hung.loose || !stays ? off : Math.max(-hung.over, Math.min(0, off));
+        const slid = off > 0 ? (hung.comes || !stays ? off : 0) : hung.goes || !stays ? off : Math.max(-hung.over, off);
         return slid ? { ...s, sy: s.sy - (slid / height) * 2 } : s;
       };
       // Straight down on the calendar nothing may sway off its square.
       const start = hang(here.kind === "calendar" ? from : swayed(from, 1), here);
-      const end = next && hang(arriving ? next.shot(0) : swayed(next.shot(0), leaving || 1), next);
+      const goingTo = next && led(next.shot(0), next, ramp(flight, 0.6, 1));
+      const end = next && goingTo && hang(arriving ? goingTo : swayed(goingTo, leaving || 1), next);
       const over = end && flight > 0 ? fly(start, end, flight, leaving ? STRAIGHT : next.way) : start;
       // Between two of a phone's stops the first one's copy still covers the
       // top of the window: the flight is seen in the gap that opens under it.
-      if (end && flight > 0 && here.hung?.loose && next.hung?.loose) over.sy = start.sy + (end.sy - start.sy) * ramp(flight, 0, 0.3);
+      if (end && flight > 0 && here.hung?.goes && next.hung?.comes) over.sy = start.sy + (end.sy - start.sy) * ramp(flight, 0, 0.3);
       const pose = toPose(over);
       const land = onCalendar ? 1 : arriving ? ramp(arriving, 0.46, 0.97) : leaving ? 1 - ramp(leaving, 0.03, 0.5) : 0;
       // Judged on the real scroll position, so the swap back happens in
@@ -263,223 +230,93 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
       const landed = onCalendar && goal <= here.leave + 0.5 && y >= here.enter - 0.5;
       world.dataset.landed = String(landed);
 
-      // ---- the screens ----
+      // ---- the screens and the set pieces ----
       const lit = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight);
-      const crowd = here.kind === "overview" || here.kind === "finale";
-      dim.forEach((d, i) => {
-        const want = crowd && singled >= 0 && singled !== i ? 0.22 : 1;
-        dim[i] = d + (want - d) * (1 - Math.exp(-dt * 9));
-        lit.power[i] *= dim[i] * (crowd ? 0.94 + 0.06 * Math.sin(clock * 1.3 + i * 2) : 1);
+      const { product, spot } = pointer.state;
+      const only = here.kind === "stack" || next?.kind === "stack" ? wall?.dataset.worldOnly : "";
+      const single = here.kind === "overview" ? product : here.lit.has(spot) ? spot : -1;
+      const chosen = only ? new Set(only.split(",").map(Number)) : single >= 0 ? new Set([single]) : null;
+      shine.forEach((was, i) => {
+        const want = !chosen ? 1 : chosen.has(i) ? CHOSEN : OTHERS;
+        shine[i] = was + (want - was) * ease(9);
       });
+      if (at >= 1 || flight > 0.6) pics.load();
+      pics.show(lit.power, clock);
+      const states = crew.update(route, pieces, { here, next, flight, clock, dt, calm, lit: { ...lit, shine } });
       const tint = here.tint + ((next?.tint ?? here.tint) - here.tint) * ramp(flight, 0.2, 0.85);
-      if (at >= 1 || flight > 0.6) load();
-      project2d(covering ? lit.power.map(() => 0) : lit.power);
 
       // ---- the ride's day ----
-      const riding = here.kind === "ride" ? 1 : next?.kind === "ride" ? 0 : -1;
       let today = -1;
-      if (riding === 1) {
-        today = Math.min(cells.length - 1, Math.round(clamp01(hold) * (cells.length - 1)));
-        if (flight > 0.25) today = -1;
-      }
-      if (ticker.day && (riding >= 0 || arriving || onCalendar)) {
-        const i = riding === 0 ? 0 : today >= 0 ? today : cells.length - 1;
-        const set = (el: HTMLElement | null, text: string) => {
-          if (el && el.textContent !== text) el.textContent = text;
-        };
-        set(ticker.day, shortDate(cells[i].date));
-        set(ticker.count, cells[i].count.toLocaleString("en-US"));
-        set(ticker.sum, running[i].toLocaleString("en-US"));
-      }
+      if (here.kind === "ride" && flight <= 0.25) today = Math.round(clamp01(route.ride(hold)) * (cells.length - 1));
+      if (here.kind === "hero") copy.count(-1);
+      else if (here.kind === "ride" || onCalendar) copy.count(today >= 0 ? today : cells.length - 1);
 
-      const seen = next && flight > 0 ? fly(from, next.shot(0), flight, next.way) : from;
+      const gate = keeper.update(route, { scenes, at, flight, dt, still: calm });
+      const seen = next && goingTo && flight > 0 ? fly(from, goingTo, flight, next.way) : from;
+      const { day } = pointer.state;
       frame = {
         pose,
         time: clock,
-        build: still || paused ? 1 : clamp01((now - started) / 1000 / BUILD_SECONDS),
+        build: calm ? 1 : clamp01(age / BUILD_SECONDS),
         land: landed ? 1 : land,
-        hover: today >= 0 && hover < 0 ? today : hover,
+        hover: today >= 0 && day < 0 ? today : day,
         fold: route.fold,
         focus: seen.distance,
         power: lit.power,
         risen: lit.risen,
+        shine,
+        pieces: states,
         tint,
         // Two products' light at once is a muddy sky: less of it, then.
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
+        gate,
       };
-      if (!landed && !covering) renderer.render(frame);
+      if (!landed) renderer.render(frame);
 
       // ---- the page's own parts of the picture ----
       const vp = viewProjection(pose, width / height);
-      if (name && !still) {
-        const { anchor, x, y: ny, w } = route.name;
-        const gone = here.kind === "hero" ? ramp(flight, 0.12, 0.62) : 1;
-        if (gone < 1) {
-          const p = project(vp, anchor, width, height);
-          name.style.transform = `translate3d(${(p.x - x).toFixed(2)}px, ${(p.y - ny).toFixed(2)}px, 0) scale(${(w / Math.max(20, p.w)).toFixed(4)})`;
-        }
-        name.style.opacity = String(1 - gone);
-        name.style.visibility = gone >= 1 ? "hidden" : "visible";
-      }
-      // One flag at a time: the one nearest to where the ride is.
-      const past = (i: number) => Math.abs(seen.target[0] + 2 - (renderer.towers[i]?.x ?? Infinity));
-      const nearest = riding === 1 ? flagEls.reduce((best, flag) => (past(flag.i) < past(best.i) ? flag : best), flagEls[0]) : null;
-      for (const flag of flagEls) {
-        const tower = renderer.towers[flag.i];
-        if (!tower) continue;
-        const p = project(vp, [tower.x, tower.height, tower.z], width, height);
-        const turned = p.x + flag.wide > width;
-        const from = p.x - (turned ? flag.wide : 0);
-        const crosses = words.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
-        let want = 0;
-        if (riding === 1) {
-          want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) : 0;
-        } else if (flag.peak && here.kind === "hero" && width > height) {
-          // The skyline's one label, once the city is up.
-          const up = still || paused ? 1 : ramp((now - started) / 1000, BUILD_SECONDS - 0.4, BUILD_SECONDS + 0.5);
-          want = up * (1 - ramp(flight, 0, 0.16));
-        }
-        flag.shown = still || want === 0 && riding !== 1 ? want : flag.shown + (want - flag.shown) * (1 - Math.exp(-dt * 12));
-        if (flag.shown > 0.004) {
-          flag.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-          flag.el.dataset.turned = String(turned);
-        }
-        flag.el.style.opacity = flag.shown.toFixed(3);
-        flag.el.style.visibility = flag.shown > 0.004 ? "visible" : "hidden";
-      }
+      keeper.hang(route.gate, gate, vp, width, height);
+      const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
+      const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
+      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named });
 
-      // Trade resolution for smoothness on slow GPUs; take it back once
-      // things have run smoothly for a while.
-      if (moving && dt > 1 / 34 && dt < 0.1) {
-        slow += 1;
-        calm = 0;
-      } else {
-        slow = Math.max(0, slow - 0.5);
-        calm += dt;
+      if (gap && !still) {
+        const { next: verdict, change } = govern(governor, gap, moving);
+        governor = verdict;
+        if (change === "size") layout();
+        if (change === "stop") {
+          console.info("[skyline] too much for this machine: the plain page from here on");
+          return flatten();
+        }
       }
-      if (slow > 24 && quality > 0.5) {
-        slow = 0;
-        quality = Math.max(0.5, quality * 0.8);
-        layout();
-      } else if (calm > 12 && quality < 1) {
-        calm = -30;
-        quality = Math.min(1, quality * 1.12);
-        layout();
-      }
-
       const alive = !paused || moving || (started > 0 && now - started < 400);
       idle = alive ? 0 : idle + 1;
-      if (visible && !still && document.visibilityState === "visible" && idle < 3 && !(landed && !moving) && !(covering && !moving)) {
+      if (visible && !still && document.visibilityState === "visible" && idle < 3 && !(landed && !moving)) {
         raf = requestAnimationFrame(draw);
       }
     };
 
-    const wake = () => {
-      idle = 0;
-      if (raf || !visible) return;
-      last = 0;
-      raf = requestAnimationFrame(draw);
-    };
-
-    const findHover = () => {
-      if (!frame || !route) return;
-      const place = locate(route.scenes, y);
-      const kind = route.scenes[place.at].kind;
-      const at = { x: pointer.px, y: pointer.py };
-      const size = { width, height };
-      const usable = pointer.inside && (kind === "hero" || kind === "ride") && (kind !== "ride" || place.flight < 0.3);
-      const was = hover;
-      hover = usable ? pick(frame.pose, renderer.towers, at, size) : -1;
-      if (tip && (hover !== was || hover >= 0)) {
-        tip.dataset.on = String(hover >= 0);
-        if (hover >= 0) {
-          const tower = renderer.towers[hover];
-          const p = project(viewProjection(frame.pose, width / height), [tower.x, tower.height, tower.z], width, height);
-          tip.textContent = tipText(cells[hover]);
-          tip.style.transform = `translate3d(${Math.min(Math.max(p.x, 130), width - 130).toFixed(1)}px, ${Math.max(p.y - 12, 90).toFixed(1)}px, 0) translate(-50%, -100%)`;
-        }
-      }
-      // Over the whole city each screen is a way to its product.
-      const crowd = kind === "overview" && place.flight < 0.2;
-      const onScreen = crowd && pointer.inside ? pickPanel(frame.pose, route.panels, at, size) : -1;
-      if (onScreen >= 0 || world.style.cursor) {
-        singled = onScreen;
-        world.style.cursor = onScreen >= 0 ? "pointer" : "";
-        mark();
-      }
-      if (still && hover !== was) wake();
-    };
-
-    /** Shows in the index which screen is singled out. */
-    const mark = () => {
-      world.querySelectorAll<HTMLElement>("[data-world-link]").forEach((link) => {
-        link.dataset.on = String(Number(link.dataset.worldLink) === singled);
-      });
-    };
-
-    const blocked = (target: EventTarget | null) => !!(target as Element | null)?.closest?.("a, button, header, input, textarea, label, [popover]");
-    const onPointerMove = (event: PointerEvent) => {
-      const box = stage.getBoundingClientRect();
-      const mouse = event.pointerType !== "touch";
-      pointer.px = event.clientX - box.left;
-      pointer.py = event.clientY - box.top;
-      if (mouse) {
-        pointer.x = (pointer.px / width) * 2 - 1;
-        pointer.y = (pointer.py / height) * 2 - 1;
-      }
-      pointer.inside = mouse && !blocked(event.target);
-      const link = (event.target as Element | null)?.closest?.<HTMLElement>("[data-world-link]");
-      if (link) {
-        singled = Number(link.dataset.worldLink);
-        mark();
-      } else if (!world.style.cursor && singled >= 0) {
-        singled = -1;
-        mark();
-      }
-      findHover();
-      wake();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      const box = stage.getBoundingClientRect();
-      pointer.px = event.clientX - box.left;
-      pointer.py = event.clientY - box.top;
-      pointer.inside = !blocked(event.target);
-      findHover();
-    };
-    const onPointerLeave = () => {
-      pointer.x = pointer.y = 0;
-      pointer.inside = false;
-      singled = -1;
-      mark();
-      findHover();
-    };
-    const onClick = (event: MouseEvent) => {
-      if (!world.style.cursor || singled < 0 || blocked(event.target)) return;
-      world.querySelector<HTMLAnchorElement>(`[data-world-link="${singled}"]`)?.click();
-    };
-    const onScroll = () => {
-      if (hover >= 0) {
-        pointer.inside = false;
-        findHover();
-      }
-      wake();
-    };
-    const onLost = (event: Event) => {
-      event.preventDefault();
+    const reset = () => {
       cancelAnimationFrame(raf);
       visible = false;
-      reset();
-      world.dataset.flat = "true";
-    };
-
-    const reset = () => {
       delete world.dataset.live;
       delete world.dataset.landed;
       world.querySelectorAll<HTMLElement>("[data-pin]").forEach((pin) => pin.style.removeProperty("--over"));
-      world.style.cursor = "";
-      name?.removeAttribute("style");
+      copy.reset();
       canvas.remove();
+    };
+
+    /** The plain page instead, with the visitor still at the section they were reading. */
+    const flatten = () => {
+      const sections = Array.from(world.querySelectorAll<HTMLElement>("[data-beat]"));
+      const reading = sections.filter((el) => el.getBoundingClientRect().top < height * 0.5).at(-1);
+      reset();
+      world.dataset.flat = "true";
+      if (reading && reading !== sections[0]) reading.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      flatten();
     };
 
     layout();
@@ -492,44 +329,51 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
     const resize = new ResizeObserver(relayout);
     resize.observe(stage);
     resize.observe(world);
+    const name = world.querySelector("[data-world-name]");
     if (name) resize.observe(name);
-    const seen = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const inView = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && world.dataset.flat !== "true";
       wake();
     });
-    seen.observe(stage);
-    const offMotion = onMotionChange(wake);
-    const onPicture = () => wake();
-    feeds.forEach(({ image, video }) => {
-      image?.addEventListener("load", onPicture);
-      video?.addEventListener("loadeddata", onPicture);
-    });
+    inView.observe(stage);
+    const offs = [onMotionChange(wake), onRunClock(wake), onPlot(wake)];
+    const onScroll = () => {
+      pointer.scrolled();
+      wake();
+    };
+    const onShown = () => {
+      last = 0;
+      wake();
+    };
+    // Tabbing to something goes all the way to its section: half way
+    // there, two of them share the window.
+    const onFocus = ({ target }: FocusEvent) =>
+      requestAnimationFrame(() => {
+        const el = target as HTMLElement;
+        const scene = route?.scenes.find((s) => s.holds && s.el.contains(el));
+        const pin = scene?.el.querySelector("[data-pin]");
+        if (!scene || !pin?.contains(el) || !el.matches(":focus-visible")) return;
+        const at = scrolled();
+        const low = el.getBoundingClientRect().bottom - pin.getBoundingClientRect().top + 24 - height;
+        const goal = Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
+        if (Math.abs(goal - at) > 1) window.scrollTo({ top: window.scrollY + goal - at, behavior: "instant" });
+      });
     window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("visibilitychange", wake);
-    world.addEventListener("pointermove", onPointerMove, { passive: true });
-    world.addEventListener("pointerdown", onPointerDown, { passive: true });
-    world.addEventListener("pointerleave", onPointerLeave);
-    world.addEventListener("click", onClick);
+    document.addEventListener("visibilitychange", onShown);
+    if (!still) world.addEventListener("focusin", onFocus);
     canvas.addEventListener("webglcontextlost", onLost);
 
     return () => {
-      cancelAnimationFrame(raf);
       queries.forEach((query) => query.removeEventListener("change", restart));
       resize.disconnect();
-      seen.disconnect();
-      offMotion();
-      feeds.forEach(({ image, video }) => {
-        image?.removeEventListener("load", onPicture);
-        video?.removeEventListener("loadeddata", onPicture);
-        video?.pause();
-      });
+      inView.disconnect();
+      offs.forEach((off) => off());
       window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("visibilitychange", wake);
-      world.removeEventListener("pointermove", onPointerMove);
-      world.removeEventListener("pointerdown", onPointerDown);
-      world.removeEventListener("pointerleave", onPointerLeave);
-      world.removeEventListener("click", onClick);
+      document.removeEventListener("visibilitychange", onShown);
+      world.removeEventListener("focusin", onFocus);
       canvas.removeEventListener("webglcontextlost", onLost);
+      pics.dispose();
+      pointer.dispose();
       reset();
       renderer.dispose();
     };
@@ -543,6 +387,24 @@ export function Skyline({ days: packed, flags }: { days: PackedDays; flags: Flag
             <b>{shortDate(flag.date)}</b>
             {flag.text}
           </p>
+        </div>
+      ))}
+      {marks.map((mark) => (
+        <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
+          <p>
+            {mark.strong ? <b>{mark.strong}</b> : null}
+            {mark.text}
+            {mark.figures?.map(([figure, what]) => (
+              <span key={what}>
+                <b className="display">{figure}</b> {what}
+              </span>
+            ))}
+          </p>
+        </div>
+      ))}
+      {names.map((name) => (
+        <div key={name} data-world-label className="world-label">
+          <p>{name}</p>
         </div>
       ))}
       <div data-world-tip className="world-tip" />

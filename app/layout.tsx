@@ -8,6 +8,7 @@ import localFont from "next/font/local";
 
 import { SiteHeader } from "@/components/site-header";
 import { MOTION_BOOT } from "@/lib/motion";
+import { PROJECTS } from "@/lib/projects";
 import { SITE, siteUrl } from "@/lib/site-config";
 
 /** Archivo, subset to Latin at weight 800 with its width axis (OFL, app/fonts/OFL.txt). */
@@ -21,6 +22,9 @@ const archivo = localFont({
 });
 
 const TITLE = `${SITE.name} | ${SITE.role}`;
+
+/** What the phone's menu lists. */
+const STOPS = PROJECTS.map(({ slug, name, short, lead }) => ({ slug, name: short ?? name, lead: Boolean(lead) }));
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -59,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip button button-solid">
           Skip to content
         </a>
-        <SiteHeader />
+        <SiteHeader stops={STOPS} />
         {children}
         <Analytics />
       </body>

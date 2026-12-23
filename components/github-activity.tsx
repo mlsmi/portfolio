@@ -34,7 +34,7 @@ export function GithubActivity({ activity }: { activity: ActivityResult }) {
       <div data-pin className="pin activity-pin">
         <div className="wrap activity-body front">
           <div className="activity-head">
-            <h2 id="activity-heading" className="display scene-title beat-copy">
+            <h2 id="activity-heading" className="display scene-title herald">
               Always shipping
             </h2>
             <p className="calendar-label">

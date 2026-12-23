@@ -1,0 +1,212 @@
+/* Mars Rally's run as a road of light, and the tape it is read from. */
+.run-pin {
+  display: grid;
+  gap: 1rem;
+  padding: 5rem var(--gutter) 1.25rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.run-copy {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.run-copy .scene-title {
+  max-width: 12em;
+  font-size: clamp(2.25rem, 10vw, 3.25rem);
+}
+
+.run-stage {
+  min-height: calc(var(--air) * 12rem);
+}
+
+.tape {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.tape-say {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.tape-say .switch {
+  justify-self: start;
+}
+
+/* The road starts behind the copy and ends above the tape. */
+.world[data-live="full"] .run-pin::before {
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--shade) / 0.9) 40svh,
+    rgb(var(--shade) / 0.72) calc(40svh + 12rem),
+    rgb(var(--shade) / 0) calc(40svh + 18rem),
+    rgb(var(--shade) / 0) calc(100% - 40svh - 21rem),
+    rgb(var(--shade) / 0.9) calc(100% - 40svh - 15rem)
+  );
+}
+
+/* Always as tall as its longest text, so nothing under it moves. */
+.tape-note {
+  min-height: 4.5em;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.tape-note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tape-note .text-error {
+  color: var(--error);
+}
+
+/* --at is how far it has read. */
+.tape-lanes {
+  --label: 5.25rem;
+  position: relative;
+  display: grid;
+  gap: 0.3125rem;
+}
+
+.tape-lane {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.tape-lane svg {
+  display: block;
+  width: 100%;
+  height: 0.875rem;
+  background: rgb(148 163 184 / 0.08);
+}
+
+.tape-lane path {
+  fill: rgb(148 163 184 / 0.32);
+}
+
+.tape-lane .tape-read {
+  fill: var(--accent);
+  clip-path: view-box inset(0 calc(100% - var(--at) * 100%) 0 0);
+}
+
+.tape-lane .tape-refused {
+  fill: var(--error);
+  visibility: hidden;
+}
+
+.tape[data-refused="true"] .tape-refused {
+  visibility: visible;
+}
+
+.tape-head-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--label) + (100% - var(--label)) * var(--at));
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.tape[data-refused="true"] .tape-head-line {
+  background: var(--error);
+}
+
+.tape-head-line span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  transform: translateX(calc(-100% * var(--at)));
+  padding-bottom: 0.25rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The whole tape is a slider. */
+.tape-scrub {
+  position: absolute;
+  inset: -0.375rem 0 -0.375rem var(--label);
+  width: calc(100% - var(--label));
+  height: calc(100% + 0.75rem);
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.tape-lanes:has(.tape-scrub:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tape[data-refused="true"] .tape-refused {
+    animation: refused 0.5s steps(2, jump-none) 2;
+  }
+}
+
+@keyframes refused {
+  from {
+    fill: var(--ink);
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .run-pin {
+    width: min(100%, var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 5.5rem var(--gutter) clamp(1.25rem, 3.4svh, 2.25rem);
+  }
+
+  .run-copy {
+    max-width: 27rem;
+    gap: clamp(0.5rem, 1.8svh, 1rem);
+  }
+
+  .run-copy .scene-title {
+    font-size: clamp(2.5rem, min(4.6vw, 8svh), 5rem);
+  }
+
+  /* The road may lie behind the copy: it only starts further down. */
+  .run-stage {
+    min-height: 0;
+    margin-top: -4svh;
+  }
+
+  .tape {
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .tape-lane svg {
+    height: clamp(0.75rem, 1.9svh, 1.125rem);
+  }
+
+  .world[data-live="full"] .run-pin::before {
+    background:
+      linear-gradient(to top, rgb(var(--shade) / 0.92) 12%, rgb(var(--shade) / 0.7) 24%, rgb(var(--shade) / 0) 38%),
+      radial-gradient(60% 70% at 12% 12%, rgb(var(--shade) / 0.86), rgb(var(--shade) / 0));
+  }
+}
+
+/* Without the city there is no road: only what it says, and the tape. */
+@media (scripting: none), (prefers-reduced-motion: reduce), (max-height: 29.99rem) {
+  .run-pin {
+    padding-block: 0 3rem;
+  }
+}
+
+.world[data-flat] .run-pin {
+  padding-block: 0 3rem;
+}

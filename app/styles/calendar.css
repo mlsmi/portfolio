@@ -1,0 +1,369 @@
+.activity {
+  --hold: 46svh;
+  --lap: 44;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .activity {
+    --hold: 42svh;
+    --lap: 30;
+  }
+}
+
+.activity-pin {
+  display: grid;
+}
+
+.activity-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.875rem, 2.4svh, 2rem);
+}
+
+.activity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.activity-head p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 24rem) {
+  .activity-head p {
+    font-size: 0.875rem;
+  }
+}
+
+/* Both halves at one scale: each takes its share of the row, or, one above
+   the other, the longer one fills it. --names is room for the names of
+   the rows under it. */
+.calendar {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar svg {
+  display: block;
+  width: calc(100% * var(--span) / var(--full));
+  margin-left: calc(100% * var(--inset) / var(--full));
+  overflow: visible;
+}
+
+.calendar text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+@media (min-width: 40rem) {
+  .calendar text {
+    font-size: 7.5px;
+  }
+}
+
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  .activity {
+    --names: 4.75rem;
+  }
+
+  .calendar {
+    display: flex;
+    gap: 0;
+    padding-left: var(--names);
+  }
+
+  .calendar svg {
+    width: auto;
+    min-width: 0;
+    margin-left: 0;
+    flex: var(--span) 1 0;
+  }
+
+  .calendar text {
+    font-size: 9px;
+  }
+}
+
+.calendar-reader {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.calendar-cells {
+  transition: opacity 0.3s;
+}
+
+.calendar-reader[data-picked] .calendar-cells {
+  opacity: 0.3;
+}
+
+.calendar-mark {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.calendar-tip {
+  position: fixed;
+  z-index: 50;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.calendar-tools {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: clamp(0.625rem, 1.8svh, 1.25rem);
+}
+
+/* The products: names to swipe through where it is narrow, and a row of
+   weeks each, under the calendar's own columns, where it is wide. */
+.picks {
+  display: flex;
+  gap: 0.375rem;
+  margin-inline: calc(-1 * var(--gutter));
+  overflow-x: auto;
+  padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.pick {
+  flex: none;
+}
+
+.pick svg,
+.picks-hint {
+  display: none;
+}
+
+.calendar-line {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calendar-line b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.legend {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legend i {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.legend i:first-of-type {
+  margin-left: 0.25rem;
+}
+
+.legend i:last-of-type {
+  margin-right: 0.25rem;
+}
+
+.activity-foot {
+  display: grid;
+  gap: clamp(0.75rem, 2.2svh, 1.75rem);
+}
+
+.activity-total {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.18em 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.activity-total .display {
+  color: var(--ink);
+  font-size: clamp(4.5rem, min(12vw, 18svh), 11rem);
+  line-height: 0.8;
+}
+
+.activity-total > span:last-child {
+  max-width: 12.5rem;
+  text-wrap: balance;
+}
+
+.activity-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+.activity-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.625rem;
+}
+
+.activity-stats dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.activity-stats dd {
+  font-size: 1.875rem;
+}
+
+@media (min-width: 48rem) {
+  .calendar-tools {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .picks {
+    grid-column: 1 / -1;
+  }
+
+  .legend {
+    display: flex;
+  }
+}
+
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  .calendar-tools {
+    container-type: inline-size;
+    margin-top: clamp(0.5rem, 1.5svh, 0.875rem);
+  }
+
+  .picks {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    gap: 0;
+  }
+
+  .pick {
+    position: relative;
+    display: flex;
+    min-height: 1.5rem;
+    align-items: center;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+
+  .pick:hover,
+  .pick[aria-pressed="true"] {
+    background: rgb(103 224 244 / 0.06);
+  }
+
+  .pick svg {
+    display: block;
+    width: calc(100% - var(--names));
+    margin-left: var(--names);
+    transition: opacity 0.3s;
+  }
+
+  /* Its last letter ends where the weekdays end. */
+  .pick span {
+    position: absolute;
+    right: calc((100% - var(--names)) * (1 - var(--gutter-share) * 0.8));
+    font-size: 0.8125rem;
+  }
+
+  .pick[data-on="true"] span {
+    color: var(--accent);
+  }
+
+  .picks[data-any] .pick:not([data-on="true"]) svg {
+    opacity: 0.35;
+  }
+
+  .calendar-line {
+    padding-left: calc(var(--names) + (100cqw - var(--names)) * var(--gutter-share));
+  }
+
+  .picks-hint {
+    display: inline;
+  }
+
+  @media (pointer: coarse) {
+    .pick {
+      min-height: 2.25rem;
+    }
+  }
+}
+
+@media (min-width: 64rem) {
+  .activity-foot {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: end;
+    column-gap: 3rem;
+  }
+
+  .activity-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .activity-stats dd {
+    font-size: clamp(2.25rem, 3.4vw, 3.5rem);
+  }
+
+  .activity-total {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .calendar-line[data-idle="true"] {
+    display: none;
+  }
+
+  .activity-stats {
+    gap: 0.625rem 1rem;
+  }
+
+  .activity-stats > div {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    padding-top: 0.5rem;
+  }
+
+  .activity-stats dd {
+    font-size: 1.625rem;
+  }
+}
+
+/* While the city is still in the air, the calendar waits for it to land.
+   Not by its opacity: that one fades, and the days would blink. */
+.world[data-live="full"][data-landed="false"] .calendar-cells {
+  visibility: hidden;
+}
+
+.calendar-label {
+  transition: opacity 0.6s;
+}
+
+/* A visitor who tabs in sees where they are at once. */
+.world[data-live="full"][data-landed="false"] .activity:not(:has(:focus-visible)) .calendar-label {
+  opacity: 0;
+}
