@@ -424,8 +424,9 @@ void main() {
     light *= uHead.y < 0. || part == 0 ? 1. : abs(float(part) - 1. - uHead.y) < .5 ? 1.35 : .3;
     light = mix(light, 1.1, mine);
     ink = mix(ink, vec3(.93, .99, 1.), .75 * mine);
-    // The south is also the last to go: without its light, or it would lie there like something spilt.
+    // The south is also the last to go: it closes up as its light goes, or it would lie there like something spilt.
     light *= smoothstep(.3, .92, uGrown.x);
+    size *= smoothstep(.2, .55, uGrown.x);
   }
   if (uMode == 8 && part > 0) {
     // A job comes out at the one end of its lane, and goes in at the other.
