@@ -19,7 +19,7 @@ npm run typecheck  # tsc --noEmit
 npm test           # unit tests: GitHub stats, live numbers, calendar geometry, camera, route, set pieces, contact form
 npm run capture    # re-capture live-site screenshots into public/projects/
 npm run smoke      # post-build smoke check: npx tsx scripts/smoke.ts [url]
-npm run behave     # the built page in a real browser, about 3 min: npx tsx scripts/behave.ts [url]
+npm run behave     # the built page in a real browser, a few minutes: npx tsx scripts/behave.ts [url]
 ```
 
 `npm run behave` uses the Chrome on the machine, or the browser that
@@ -192,8 +192,8 @@ tomorrow that goes up as the form is filled in.
   pages, routes and pipelines as a wheel, and in front of it the two lanes
   its jobs take to that tower (`lanes.ts`), an import run as a heap of
   tiles that is sorted into stacks (`stacks.ts`), a game's map with every
-  building at its height, a globe with the countries lit whose tax guide quotes an official
-  source (`globe.ts`), every AI draft a reviewer has read as a ring of
+  building at its height, a globe with the countries lit whose tax guide
+  quotes an official source (`globe.ts`), every AI draft a reviewer has read as a ring of
   squares it goes round (`rings.ts`), a board of dots that spells what four
   languages do to a town's name (`dots.ts`), a rack per product with a floor
   for every tool on the wall and the product's own screen on its roof
@@ -207,7 +207,12 @@ tomorrow that goes up as the form is filled in.
   roof they land on, screens lit by their own pictures, MSAA and bloom. The
   canvas is transparent, so the hero name (DOM text) stands behind the
   towers and the copy in front.
-- `components/skyline/skyline.tsx`: the director. It turns scroll into
+- `components/skyline/skyline.tsx`: what the page holds of the city, its
+  labels included. It asks for a WebGL2 context as it loads (`surface.ts`)
+  and fetches the engine, a file of its own, only where there is one: a
+  browser without WebGL downloads 50 KB less, and if the engine never
+  arrives the plain page takes over.
+- `components/skyline/engine.ts`: the director. It turns scroll into
   frames and stops drawing when nothing moves or the calendar has landed.
   Scrolling winds whatever moves by itself (`wind` in `route.ts`, `wound`
   in `lib/motion.ts`), so a section that holds still answers to it, and a
@@ -215,11 +220,15 @@ tomorrow that goes up as the form is filled in.
   rest (`watchVisitor`).
   Its crew: `operator.ts` (points the camera), `words.ts` (everything
   textual on the picture), `pictures.ts` (what is on the screens),
-  `stagehand.ts` (the set pieces), `gatekeeper.ts` (the gate), `curtain.ts`
-  (the strip of upright windows), `pointer.ts` and `travel.ts` (links and
-  the Tab key).
+  `stagehand.ts` (the set pieces), `gatekeeper.ts` (the gate, and how far
+  the towers under it step back), `curtain.ts` (the strip of upright
+  windows), `pointer.ts` and `travel.ts` (links and the Tab key).
 - `components/pick.tsx`: a count that lights up its part of the city
-  (`data-world-pick`) is a button, so the keyboard reaches it too.
+  (`data-world-pick`) is plain words until the city runs (`lib/city.ts`),
+  and then a button. A list of them takes one press of the Tab key and the
+  arrows (`lib/roving.ts`), and a press says what it has lit.
+- `lib/skyline/drawing.ts`: the same towers and the same camera as a
+  drawing the server makes. The 404 page stands in it.
 - `lib/skyline/governor.ts`: when frames run slow it draws a few empty
   ones to learn the display's own pace, so a 30 Hz screen keeps its
   sharpness. What is slow beyond that costs resolution first; a machine
@@ -256,13 +265,17 @@ strip along the top shows the city from the first product to the stack, and
 the words pass under it (`app/styles/strip.css`). The camera does not follow
 the scroll then: it takes a step when the next words are the ones being
 read, from one product to the next, or from a product's own picture to its
-set piece (`Plan.steps`, `follow` and `spring` in `route.ts`; how much of the
-window the strip takes and where a step is due: `lib/skyline/strip.ts`). Once
+set piece where the two do not fit into one shot (`Plan.steps`, `follow` and
+`spring` in `route.ts`; how much of the window the strip takes and where a
+step is due: `lib/skyline/strip.ts`). What the next step belongs to waits
+dimmed below, and what the last one belonged to dims as it goes
+(`data-lit`), so picture and words are always about the same thing. Once
 a heading has gone under the strip a line on the picture says whose it is
 (`data-world-caption`), and a tap on the picture follows its link. Of a
 product's story the page shows the line in `lead`; the details sheet has
-all of it (AI Angels alone tells its own on the page, in wide windows). With the last step the strip opens on the whole window again for
-"Hire me".
+all of it (AI Angels alone tells its own on the page, in wide windows). With
+the last step the strip opens on the whole window again for "Hire me", and
+the form comes right under it.
 
 Everything readable is server HTML in all four, the details behind each
 product included: those are native dialogs (`components/sheet.tsx`), which
@@ -309,9 +322,9 @@ says beyond its stop: decisions and features), `lib/cases/`,
 none. How many of the eight products list a tool in their `stack` decides
 where it is: the most used is the ground floor of every rack and the lowest
 line of the wall. In a wide window each name stands level with its floor
-(`data-world-rows` in `words.ts`). Countable project metrics are live (see "Live
-project numbers"); static ones that can grow use floors ("~800"). The brief
-reads the same files, so it never says anything else.
+(`data-world-rows` in `words.ts`). Countable project metrics are live (see
+"Live project numbers"); static ones that can grow use floors ("~800"). The
+brief reads the same files, so it never says anything else.
 
 Each product's commit and PR counts (`contributions` in `lib/projects.ts`)
 are a snapshot, refreshed live when a token is set (see "Live project
