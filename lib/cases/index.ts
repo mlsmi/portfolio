@@ -37,10 +37,7 @@ export const LANES = [
   { name: "Slow lane", steps: ["Video"], blocks: 2, seconds: 26 },
 ];
 
-/**
- * aiwizard: the import run of 21 October 2026, tool by tool
- * (data/taaft-export/out-ai-traffic-2026-10-21-1).
- */
+/** aiwizard: the import run of 21 October 2026, tool by tool, from the log it wrote. */
 export const IMPORT = {
   date: "2026-10-21",
   found: 1197,
