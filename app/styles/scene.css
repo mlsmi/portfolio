@@ -507,7 +507,8 @@
 
 /* Too many words for a narrow window: the index has the names. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
-  .world-mark[data-wide],
+  .world-mark[data-wide="true"],
+  .world-mark[data-wide="text"] span,
   .world-label {
     display: none;
   }

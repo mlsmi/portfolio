@@ -297,6 +297,8 @@ export function stagehand(world: HTMLElement) {
       const home = name === "valley:home" ? HAUNTS[lives] : undefined;
       const at = this.place(route, pieces, home ? `valley:home${lives}` : name);
       if (!state || !at) return null;
+      // Its beam goes up out of the strip.
+      if (name === "valley:alcatraz" && route.strip) at[1] *= 0.36;
       let shows = clamp01(state.grown[0] * 5 - 4) * clamp01(state.shine) * close[PLACE[which]];
       if (name === "run:refused" && runClock.refused < 0) shows = 0;
       // On a small screen the two would stand in each other's way.

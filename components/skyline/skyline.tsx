@@ -26,8 +26,8 @@ export type Mark = {
   text?: string;
   strong?: string;
   figures?: Array<[string, string]>;
-  /** Only where there is room for it. */
-  wide?: true;
+  /** Only where there is room for it, or only its name where there is not. */
+  wide?: true | "text";
 };
 
 /**

@@ -581,6 +581,12 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         scenes.push({ ...stop, moved, goes, shot: staged(between(first, last), moved.get(of)) });
         continue;
       }
+      if (name === "valley" && strip) {
+        // The picture has been seen by then: the map has the strip to itself, across all of it.
+        const over = (yaw: number, pitch: number) => fitShot(reachOf(name), { ...shelf, top: shelf.top - 6, height: shelf.height + 12 }, view, { yaw, pitch, ...lens });
+        scenes.push({ ...stop, goes: of, shot: staged(between(over(9, 41), over(-7, 36))) });
+        continue;
+      }
       // Else it is of the piece and the screen together, in the room the section leaves them.
       const subject = name === "valley" && wide ? { ...panels[of], z: panels[of].z + FORWARD } : panels[of];
       const corners = name === "wheel" ? [...reachOf(name), ...reachOf("lanes")] : name ? [...panelCorners(subject), ...reachOf(name)] : panelCorners(subject);
@@ -594,7 +600,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         stacks: wide ? between(from(-8, 11), from(2, 8)) : between(from(-12, 13), from(6, 10)),
         wheel: wide ? between(from(-31, 10), from(-13, 7)) : between(from(-36, 10), from(-18, 8)),
         // Wide, it turns the way that keeps its near corner off the words under it.
-        valley: wide ? between(from(20, 34), from(34, 29)) : between(from(18, 40), from(-8, 34)),
+        valley: between(from(20, 34), from(34, 29)),
       };
       scenes.push({
         ...stop,

@@ -105,6 +105,16 @@
     transform: translate(calc(-100% - var(--unit, 0px) * 0.4 - 0.375rem), 50%);
   }
 
+  /* Right beside its beam, which has no room over it here. */
+  .world-mark[data-world-mark="valley:alcatraz"]::before {
+    display: none;
+  }
+
+  .world-mark[data-world-mark="valley:alcatraz"] p {
+    bottom: 0;
+    transform: translate(0.5rem, 50%);
+  }
+
   /* What the wheel counts, beside it: the hub is smaller than its words here. */
   .world-mark[data-world-mark="wheel:hub"] p {
     width: max-content;
