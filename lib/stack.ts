@@ -25,7 +25,7 @@ const DOES: Array<[name: string, does: string]> = [
   ["Vercel AI SDK", "One way to call Claude, DeepSeek, Grok and Mistral."],
   ["Three.js", "Both games: the roads of Mars and the valley of Alien Goats."],
   ["Colyseus", "It keeps eight rovers in one race, and 64 players in one valley."],
-  ["ElevenLabs", "It speaks the 497 lines of Mars Rally’s co-driver."],
+  ["ElevenLabs", "It speaks Mars Rally’s co-driver: 217 lines in 497 takes."],
 ];
 
 /** The wall: what the most products run on first. The rest is on the section's sheet, by field. */

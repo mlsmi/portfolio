@@ -195,7 +195,7 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
   {
     product: "Mars Rally",
     said: "Mars Rally’s voice generator said",
-    claim: "501 voice\u00a0lines, recorded.",
+    claim: "501 voice\u00a0takes, recorded.",
     caught: "a speech recogniser",
     what: "Nobody listens to 501 takes, so it wrote down what it heard. Four said something other than the script. They were thrown out and recorded again.",
   },

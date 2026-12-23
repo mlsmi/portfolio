@@ -148,7 +148,7 @@
   color: #c3cddb;
   font-size: 1rem;
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .says-name b {
