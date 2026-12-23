@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Flag } from "@/lib/cases/flags";
 import { type PackedDays, calendarCells, shortDate, unpackDays, weekCount } from "@/lib/github/calendar";
-import { motionPaused, onMotionChange, wound } from "@/lib/motion";
+import { motionPaused, onMotionChange, pace, watchVisitor, wound } from "@/lib/motion";
 import { onPlot } from "@/lib/plot";
 import { onReply } from "@/lib/reply";
 import { onRunClock } from "@/lib/run-clock";
@@ -128,6 +128,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     let clock = 0;
     let started = 0;
     let visible = false;
+    /** Its shaders are built. */
+    let ready = false;
     let idle = 0;
     /** When something last had to move. */
     let stirred = 0;
@@ -206,6 +208,18 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const draw = (now: number) => {
       raf = 0;
       if (!route || !pieces) return;
+      if (!ready) {
+        try {
+          ready = renderer.ready();
+        } catch (error) {
+          console.info("[skyline] staying with the plain page:", error instanceof Error ? error.message : error);
+          return flatten();
+        }
+        if (!ready) {
+          raf = requestAnimationFrame(draw);
+          return;
+        }
+      }
       const gap = last ? Math.max(0, now - last) / 1000 : 0;
       const dt = last ? Math.min(0.1, gap) : 1 / 60;
       const paused = motionPaused();
@@ -235,7 +249,9 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         layout();
       }
       if (!started) started = now;
-      if (!paused) clock += dt;
+      // For what moves by itself, that is.
+      const own = dt * pace();
+      if (!paused) clock += own;
       const calm = still || paused;
       const age = calm ? Infinity : (now - started) / 1000;
       const ease = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate));
@@ -363,7 +379,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const standing = signs.length ? panels.map((panel, i) => signs.findLast((sign) => sign.of === i)?.at ?? panel) : panels;
       if (at >= 1 || flight > 0.6) pics.load();
       pics.show(screens.power, clock);
-      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, wound: more, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
+      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt: own, wound: more, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
       const { board } = crew;
       if (board.version !== shown) {
         shown = board.version;
@@ -438,7 +454,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
           return flatten();
         }
       }
-      const alive = !paused || moving || (started > 0 && now - started < 400);
+      const alive = (!paused && own > 0) || moving || (started > 0 && now - started < 400);
       idle = alive ? 0 : idle + 1;
       if (visible && !still && document.visibilityState === "visible" && idle < 3 && !(landed && !moving)) {
         raf = requestAnimationFrame(draw);
@@ -499,7 +515,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       wake();
     });
     inView.observe(stage);
-    const offs = [onMotionChange(wake), onRunClock(wake), onReply(wake), onPlot(wake)];
+    const offs = [watchVisitor(), onMotionChange(wake), onRunClock(wake), onReply(wake), onPlot(wake)];
     const onScroll = () => {
       pointer.scrolled();
       wake();

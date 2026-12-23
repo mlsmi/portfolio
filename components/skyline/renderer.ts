@@ -508,6 +508,7 @@ export class SkylineRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
+  /** Only begins to build it. Whoever asks how that went waits for it, so nothing does before `ready`. */
   private program(vs: string, fs: string): Program {
     const { gl } = this;
     const id = gl.createProgram();
@@ -520,18 +521,28 @@ export class SkylineRenderer {
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       gl.attachShader(id, shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        throw new Error(`shader: ${gl.getShaderInfoLog(shader)}`);
-      }
     }
     gl.linkProgram(id);
-    if (!gl.getProgramParameter(id, gl.LINK_STATUS)) throw new Error(`program: ${gl.getProgramInfoLog(id)}`);
     const cache = new Map<string, WebGLUniformLocation | null>();
     const at = (name: string) => {
       if (!cache.has(name)) cache.set(name, gl.getUniformLocation(id, name));
       return cache.get(name) ?? null;
     };
     return { id, at };
+  }
+
+  /** Whether everything it draws with is built: browsers do that beside the page where they can. Throws if they could not. */
+  ready(): boolean {
+    const { gl } = this;
+    const beside = gl.getExtension("KHR_parallel_shader_compile");
+    const all = Object.values(this.programs);
+    if (beside && !all.every(({ id }) => gl.getProgramParameter(id, beside.COMPLETION_STATUS_KHR))) return false;
+    for (const { id } of all) {
+      if (gl.getProgramParameter(id, gl.LINK_STATUS)) continue;
+      const why = [gl.getProgramInfoLog(id), ...(gl.getAttachedShaders(id) ?? []).map((shader) => gl.getShaderInfoLog(shader))];
+      throw new Error(`program: ${why.filter(Boolean).join(" ")}`);
+    }
+    return true;
   }
 
   private vao(): WebGLVertexArrayObject {

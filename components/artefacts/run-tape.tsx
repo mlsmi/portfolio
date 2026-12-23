@@ -3,7 +3,7 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 
 import { RUN } from "@/lib/cases";
-import { motionPaused, onMotionChange, stopwatch } from "@/lib/motion";
+import { motionPaused, onMotionChange, pace, stopwatch } from "@/lib/motion";
 import { setRunClock } from "@/lib/run-clock";
 
 const LANES = [
@@ -90,7 +90,7 @@ export function RunTape() {
       } else if (!state.own) return read(!changed);
       else state.at = 0;
       show(changed);
-      if (visible && !(state.own && changed && state.ghost >= 1)) raf = requestAnimationFrame(tick);
+      if (visible && pace() > 0 && !(state.own && changed && state.ghost >= 1)) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
       cancelAnimationFrame(raf);

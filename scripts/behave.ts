@@ -24,7 +24,7 @@ function check(name: string, ok: boolean, detail: unknown = "") {
 }
 
 /** The page's own clock, in milliseconds: see `open`. */
-type Clocked = Window & { clocked?: number };
+type Clocked = Window & { clocked?: number; draws?: number };
 
 /** Asks again until the answer is the one hoped for, or time is up: without a graphics card the page takes its time. */
 async function settled<T>(ask: () => Promise<T>, good: (answer: T) => boolean, seconds = 8): Promise<T> {
@@ -50,9 +50,11 @@ type Setup = {
   cost?: number;
   /** A browser that knows no animations along the scroll, as some still do not. */
   untimed?: boolean;
+  /** Nobody is there, and it takes the page this many milliseconds to notice (lib/motion.ts). Else somebody always is. */
+  away?: number;
 };
 
-async function open(browser: Browser, { width, height, touch, reduced, plain, hash = "", pace = 0, cost = 0, untimed }: Setup) {
+async function open(browser: Browser, { width, height, touch, reduced, plain, hash = "", pace = 0, cost = 0, untimed, away = 0 }: Setup) {
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile: touch,
@@ -71,7 +73,10 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
   // up on the city (lib/skyline/governor.ts): its clock goes in short steps,
   // or in the steps of the display or the machine that is asked for.
   await page.addInitScript(
-    ({ pace, cost }) => {
+    ({ pace, cost, away }) => {
+      const later = window.setTimeout.bind(window) as (call: TimerHandler, wait?: number, ...rest: unknown[]) => number;
+      if (away) window.setTimeout = ((call: TimerHandler, wait?: number, ...rest: unknown[]) => later(call, wait === 90_000 ? away : wait, ...rest)) as typeof window.setTimeout;
+      else window.setInterval(() => window.dispatchEvent(new Event("wheel")), 20_000);
       const ask = window.requestAnimationFrame.bind(window);
       const draw = WebGL2RenderingContext.prototype.drawElementsInstanced;
       let clock = 0;
@@ -79,6 +84,7 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
       let drawn = false;
       WebGL2RenderingContext.prototype.drawElementsInstanced = function (...all) {
         drawn = true;
+        (window as Clocked).draws = ((window as Clocked).draws ?? 0) + 1;
         return draw.apply(this, all);
       };
       window.requestAnimationFrame = (call) =>
@@ -92,7 +98,7 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
           call(clock);
         });
     },
-    { pace, cost },
+    { pace, cost, away },
   );
   if (plain === "no-webgl") {
     await page.addInitScript(() => {
@@ -427,6 +433,23 @@ async function replay(browser: Browser) {
   await close();
 }
 
+/** With nobody there everything comes to rest, and goes on at the first sign of somebody. */
+async function alone(browser: Browser) {
+  const { page, close } = await open(browser, { width: 1024, height: 700, away: 1200 });
+  await page.evaluate(() => document.querySelector("#aiangels")!.scrollIntoView({ block: "start", behavior: "instant" }));
+  const drawing = async () => {
+    const count = () => page.evaluate(() => (window as Clocked).draws ?? 0);
+    const was = await count();
+    await page.waitForTimeout(900);
+    return (await count()) - was;
+  };
+  const [before, rests] = [await drawing(), await settled(drawing, (draws) => draws === 0, 30)];
+  await page.mouse.move(300, 300);
+  const goes = await settled(drawing, (draws) => draws > 0, 10);
+  check("nobody there: the page comes to rest, and goes on at the first sign of somebody", before > 0 && rests === 0 && goes > 0, { before, rests, goes });
+  await close();
+}
+
 /** Scrolls on for so many seconds of the page's own clock, as a visitor would, and tells what the page made of the machine. */
 async function carried(browser: Browser, setup: Setup, seconds: number) {
   const { page, close } = await open(browser, setup);
@@ -591,7 +614,7 @@ async function main() {
 
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
-  await Promise.all([replay(browser), ending(browser)]);
+  await Promise.all([replay(browser), ending(browser), alone(browser)]);
   await strip(browser);
   await Promise.all([untimed(browser, "desktop", wide), untimed(browser, "phone", phone)]);
 

@@ -208,7 +208,7 @@
   }
 }
 
-:root[data-motion="paused"] {
+:root:is([data-motion="paused"], [data-away]) {
   --play: paused;
 }
 

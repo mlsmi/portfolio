@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { motionPaused, onMotionChange } from "@/lib/motion";
+import { motionPaused, onMotionChange, pace } from "@/lib/motion";
 import type { Tool } from "@/lib/stack";
 
 type Entry = { slug: string; name: string; stack: string[] };
@@ -39,7 +39,7 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
     const next = () => setTour((at) => (at === null ? 0 : (at + 1) % tools.length));
     const wake = () => {
       window.clearInterval(timer);
-      if (visible && !still.matches && !motionPaused()) timer = window.setInterval(next, EVERY);
+      if (visible && !still.matches && !motionPaused() && pace() === 1) timer = window.setInterval(next, EVERY);
     };
     const seen = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;

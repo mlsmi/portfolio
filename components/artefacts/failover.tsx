@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { MESSAGE_PARTS } from "@/lib/cases";
 import { CUT, WORDS, alongLine, cutOff, fresh, step, underway, whole } from "@/lib/failover";
-import { motionPaused, onMotionChange, stopwatch } from "@/lib/motion";
+import { motionPaused, onMotionChange, pace, stopwatch } from "@/lib/motion";
 import { setReply } from "@/lib/reply";
 
 const MODELS = ["Model A", "Model B"];
@@ -32,6 +32,7 @@ export function Failover() {
   const moving = useRef(false);
   const presses = useRef(0);
   const [{ by, writes, cut }, show] = useState(DONE);
+  const [said, say] = useState("");
   const stateOf = (i: number) => (cut === i ? "cut" : writes === i ? "on" : "off");
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export function Failover() {
         dot.style.top = `${y.toFixed(2)}%`;
         dot.dataset.by = String(is.writes);
       });
-      raf = requestAnimationFrame(tick);
+      if (pace() > 0) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
       cancelAnimationFrame(raf);
@@ -89,6 +90,9 @@ export function Failover() {
     reply.current = moving.current ? cutOff(reply.current, true) : whole(ELSEWHERE[presses.current++ % ELSEWHERE.length]);
     show(reply.current);
     setReply(reply.current);
+    const { cut, writes } = reply.current;
+    // Twice the same words would be read out once.
+    say((was) => `${MODELS[cut]} is cut off. ${MODELS[writes]} finishes the reply.${was.endsWith("\u00a0") ? "" : "\u00a0"}`);
   };
 
   return (
@@ -100,6 +104,9 @@ export function Failover() {
         <button type="button" className="button" onClick={press}>
           Cut it off
         </button>
+        <p aria-live="polite" className="sr-only">
+          {said}
+        </p>
       </div>
       <div
         role="img"
