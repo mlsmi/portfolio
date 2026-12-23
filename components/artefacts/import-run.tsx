@@ -39,7 +39,7 @@ export function ImportRun() {
         {PARTS.map((part, i) => (
           <div key={part.key} data-part={part.key} data-world-pick={`stacks:${i}`} data-world-under={`stacks:${part.key}`}>
             <dt>
-              <Pick>
+              <Pick first={i === 0}>
                 <b>{part.label}</b> <span>{part.why}</span>
               </Pick>
             </dt>

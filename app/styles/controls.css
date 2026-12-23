@@ -113,7 +113,7 @@
   word-spacing: inherit;
 }
 
-.pick-out::after {
+button.pick-out::after {
   content: "";
   position: absolute;
   inset: 0;

@@ -440,41 +440,44 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
   }, [packed, turn]);
 
   return (
-    <div ref={view} aria-hidden className="world-view">
-      {flags.map((flag) => (
-        <div key={flag.date} data-world-flag={flag.date} data-peak={flag.peak} className="world-flag">
-          <p>
-            <b>{shortDate(flag.date)}</b>
-            {flag.text}
-          </p>
-        </div>
-      ))}
-      <p data-world-caption className="world-caption">
-        <b className="display" /> <span />
-      </p>
-      <div data-world-marks className="world-marks">
-        {marks.map((mark) => (
-          <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
+    <>
+      <p data-world-said role="status" className="sr-only" />
+      <div ref={view} aria-hidden className="world-view">
+        {flags.map((flag) => (
+          <div key={flag.date} data-world-flag={flag.date} data-peak={flag.peak} className="world-flag">
             <p>
-              {mark.strong ? <b>{mark.strong}</b> : null}
-              {mark.text ? <span data-says>{mark.text}</span> : null}
-              {mark.figures?.map(([figure, what]) => (
-                <span key={what}>
-                  <b className="display">{figure}</b> {what}
-                </span>
-              ))}
+              <b>{shortDate(flag.date)}</b>
+              {flag.text}
             </p>
           </div>
         ))}
-      </div>
-      {names.map((name) => (
-        <div key={name} data-world-label className="world-label">
-          <p>{name}</p>
+        <p data-world-caption className="world-caption">
+          <b className="display" /> <span />
+        </p>
+        <div data-world-marks className="world-marks">
+          {marks.map((mark) => (
+            <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
+              <p>
+                {mark.strong ? <b>{mark.strong}</b> : null}
+                {mark.text ? <span data-says>{mark.text}</span> : null}
+                {mark.figures?.map(([figure, what]) => (
+                  <span key={what}>
+                    <b className="display">{figure}</b> {what}
+                  </span>
+                ))}
+              </p>
+            </div>
+          ))}
         </div>
-      ))}
-      <div data-world-tip className="world-tip" />
-      {/* Over the products' strip: the words that have gone under it are not to be tapped. */}
-      <div data-world-shield className="world-shield" />
-    </div>
+        {names.map((name) => (
+          <div key={name} data-world-label className="world-label">
+            <p>{name}</p>
+          </div>
+        ))}
+        <div data-world-tip className="world-tip" />
+        {/* Over the products' strip: the words that have gone under it are not to be tapped. */}
+        <div data-world-shield className="world-shield" />
+      </div>
+    </>
   );
 }

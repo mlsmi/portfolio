@@ -24,7 +24,7 @@ export function WorldSources() {
       <dl className="kinds">
         <div data-kind="lit" data-world-pick="globe:1">
           <dt>
-            <Pick>countries with an official source</Pick>
+            <Pick first>countries with an official source</Pick>
           </dt>
           <dd className="display">{QUOTED}</dd>
         </div>

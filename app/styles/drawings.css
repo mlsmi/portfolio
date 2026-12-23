@@ -374,12 +374,12 @@
       mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
     }
 
-    .world:not([data-flat]) .enemies button {
+    .world:not([data-flat]) .enemies .enemy {
       border: 1px solid var(--line-strong);
       padding-inline: 0.75rem;
     }
 
-    .world:not([data-flat]) .enemies button[data-on="true"] {
+    .world:not([data-flat]) .enemies li[data-on="true"] > .enemy {
       border-color: var(--accent);
       background: var(--accent-soft);
     }
@@ -723,7 +723,11 @@
   margin-top: 0.75rem;
 }
 
-.enemies button {
+.enemies li {
+  position: relative;
+}
+
+.enemies .enemy {
   display: grid;
   width: 100%;
   min-height: 2.75rem;
@@ -734,19 +738,18 @@
   color: #b3bfcf;
   font-size: var(--small);
   text-align: left;
-  cursor: pointer;
   transition:
     border-color 0.2s,
     color 0.2s;
 }
 
-.enemies button > span {
+.enemy > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.enemies button:is(:hover, :focus-visible, [data-on="true"]) {
+.enemies li:is(:hover, [data-on="true"]) > button {
   border-color: var(--accent);
   color: var(--ink);
 }
@@ -785,7 +788,7 @@
     margin-top: 0.5rem;
   }
 
-  .enemies button {
+  .enemies .enemy {
     min-height: clamp(1.75rem, 6svh - 1rem, 2.375rem);
   }
 
@@ -816,7 +819,7 @@
         grid-template-rows: repeat(3, auto);
       }
 
-      .world:not([data-flat]) .enemies button {
+      .world:not([data-flat]) .enemies .enemy {
         min-height: 1.75rem;
       }
     }

@@ -286,14 +286,24 @@ async function byKeyboard(page: Page) {
   const picks = await page.evaluate(() => {
     const all = Array.from(document.querySelectorAll<HTMLElement>("[data-world-pick], [data-world-block], [data-world-catch]"));
     const mute = all.filter((el) => !(el.matches("button") ? el : el.querySelector("button"))?.matches(":enabled"));
-    return { count: all.length, mute: mute.map((el) => (el.textContent ?? "").trim().slice(0, 30)) };
+    const lists = Array.from(new Set(Array.from(document.querySelectorAll(".pick-out"), (el) => el.closest("dl, ol")!)));
+    const crowded = lists.filter((list) => Array.from(list.querySelectorAll<HTMLElement>(".pick-out")).filter((el) => el.tabIndex === 0).length !== 1);
+    return { count: all.length, mute: mute.map((el) => (el.textContent ?? "").trim().slice(0, 30)), lists: lists.length, crowded: crowded.length };
   });
   const held = page.locator('[data-world-pick="rings:2"]');
   await held.getByRole("button").focus();
   const single = await settled(() => held.evaluate((el) => `${el.dataset.on} ${el.querySelector("button")?.getAttribute("aria-pressed")}`), (state) => state === "true true", 4);
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  const heard = await settled(() => page.locator("[data-world-said]").textContent(), Boolean, 4);
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(400);
+  const next = await page.evaluate(() => {
+    const at = document.activeElement?.closest<HTMLElement>("[data-world-pick]");
+    return `${at?.dataset.worldPick} ${at?.dataset.on} ${(document.activeElement as HTMLElement | null)?.tabIndex}`;
+  });
   const after = await held.getAttribute("data-on");
-  check("desktop, by keyboard: every count that lights up a part of the city can be reached", picks.count > 30 && picks.mute.length === 0 && single === "true true" && after === "false", { ...picks, single, after });
+  check("desktop, by keyboard: every count that lights up a part of the city can be reached, by one press of the Tab key and the arrows", picks.count > 30 && picks.mute.length === 0 && picks.lists === 6 && picks.crowded === 0 && single === "true true" && next === "rings:1 true 0" && after === "false", { ...picks, single, next, after });
+  check("desktop, by keyboard: a count that is pressed says what it has lit", heard === "Lit up in the city: 76 held back", heard);
 
   // The reply is written by the page's own clock, which runs slower than this one.
   await page.getByRole("button", { name: "Cut it off" }).focus();
@@ -670,8 +680,10 @@ async function main() {
     const still = await calm.page.evaluate(() => ({
       live: document.querySelector<HTMLElement>(".world")?.dataset.live,
       moving: document.getAnimations().filter((a) => a.playState === "running" && a.timeline === document.timeline).length,
+      picks: document.querySelectorAll("button.pick-out").length,
     }));
     check(`${name}, reduced motion: the city is one still picture and nothing moves`, still.live === "still" && still.moving === 0, still);
+    check(`${name}, reduced motion: no button for what a still picture cannot show`, still.picks === 0, String(still.picks));
     const read = await unread(calm.page);
     check(`${name}, reduced motion: every word can be read`, read.lost.length === 0 && read.wide <= 0, read);
     await calm.close();

@@ -25,7 +25,7 @@ export function Review() {
         {FATES.map((fate, i) => (
           <div key={fate} data-kind={fate} data-world-pick={`rings:${i}`}>
             <dt>
-              <Pick>{SAYS[fate]}</Pick>
+              <Pick first={i === 0}>{SAYS[fate]}</Pick>
             </dt>
             <dd className="display">{REVIEW[fate]}</dd>
           </div>

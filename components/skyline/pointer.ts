@@ -1,7 +1,9 @@
+import { setCityRuns } from "@/lib/city";
 import { type CalendarCell, tipText } from "@/lib/github/calendar";
 import { type Panel, type Pose, type Tower, type Vec3, pick, pickPanel, project, viewProjection } from "@/lib/skyline/camera";
 import { meets } from "@/lib/skyline/globe";
 import { locate } from "@/lib/skyline/route";
+import { rove } from "@/lib/roving";
 
 import { GLOBE, PLACE, type Plan, unstood } from "./scenes";
 
@@ -14,8 +16,15 @@ const PICKS = "[data-world-pick], [data-world-block], [data-world-catch]";
 /** Says of a pick whether it is the one singled out, to the eye and to a screen reader. */
 export function single(pick: HTMLElement, on: boolean) {
   pick.dataset.on = String(on);
-  (pick.matches("button") ? pick : pick.querySelector("button"))?.setAttribute("aria-pressed", String(on));
+  pick.querySelector("button")?.setAttribute("aria-pressed", String(on));
 }
+
+/** The words of a pick, after its count where that stands beside them. */
+const wordsOf = (pick: Element) =>
+  Array.from(pick.querySelectorAll("dd, .pick-out"), (el) => el.textContent?.trim())
+    .reverse()
+    .join(" ")
+    .replace(/\s+/g, " ");
 
 /**
  * What the pointer is on: a day of the city, whose date and count come up,
@@ -26,9 +35,9 @@ export function single(pick: HTMLElement, on: boolean) {
  */
 export function pointing(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], look: () => Look | null, on: { target: (el: Element | null) => void; wake: () => void; still: boolean }) {
   const tip = stage.querySelector<HTMLElement>("[data-world-tip]");
-  // One still picture has nothing to answer with (components/pick.tsx).
-  const keys = on.still ? [] : Array.from(world.querySelectorAll<HTMLButtonElement>(".pick-out"));
-  keys.forEach((key) => (key.disabled = false));
+  const said = world.querySelector<HTMLElement>("[data-world-said]");
+  // One still picture has nothing to answer with.
+  setCityRuns(!on.still);
   const screens = Array.from(world.querySelectorAll<HTMLElement>("[data-world-screen]"));
   const at = { x: 0, y: 0, inside: false };
   const state = {
@@ -160,6 +169,8 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     if (pick) {
       on.target(pick);
       on.wake();
+      const words = wordsOf(pick);
+      if (said && words) said.textContent = `Lit up in the city: ${words}`;
       return;
     }
     locateIn(event as PointerEvent);
@@ -179,6 +190,11 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     keyed = !!pick;
     on.wake();
   };
+  /** A list of them takes the Tab key one press; the arrow keys go through it. */
+  const key = (event: KeyboardEvent) => {
+    const list = (event.target as Element | null)?.closest?.(".pick-out")?.closest<HTMLElement>("dl, ol");
+    if (list) rove(list, event);
+  };
   world.addEventListener("pointermove", move, { passive: true });
   world.addEventListener("pointerdown", down, { passive: true });
   world.addEventListener("pointerup", up, { passive: true });
@@ -187,6 +203,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
   world.addEventListener("click", click);
   world.addEventListener("focusin", focus);
   world.addEventListener("focusout", focus);
+  world.addEventListener("keydown", key);
 
   return {
     state,
@@ -198,7 +215,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     },
     dispose() {
       world.style.cursor = "";
-      keys.forEach((key) => (key.disabled = true));
+      setCityRuns(false);
       world.removeEventListener("pointermove", move);
       world.removeEventListener("pointerdown", down);
       world.removeEventListener("pointerup", up);
@@ -207,6 +224,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
       world.removeEventListener("click", click);
       world.removeEventListener("focusin", focus);
       world.removeEventListener("focusout", focus);
+      world.removeEventListener("keydown", key);
     },
   };
 }

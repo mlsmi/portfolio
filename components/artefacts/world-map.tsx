@@ -1,3 +1,4 @@
+import { Pick } from "@/components/pick";
 import { ENEMIES, MAP } from "@/lib/cases";
 
 /** Enemy levels run from 3 to 69; the map and the list share one scale. */
@@ -48,15 +49,15 @@ export function WorldMap() {
         </p>
         <ol data-world-dry>
           {ENEMIES.map((enemy, i) => (
-            <li key={enemy.name}>
-              <button type="button" data-world-pick={`valley:${i}`}>
+            <li key={enemy.name} data-world-pick={`valley:${i}`}>
+              <Pick first={i === 0} className="enemy">
                 <i aria-hidden style={{ opacity: heat(enemy.level) }} />
-                <span>{enemy.name}</span>
+                <span>{enemy.name}</span>{" "}
                 <b>
                   <span className="sr-only">level </span>
                   {enemy.level}
                 </b>
-              </button>
+              </Pick>
             </li>
           ))}
         </ol>

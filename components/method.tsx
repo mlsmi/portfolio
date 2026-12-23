@@ -79,7 +79,7 @@ export function Method() {
             </div>
           </div>
           <ol className="catches beat-copy">
-            {CATCHES.map((item) => (
+            {CATCHES.map((item, i) => (
               <li
                 key={item.claim}
                 data-world-catch
@@ -87,7 +87,7 @@ export function Method() {
               >
                 <p className="catch-said">{item.said}</p>
                 <p className="display catch-claim">
-                  <Pick>
+                  <Pick first={i === 0}>
                     <s>{item.claim}</s>
                   </Pick>
                 </p>
@@ -135,9 +135,8 @@ export function Method() {
               {CHECKS.map((item, i) => (
                 <div key={item.product} data-world-block style={{ "--shade-of": shade(i) } as CSSProperties}>
                   <dt>
-                    <Pick>
-                      {item.product}
-                      <span>{item.what}</span>
+                    <Pick first={i === 0}>
+                      {item.product} <span>{item.what}</span>
                     </Pick>
                   </dt>
                   <dd className="display">{inWords(item.count)}</dd>
