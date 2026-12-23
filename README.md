@@ -189,8 +189,9 @@ tomorrow that goes up as the form is filled in.
   from the products' own data (`lib/cases/`): a rally run as a road with
   its climbs, AI Angels as a tower with a window for every companion and
   the reply being written on its face (`reply-tower.ts`), the admin's
-  pages, routes and pipelines as a wheel with its sixteen lines running to
-  that tower (`cable.ts`), an import run as a field of tiles that sorts
+  pages, routes and pipelines as a wheel, and in front of it the two lanes
+  its jobs take to that tower (`lanes.ts`), an import run as a field of
+  tiles that sorts
   itself (`import-field.ts`), a game's map with every building at its
   height, a globe with the countries lit whose tax guide quotes an official
   source (`globe.ts`), every AI draft a reviewer has read as a ring of

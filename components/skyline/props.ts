@@ -4,15 +4,15 @@ import runPath from "@/lib/cases/run-path.json";
 import valley from "@/lib/cases/valley.json";
 import { WORDS } from "@/lib/failover";
 import type { Tower } from "@/lib/skyline/camera";
-import { cablePiece } from "@/lib/skyline/cable";
 import { boardFor, boardPiece, signOf } from "@/lib/skyline/dots";
 import { globePiece } from "@/lib/skyline/globe";
 import { importField } from "@/lib/skyline/import-field";
+import { lanesPiece } from "@/lib/skyline/lanes";
 import { plotPiece, roadPiece, valleyPiece, wheelPiece } from "@/lib/skyline/pieces";
 import { replyTower } from "@/lib/skyline/reply-tower";
 import { reviewRings } from "@/lib/skyline/rings";
 
-import { BOARD, GLOBE, type Pieces, footOf, screenAt } from "./scenes";
+import { BOARD, GLOBE, type Pieces, lanesBetween, screenAt } from "./scenes";
 
 /** Metres of the rally stage to one unit of the city, and how much its climbs are raised. */
 const ROAD = { metres: 47.6, lift: 1.6 };
@@ -50,7 +50,7 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
       HAUNTS.map((haunt) => haunt.at),
     ),
     plot: plotPiece(tallest, wide ? tallest : 3),
-    cable: cablePiece(footOf(admin), footOf(chat, 0.52), crons),
+    lanes: lanesPiece(lanesBetween(admin, chat).long),
     globe: globePiece(
       WORLD,
       COUNTRIES.map((country) => !!country.source),

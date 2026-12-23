@@ -19,7 +19,7 @@ export type Look = "screen" | "tower" | "wheel" | "field" | "valley" | "globe" |
 const SHOWS: Record<Look, string> = {
   screen: "",
   tower: "A window for every companion",
-  wheel: "A part for every route and page",
+  wheel: "One part for each of them",
   field: "One import run, sorted",
   valley: "The map it is played on",
   globe: "A light for every official source",

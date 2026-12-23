@@ -38,8 +38,8 @@ export const MESSAGE_PARTS = [
 
 /** The admin's companion generator: two cron lanes. How many blocks, and how fast they run, is only drawn. */
 export const LANES = [
-  { name: "Quick lane", steps: ["Casting", "Reference images", "Photos"], blocks: 14, seconds: 9 },
-  { name: "Slow lane", steps: ["Video"], blocks: 2, seconds: 26 },
+  { key: "quick", name: "Quick lane", steps: ["Casting", "Reference images", "Photos"], blocks: 14, seconds: 9 },
+  { key: "slow", name: "Slow lane", steps: ["Video"], blocks: 2, seconds: 26 },
 ];
 
 /** aiwizard: the import run of 21 October 2026, tool by tool, from the log it wrote. */

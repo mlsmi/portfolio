@@ -117,8 +117,8 @@ export type GateState = {
   stops: Array<{ x: number; z: number; fallen: number; since: number }>;
 };
 
-/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted, a globe turning, a review going round. */
-export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5, globe: 6, review: 7 } as const;
+/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted, a globe turning, a review going round, jobs on their lanes. */
+export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5, globe: 6, review: 7, lanes: 8 } as const;
 
 /** One set piece (lib/skyline/pieces.ts) as it stands right now. */
 export type PieceState = {
@@ -129,11 +129,11 @@ export type PieceState = {
   at: [number, number, number, number];
   /** Per part, 0..1: how far it has gone up. */
   grown: [number, number, number, number];
-  /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). Of a globe: its spin, and its lean in radians. */
+  /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). Of a globe: its spin, and its lean in radians. Of lanes: how far their jobs have come. */
   spun?: [number, number, number, number];
   /** How far a run has been read or a heap sorted (0..1), how many rounds a review has made, or the kind that is picked out (-1: all). */
   read?: number;
-  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of the others: the kind picked out (-1: all). */
+  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of lanes: how long they are. Of the others: the kind picked out (-1: all). */
   head?: [number, number, number, number];
   /** A bit for each word of a reply: arrived, and written by the second model. */
   words?: [number, number];

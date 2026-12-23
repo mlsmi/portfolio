@@ -12,7 +12,7 @@ export function CronLanes() {
       </div>
       <div className="lanes">
         {LANES.map((lane) => (
-          <div key={lane.name} className="lane" style={{ "--n": lane.blocks, "--d": `${lane.seconds}s` } as CSSProperties}>
+          <div key={lane.name} className="lane" data-lane={lane.key} style={{ "--n": lane.blocks, "--d": `${lane.seconds}s` } as CSSProperties}>
             <p>
               <b>{lane.name}</b>
               <span>{lane.steps.join(", ")}</span>

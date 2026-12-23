@@ -1,4 +1,4 @@
-import { COUNTRIES } from "@/lib/cases";
+import { COUNTRIES, LANES } from "@/lib/cases";
 import { HAUNTS } from "@/lib/cases/haunts";
 import { WORDS, underway } from "@/lib/failover";
 import { plot } from "@/lib/plot";
@@ -171,11 +171,11 @@ export function stagehand(world: HTMLElement) {
       else if (calm) sorted = 1;
       else if (close[PLACE.field] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + on / SORTING);
       add("field", (up) => ({ mode: READS.sorting, grown: [up, 0, 0, 0], read: sorted, head: [kindOf("field"), 0, 0, 0] }));
-      add("cable", (up) => ({
-        mode: READS.reply,
-        grown: [0, up, 0, 0],
-        spun: [0, -1, 0, 0],
-        head: [(clock * 0.11) % 1, -9, -9, -9],
+      add("lanes", (up) => ({
+        mode: READS.lanes,
+        grown: [up, clamp01(up * 2 - 1), clamp01(up * 2 - 1), 0],
+        spun: [0, (turning / LANES[0].seconds) % 1, (turning / LANES[1].seconds) % 1, 0],
+        head: [pieces.lanes.long, 0, 0, 0],
       }));
       const enemy = kindOf("valley");
       if (enemy >= 0) lives = enemy;

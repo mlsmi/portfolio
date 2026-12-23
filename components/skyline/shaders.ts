@@ -395,6 +395,13 @@ void main() {
     light = mix(light, 1.1, mine);
     ink = mix(ink, vec3(.93, .99, 1.), .75 * mine);
   }
+  if (uMode == 8 && part > 0) {
+    // A job comes out at the one end of its lane, and goes in at the other.
+    float middle = size.x * .5, went = fract(iMeta.y + uSpun[part]) * (uHead.x + size.x) - middle;
+    vec2 ends = clamp(vec2(went - middle, went + middle), 0., uHead.x);
+    size.x = ends.y - ends.x;
+    at.x = -.5 * (ends.x + ends.y);
+  }
   vec3 p = aPos * size, n = aNormal;
   p.xy = leaned(p.xy, lean);
   n.xy = leaned(n.xy, lean);

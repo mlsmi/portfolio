@@ -267,6 +267,31 @@
     display: none;
   }
 
+  /* There they are objects, and this says which is which. */
+  .world:not([data-flat]) .lane-track {
+    display: none;
+  }
+
+  .world:not([data-flat]) .lanes {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    gap: 1.25rem;
+  }
+
+  .world:not([data-flat]) .lane {
+    border-top: 2px solid var(--accent);
+    padding-top: 0.5rem;
+    font-size: var(--note);
+  }
+
+  .world:not([data-flat]) .lane p {
+    align-self: start;
+    font-size: inherit;
+  }
+
+  .world:not([data-flat]) .lane[data-lane="slow"] {
+    border-color: #b8deef;
+  }
+
   .world:not([data-flat]) .failover .artefact-head {
     display: flex;
     justify-content: start;
@@ -326,6 +351,14 @@
       font-size: var(--note);
     }
 
+    .world:not([data-flat]) .lanes {
+      grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
+    .world:not([data-flat]) .lane :is(b, span) {
+      flex-basis: 100%;
+    }
+
     /* The whole roster would be a screenful: it runs on to the side, two at a time. */
     .world:not([data-flat]) .enemies ol {
       display: grid;
@@ -349,27 +382,6 @@
     .world:not([data-flat]) .enemies button[data-on="true"] {
       border-color: var(--accent);
       background: var(--accent-soft);
-    }
-
-    .world:not([data-flat]) .lanes {
-      gap: 0.625rem;
-    }
-
-    .world:not([data-flat]) .lane {
-      gap: 0.25rem;
-      font-size: var(--note);
-    }
-
-    .world:not([data-flat]) .lane p {
-      font-size: inherit;
-    }
-
-    .world:not([data-flat]) .lane-track {
-      height: 1.375rem;
-    }
-
-    .world:not([data-flat]) .lane-track i {
-      margin-block: 0.25rem;
     }
   }
 

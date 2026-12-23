@@ -18,6 +18,7 @@ import {
 } from "@/lib/skyline/camera";
 import { type Gate, castToHeight, field, gateCorners, gateShot, hangGate, over as overBlock, squareOf } from "@/lib/skyline/gate";
 import type { GlobePiece } from "@/lib/skyline/globe";
+import type { LanesPiece } from "@/lib/skyline/lanes";
 import { HUB, type Piece } from "@/lib/skyline/pieces";
 import { type Beat, STRAIGHT, type Step, type Way, fly, linger, viewAt } from "@/lib/skyline/route";
 import { COMES, OPENS, TELLS, lowest } from "@/lib/skyline/strip";
@@ -69,7 +70,7 @@ const CLEARING: Pick<Way, "screens" | "props"> = {
 const WAYS: Way[] = [
   { back: 0.05, climb: 0, swing: 0, ahead: 0.7, ...PASSING }, // down out of the air, from the whole row
   { back: 0.05, climb: -10, swing: -14, ...PASSING }, // low along the wet floor
-  { back: 0, climb: 1, swing: 0, ...STEPPING }, // a step to the side, along the cable
+  { back: 0, climb: 1, swing: 0, ...STEPPING }, // a step to the side, along the lanes
   { back: 0.1, climb: 6, swing: 14, ...PASSING }, // past the wheel's rim
   { back: 0.1, climb: 2, swing: -22, ...CLEARING }, // back over the tiles, and round
   { back: 0.05, climb: -10, swing: 14, ...PASSING, props: { ...PASSING.props!, sinks: [0.36, 0.54], dims: [0.42, 0.56] } }, // down off the valley, along the floor
@@ -89,9 +90,9 @@ const WAYS_TALL: Way[] = [
 /** The gap between a screen's foot and the wet floor. */
 const FOOT = 0.35;
 /** The set pieces (lib/skyline/pieces.ts), in the order the renderer has them. */
-export const PIECES = ["run", "tower", "wheel", "field", "valley", "plot", "cable", "globe", "rings", "board"] as const;
+export const PIECES = ["run", "tower", "wheel", "field", "valley", "plot", "lanes", "globe", "rings", "board"] as const;
 export type PieceName = (typeof PIECES)[number];
-export type Pieces = Record<PieceName, Piece> & { globe: GlobePiece };
+export type Pieces = Record<PieceName, Piece> & { globe: GlobePiece; lanes: LanesPiece };
 /** Each one's number for the renderer. */
 export const PLACE = Object.fromEntries(PIECES.map((name, i) => [name, i])) as Record<PieceName, number>;
 /** The run, the heap that is sorted and the valley lie on the floor in front of their products' screens. */
@@ -232,6 +233,16 @@ export const footOf = (i: number, right = 0): [number, number] => {
   return [at, deep];
 };
 
+/** The lanes from the i-th place, beside it and in front of it, into the side of what stands at another: where they begin, their turn, and how long they are. */
+export function lanesBetween(from: number, to: number): { at: [number, number, number, number]; long: number } {
+  const [x, z] = footOf(from, 0.56);
+  const [tx, tz] = footOf(to, 0.51);
+  const start = [x, z + 1.9];
+  const [dx, dz] = [tx - start[0], tz - 1 - start[1]];
+  const long = Math.hypot(dx, dz);
+  return { at: [start[0], 0, start[1], (Math.asin(dz / long) * 180) / Math.PI], long };
+}
+
 /** How wide the i-th product's screen is, and how high over the floor its upper edge, given how high it is for its width. */
 export function screenAt(i: number, ratio: number): { width: number; sill: number } {
   const width = STANDS[i % STANDS.length][3];
@@ -358,7 +369,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     field: [...(wide ? FIELD_AT.wide : FIELD_AT.tall)],
     valley: wide ? [VALLEY_AT[0], 0, VALLEY_AT[2] + FORWARD, 0] : [...VALLEY_AT],
     plot: [tomorrow.x, 0, tomorrow.z, 0],
-    cable: [0, 0, 0, 0],
+    lanes: wheel < 0 ? [0, -99, 0, 0] : lanesBetween(wheel, Math.max(0, figures.findIndex((el) => el.closest("[data-world-piece='tower']")))).at,
     // These two face the middle of the move the camera makes before them.
     globe: [...GLOBE.at, facing("globe")],
     rings: [...RINGS_AT, 0],
@@ -519,7 +530,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const name = piece?.dataset.worldPiece as PieceName | undefined;
       const seen = name && VIEWS[name];
       // On a phone the wheel's hub is smaller than what it counts: that stands beside it (app/styles/strip.css).
-      const box = strip ? (name === "wheel" ? { ...shelf, width: shelf.width * 0.62 } : shelf) : stage ? pinned(stage) : boxes[of];
+      const box = strip ? (name === "wheel" ? { ...shelf, width: shelf.width * 0.7 } : shelf) : stage ? pinned(stage) : boxes[of];
       // In the strip its picture comes first, unless that says no more than the heading does.
       const turns = strip && !!name && !(seen && figures[of].dataset.wordmark);
       const stop = {
@@ -530,15 +541,15 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         keys: turns ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
         captions: turns && caption ? [{ ...caption, says: "" }, caption] : [caption],
         lit: strip && name && !turns ? nothing : new Set([of]),
-        // The cable lies between the wheel and the tower, and stays from the one to the other.
-        pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.cable] : [])]) : nothing,
+        // The lanes lie between the wheel and the tower, and stay from the one to the other.
+        pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.lanes] : [])]) : nothing,
         tint: seen ? 0.6 : 1,
         way: (wide ? WAYS : WAYS_TALL)[of % WAYS.length],
       };
       const lens = { fov: wide ? 34 : 40 };
       // The picture is square on there, and as large as it goes.
       const front = (yaw: number, pitch: number) => fitShot(panelCorners(panels[of]), shelf, view, { yaw: yaw - panels[of].turn, pitch, ...lens });
-      const near = name === "wheel" ? between(front(-44, 7), front(-36, 6)) : between(front(6, 5), front(1, 4));
+      const near = name === "wheel" ? between(front(-52, 7), front(-46, 8)) : between(front(6, 5), front(1, 4));
       const staged = (shot: Scene["shot"]) => (turns ? turning([near, shot], TURNS[name] ?? STRAIGHT) : shot);
       if (name && seen) {
         // The shot is of the piece alone. The screen stands beside it, behind its own place on the page.
@@ -549,7 +560,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       }
       // Else it is of the piece and the screen together, in the room the section leaves them.
       const subject = name === "valley" && wide ? { ...panels[of], z: panels[of].z + FORWARD } : panels[of];
-      const corners = name === "wheel" ? reachOf(name) : name ? [...panelCorners(subject), ...reachOf(name)] : panelCorners(subject);
+      const corners = name === "wheel" ? [...reachOf(name), ...reachOf("lanes")] : name ? [...panelCorners(subject), ...reachOf(name)] : panelCorners(subject);
       // Turned toward the side the copy is on.
       const side = !wide ? 0 : (boxes[of].left + boxes[of].width / 2) / width > 0.5 ? 1 : -1;
       // Tiles lie close to the counts under them.
@@ -561,7 +572,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         tower: wide ? between(from(-19, 5), from(-9, 3)) : between(from(-24, 6), from(-10, 4)),
         // From above, or a floor full of tiles is a line; a low window has less room for it.
         field: wide ? between(from(-3, steep), from(3, steep - 3)) : between(from(-12, 42), from(8, 37)),
-        wheel: wide ? between(from(-31, 7), from(-13, 4)) : between(from(-26, 6), from(20, 5)),
+        wheel: wide ? between(from(-31, 10), from(-13, 7)) : between(from(-36, 10), from(-18, 8)),
         // Wide, it turns the way that keeps its near corner off the words under it.
         valley: wide ? between(from(20, 34), from(34, 29)) : between(from(18, 40), from(-8, 34)),
       };
