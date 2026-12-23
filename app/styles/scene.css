@@ -24,9 +24,16 @@
   }
 }
 
+/* Wide, one grid of twelve columns lies under every section: --of-5 is as
+   wide as five of them, of whatever it is used in. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .world {
     --wide: 1;
+    --gap-x: 1.5rem;
+    --of-4: calc((100% + var(--gap-x)) * 4 / 12 - var(--gap-x));
+    --of-5: calc((100% + var(--gap-x)) * 5 / 12 - var(--gap-x));
+    --of-6: calc((100% + var(--gap-x)) * 6 / 12 - var(--gap-x));
+    --of-8: calc((100% + var(--gap-x)) * 8 / 12 - var(--gap-x));
   }
 }
 

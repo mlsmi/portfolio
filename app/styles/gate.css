@@ -261,9 +261,9 @@
   }
 
   .gate-head {
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-columns: var(--of-8) minmax(0, 1fr);
     align-items: end;
-    column-gap: 3rem;
+    column-gap: var(--gap-x);
   }
 
   .gate h2 {

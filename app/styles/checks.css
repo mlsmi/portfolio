@@ -187,7 +187,8 @@
   }
 
   .checks-head {
-    column-gap: 3rem;
+    grid-template-columns: minmax(max-content, var(--of-6)) minmax(0, 1fr);
+    column-gap: var(--gap-x);
     padding-bottom: calc(var(--big) * 0.12);
   }
 

@@ -505,9 +505,9 @@
 
 @media (min-width: 64rem) {
   .activity-foot {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: var(--of-5, minmax(0, 5fr)) minmax(0, 7fr);
     align-items: end;
-    column-gap: 3rem;
+    column-gap: var(--gap-x, 1.5rem);
   }
 
   .activity-stats {

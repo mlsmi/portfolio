@@ -31,7 +31,7 @@ export function operator(stays: boolean) {
     ): { pose: Pose; seen: Shot; land: number } {
       drift.x += (to.x - drift.x) * (1 - Math.exp(-dt * 3.2));
       drift.y += (to.y - drift.y) * (1 - Math.exp(-dt * 3.2));
-      const { scenes, panels, strip } = route;
+      const { scenes, panels, strip, ceiling } = route;
       const here = scenes[at];
       const next = scenes[at + 1];
 
@@ -43,7 +43,7 @@ export function operator(stays: boolean) {
         const near = lead
           ? { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] }
           : s;
-        return lit.size > 0 && !strip ? underBar(near, panels[0], view) : near;
+        return lit.size > 0 && !strip ? underBar(near, panels[0], view, ceiling) : near;
       };
       const sway = calm ? 0 : 1;
       const swayed = (s: Shot, amount: number): Shot => {

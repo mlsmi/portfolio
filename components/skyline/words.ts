@@ -4,7 +4,7 @@ import { drops } from "@/lib/skyline/labels";
 import { ramp, viewAt } from "@/lib/skyline/route";
 
 import type { PieceState } from "./renderer";
-import { CEILING, type Pieces, type Plan, type Scene } from "./scenes";
+import type { Pieces, Plan, Scene } from "./scenes";
 import type { stagehand } from "./stagehand";
 
 type View = { width: number; height: number };
@@ -195,7 +195,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         put(flag.el, flag.shown, p.x, p.y);
         flag.el.dataset.turned = String(turned);
         // Its pole gets shorter before the label could slide under the header, or over the small print.
-        const cut = Math.max(0, (meets(from) ? printed.bottom : CEILING) - p.y - flag.rise);
+        const cut = Math.max(0, (meets(from) ? printed.bottom : route.ceiling) - p.y - flag.rise);
         if (Math.abs(cut - flag.cut) > 0.5) flag.el.style.setProperty("--cut", `${(flag.cut = cut).toFixed(1)}px`);
       }
 
@@ -219,7 +219,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const shift = half * 2 < width ? Math.max(half, Math.min(width - half, p.x)) - p.x : 0;
         el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
         // And clear of the header: the line it is on gets shorter.
-        const cut = Math.min(Math.max(0, item.rise - 4), Math.max(0, CEILING - p.y + item.over));
+        const cut = Math.min(Math.max(0, item.rise - 4), Math.max(0, route.ceiling - p.y + item.over));
         if (Math.abs(cut - item.cut) > 0.5) el.style.setProperty("--cut", `${(item.cut = cut).toFixed(1)}px`);
         put(el, shows, p.x, p.y);
       }

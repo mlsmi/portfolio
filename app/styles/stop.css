@@ -64,8 +64,8 @@
 
 .stop-lead > p:not(.display) {
   max-width: 34rem;
-  color: #b3bfcf;
-  font-size: 0.9375rem;
+  color: #b9c4d3;
+  font-size: var(--told);
   line-height: 1.5;
   text-wrap: balance;
 }
@@ -177,8 +177,8 @@
 }
 
 .story > div {
-  color: #b3bfcf;
-  font-size: 0.9375rem;
+  color: #b9c4d3;
+  font-size: var(--told);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -378,22 +378,21 @@
   }
 
   .stop-pin {
-    --copy: minmax(0, 5fr);
-    --show: minmax(0, 7fr);
+    --copy: var(--of-5);
     display: grid;
     width: min(100%, var(--measure) + 2 * var(--gutter));
     margin-inline: auto;
-    grid-template-columns: var(--copy) var(--show);
+    grid-template-columns: var(--copy) minmax(0, 1fr);
     grid-template-rows: minmax(15rem, 1fr) auto;
     grid-template-areas:
       "copy screen"
       "copy artefact";
-    gap: clamp(0.875rem, 2.4svh, 1.5rem) clamp(2.5rem, 4.5vw, 5rem);
+    gap: clamp(0.875rem, 2.4svh, 1.5rem) var(--gap-x);
     padding: 5.25rem var(--gutter) clamp(1.25rem, 3.4svh, 2.25rem);
   }
 
   .stop[data-side="left"] .stop-pin {
-    grid-template-columns: var(--show) var(--copy);
+    grid-template-columns: minmax(0, 1fr) var(--copy);
     grid-template-areas:
       "screen copy"
       "artefact copy";
@@ -407,6 +406,15 @@
     justify-content: center;
   }
 
+  /* What is built keeps further off the words than words keep off each other. */
+  .stop[data-side="right"] [data-world-piece] {
+    margin-left: 2.5rem;
+  }
+
+  .stop[data-side="left"] :is([data-world-piece], .stop-artefact) {
+    margin-right: 2.5rem;
+  }
+
   .stop-screen .screen-figure {
     --note: 0rem;
     width: min(100cqw, (100cqh - var(--note)) / var(--ratio, 0.625));
@@ -418,8 +426,7 @@
 
   /* One large screen, and nothing else. */
   .stop[data-look="screen"] .stop-pin {
-    --copy: minmax(0, 4fr);
-    --show: minmax(0, 8fr);
+    --copy: var(--of-4);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: "copy screen";
   }
@@ -457,8 +464,7 @@
 
     /* The product's own screen stands before the board, and goes down as the camera draws back to that. */
     .world:not([data-flat]) .stop[data-look="board"] .stop-pin {
-      --copy: minmax(0, 4.75fr);
-      --show: minmax(0, 8fr);
+      --copy: var(--of-4);
     }
 
     .world:not([data-flat]) .stop[data-look="board"] .stop-screen {
@@ -478,8 +484,7 @@
 
   /* What is built out of data gets the whole side. */
   .stop[data-look="valley"] .stop-pin {
-    --copy: minmax(0, 4fr);
-    --show: minmax(0, 8fr);
+    --copy: var(--of-4);
     grid-template-areas:
       "copy screen"
       "artefact artefact";
@@ -505,7 +510,7 @@
 
   /* Three words that belong on one line. */
   .stop[data-look="wheel"] .stop-copy > h3 {
-    font-size: clamp(3rem, min(6.375vw, 15svh - 2.25rem), 7rem);
+    font-size: clamp(3rem, min(6.375vw, 15svh - 2.25rem), 6.375rem);
   }
 
   .stop-artefact {
@@ -521,6 +526,11 @@
 
   .stop-lead {
     gap: clamp(0.5rem, 1.2svh, 0.75rem);
+  }
+
+  /* Two of them, in a narrower column. */
+  .stop[data-look="board"] .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stop-lead > .display {
@@ -615,6 +625,13 @@
       mask-image: linear-gradient(to left, transparent, #000 9rem);
       pointer-events: none;
     }
+  }
+
+  /* The belt under the wheel starts right beside them. */
+  .world[data-live="full"] .stop[data-look="wheel"] .stop-pin::before {
+    --shadow:
+      rgb(var(--shade) / 0.95) 34%, rgb(var(--shade) / 0.86) 40%, rgb(var(--shade) / 0.48) 44%, rgb(var(--shade) / 0.12) 50%,
+      rgb(var(--shade) / 0) 56%;
   }
 
   .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {

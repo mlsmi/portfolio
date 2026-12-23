@@ -371,8 +371,8 @@
       "copy form" auto
       "facts form" auto
       "more form" auto
-      / minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(0.75rem, 2.4svh, 1.5rem) clamp(3rem, 6vw, 7rem);
+      / var(--of-6) minmax(0, 1fr);
+    gap: clamp(0.75rem, 2.4svh, 1.5rem) var(--gap-x);
   }
 
   .finale-form {

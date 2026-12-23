@@ -183,9 +183,9 @@
   }
 
   .tape {
-    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    grid-template-columns: var(--of-4) minmax(0, 1fr);
     align-items: end;
-    gap: clamp(2rem, 4vw, 4rem);
+    column-gap: var(--gap-x);
   }
 
   .tape-lane svg {

@@ -17,10 +17,11 @@
   --line-strong: rgb(148 163 184 / 0.28);
 
   --ink: #e7edf6;
-  --muted: #a3afc1;
-  /* Captions and side notes: one size where there is room for it. */
+  --muted: #adb9ca;
+  /* Captions, side notes, and what a section tells in full: one size less where there is no room for them. */
   --small: 0.875rem;
   --note: 0.875rem;
+  --told: 0.9375rem;
   --faint: #5e6b80;
 
   --accent: #67e0f4;
@@ -49,6 +50,20 @@
 @media (min-width: 80rem) and (min-height: 52rem) {
   :root {
     --small: 0.9375rem;
+    --told: 1.0625rem;
+  }
+}
+
+/* A large display stands further away: everything grows by the same measure. */
+@media (min-width: 112rem) and (min-height: 60rem) {
+  :root {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 150rem) and (min-height: 80rem) {
+  :root {
+    font-size: 137.5%;
   }
 }
 

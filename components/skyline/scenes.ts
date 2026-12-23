@@ -216,16 +216,15 @@ export type Plan = {
   wheel: number;
   /** How far through the year the ride is, at a share of its scroll. */
   ride: (hold: number) => number;
+  /** The header bar's foot, with a little air: no flag hangs higher. */
+  ceiling: number;
 };
 
-/** The header bar's foot, with a little air. No flag hangs higher. */
-export const CEILING = 76;
-
 /** A view let down until a screen in it is clear of the header bar. */
-export function underBar(seen: Shot, screen: Panel, { width, height }: { width: number; height: number }): Shot {
+export function underBar(seen: Shot, screen: Panel, { width, height }: { width: number; height: number }, ceiling: number): Shot {
   const vp = viewProjection(toPose(seen), width / height);
   const top = Math.min(...panelCorners(screen).map((corner) => project(vp, corner, width, height).y));
-  return { ...seen, sy: seen.sy - (Math.max(0, CEILING + 8 - top) / height) * 2 };
+  return { ...seen, sy: seen.sy - (Math.max(0, ceiling + 8 - top) / height) * 2 };
 }
 
 /** The numbers in a data attribute. */
@@ -749,5 +748,6 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     if (before) steps.unshift({ from: before.leave, until: from[0], turns: [], leave: before.leave });
   }
 
-  return { scenes, strip: band && { el: band, foot }, steps, panels, name: standing(rest, { x: nameX, y: horizon * height }, NAME_Z), sign, fold: landing?.fold ?? [0, 0], gate, stops, stands, depths, wheel, ride };
+  const ceiling = parseFloat(getComputedStyle(document.documentElement).fontSize) * 4.75;
+  return { scenes, strip: band && { el: band, foot }, steps, panels, name: standing(rest, { x: nameX, y: horizon * height }, NAME_Z), sign, fold: landing?.fold ?? [0, 0], gate, stops, stands, depths, wheel, ride, ceiling };
 }
