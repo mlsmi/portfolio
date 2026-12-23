@@ -15,8 +15,9 @@ const EVERY = 0.32;
 const FALL = 0.55;
 /** What the camera needs to one of them, along the strip of an upright window. */
 const ARRIVES = 0.5;
-/** There it is so near that the towers under the gate would seem to stand right through it: their light goes down by as much. */
-const HUSHED = 0.85;
+/** The towers under the gate would seem to stand right through it: their light goes down by as much, and further where the camera is near. */
+const HUSHED = 0.5;
+const HUSHED_NEAR = 0.85;
 
 type Moment = {
   scenes: Scene[];
@@ -46,9 +47,9 @@ export function gatekeeper(world: HTMLElement) {
   const guarded = Array.from(world.querySelectorAll<HTMLElement>("[data-world-block]"));
   const lights = guarded.map((_, i) => shade(i));
   let pointed = -1;
-  /** Which story the camera is at, where it goes from one to the next, and how near to it. */
+  /** Which story the camera is at, where it goes from one to the next. */
   let told = NaN;
-  let near = 0;
+  let quiet = 0;
   /** For how many seconds each of them has been falling: less than none while it waits for those before it, null before it is its turn at all. */
   const falling = caught.map((): number | null => null);
 
@@ -80,7 +81,8 @@ export function gatekeeper(world: HTMLElement) {
           else if (story) delete story.dataset.lit;
         });
       }
-      near += ((told >= 0 ? HUSHED : 0) - near) * (still ? 1 : 1 - Math.exp(-dt * 5));
+      const want = !visits ? HUSHED : told >= 0 ? HUSHED_NEAR : 0;
+      quiet += (want - quiet) * (still ? 1 : 1 - Math.exp(-dt * 5));
       // The lines go as the camera leaves for the wall, and stay gone after it.
       const shown = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : at > first ? 0 : 1;
       lights.forEach((light, i) => {
@@ -90,7 +92,7 @@ export function gatekeeper(world: HTMLElement) {
       return {
         on,
         level: LEVEL.gate + (LEVEL.checks - LEVEL.gate) * above,
-        hush: on * Math.max(above, near),
+        hush: on * Math.max(above, quiet),
         built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.16, 0.86),
         lights,
         shown,
