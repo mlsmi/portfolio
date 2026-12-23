@@ -104,7 +104,8 @@ export type RoadPiece = Piece & {
 /**
  * A real run of Mars Rally as a road of light: the line it drove, a bar
  * for every second the server compares, an arch for every gate of the
- * stage, and in coral where the run ends up with one steering byte
+ * stage, which goes up as the rover comes to it (part 3; the last one
+ * waits there), and in coral where the run ends up with one steering byte
  * changed. `metres` go to one unit; heights count `lift` times. The run
  * lies from left to right, or `upright` from the near end to the far one.
  */
@@ -158,15 +159,16 @@ export function roadPiece(path: RunPath, seconds: number, { metres, lift, uprigh
     });
     return near;
   });
-  gates.forEach((i) => {
+  const goal = Math.max(...gates);
+  new Set(gates).forEach((i) => {
     const [px, py, pz] = road[i];
     const turn = heading(road, i);
-    const order = i / last;
+    const gate = { turn, ink: ICE, solid: 1, order: i / last, place: i === goal ? 1 : i / last, part: 3 };
     for (const side of [-1, 1]) {
       const off = 0.7 * side;
-      blocks.push({ at: [px + Math.sin(turn) * off, 0, pz + Math.cos(turn) * off], size: [0.07, py + 1.15, 0.07], turn, ink: ICE, light: 0.5, solid: 1, order, place: order });
+      blocks.push({ at: [px + Math.sin(turn) * off, 0, pz + Math.cos(turn) * off], size: [0.07, py + 1.15, 0.07], light: 0.5, ...gate });
     }
-    blocks.push({ at: [px, py + 1.08, pz], size: [0.07, 0.09, 1.47], turn, ink: ICE, light: 0.7, solid: 1, order, place: order });
+    blocks.push({ at: [px, py + 1.08, pz], size: [0.07, 0.09, 1.47], light: 0.7, ...gate });
   });
   // The changed copy, from the byte on.
   const from = path.copyFrom / path.step;
@@ -180,6 +182,7 @@ export function roadPiece(path: RunPath, seconds: number, { metres, lift, uprigh
     ...build(blocks, [...every(road), ...every(ghost)].flatMap(([px, py, pz]): Vec3[] => [[px, 0, pz], [px, py + 0.4, pz]]), {
       start: road[0],
       finish: road[last],
+      goal: [road[goal][0], road[goal][1] + 1.2, road[goal][2]],
       refused: along(road, 31 * perSecond),
       lost: ghost[ghost.length - 1],
     }),

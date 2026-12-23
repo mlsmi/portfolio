@@ -42,7 +42,11 @@ test("every part of the road lights up in its turn, and all of it by the end", (
     const piece = road(upright);
     const list = blocks(piece);
     const line = list.filter((b) => b.part === 0);
-    assert.ok(line.every((b) => b.place >= 0 && b.place <= 1 && b.order >= 0 && b.order <= 1));
+    const gates = list.filter((b) => b.part === 3);
+    assert.ok([...line, ...gates].every((b) => b.place >= 0 && b.place <= 1 && b.order >= 0 && b.order <= 1));
+    // One gate waits at the end: two posts and what they carry. The rest go up on the way.
+    assert.equal(gates.filter((b) => b.place === 1).length, 3);
+    assert.ok(gates.length > 12 && gates.length % 3 === 0);
     assert.ok(list.every((b) => b.y >= -0.01 && b.up > 0));
     // The rover starts at the first point and ends at the last.
     for (const [share, mark] of [[0, "start"], [1, "finish"]] as const) {

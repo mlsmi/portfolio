@@ -407,7 +407,14 @@ void main() {
     if (part == 0) vLot = 1. + own.y * 7.3 + iAt.y * 1.9;
     turn = 0.;
   }
-  vec3 size = vec3(iSize.x, tall * up, iSize.z);
+  if (uMode == 1 && part == 3) {
+    // A gate goes up as the rover comes to it, and dims once it is through. The last one waits.
+    float since = uRead - iMeta.y, waits = step(.9995, iMeta.y), there = max(waits, smoothstep(-.02, -.004, since));
+    up *= there;
+    at.y *= there;
+    light *= mix(.45 + 2.4 * exp(-max(since, 0.) * 110.), 1.1, waits);
+  }
+  vec3 size = vec3(iSize.x, tall * up, iSize.z) * step(.004, up);
   if (uMode == 6) {
     // Its cells come in from outside, the south first. The country picked out stands higher.
     float mine = uHead.x < 0. ? 0. : step(abs(iMeta.y - uHead.x), .5) * step(.5, iMeta.z);

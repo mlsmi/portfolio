@@ -153,7 +153,7 @@ export function stagehand(world: HTMLElement) {
 
       add("run", (up) => ({
         mode: READS.run,
-        grown: [up, up * runClock.ghost, up, 0],
+        grown: [up, up * runClock.ghost, up, up],
         read: runClock.share,
         head: (pieces.run as RoadPiece).rover(runClock.share),
       }));

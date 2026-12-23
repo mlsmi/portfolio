@@ -73,7 +73,7 @@ const MARKS: Mark[] = [
     ],
   },
   { at: "run:start", text: "Start" },
-  { at: "run:finish", text: "Finish", wide: true },
+  { at: "run:goal", text: "Finish", wide: true },
   { at: "run:refused", strong: "0:31", text: "first failed check" },
   { at: "run:lost", strong: "219 m", text: "from the finish", wide: true },
   { at: "tower:a", strong: "Model A", text: "cut off" },
