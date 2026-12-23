@@ -26,7 +26,7 @@ export function ImportRun({ story = [] }: { story?: Project["story"] }) {
   return (
     <div className="artefact import">
       <p className="artefact-title">
-        1,197&nbsp;tools found in one import run. <span className="artefact-aside">21&nbsp;October&nbsp;2026</span>
+        1,197&nbsp;tools found in one&nbsp;import&nbsp;run. <span className="artefact-aside">21&nbsp;October&nbsp;2026</span>
       </p>
       <svg viewBox={`0 0 ${COLUMNS - (1 - SQUARE)} ${ROWS - (1 - SQUARE)}`} aria-hidden className="import-squares">
         {PARTS.map((part) => (
