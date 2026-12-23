@@ -47,10 +47,10 @@ export type Project = {
   visit?: string;
   /** 2-3 headline metrics, value + short label. */
   metrics: ProjectMetric[];
-  /** The one engineering story worth telling; `{key}` tokens fill in like the metrics'. */
+  /** The one engineering story worth telling, for the details; `{key}` tokens fill in like the metrics'. */
   story: Array<{ label: string; text: string }>;
-  /** What went wrong and what was done about it, for a phone: it leads into the drawing under it, and the whole story is with the details. */
-  gist: string;
+  /** What it is remembered for, in a line to be set large, and what is behind that. The whole story is with the details. */
+  lead?: { says: string; then: string };
   /** What it runs on, by its repository's own dependencies. The wall of the stack section ranks by it. */
   stack: string[];
   /** The owner's own commits (default branch) and PRs opened: the snapshot lib/live refreshes. */
@@ -110,7 +110,6 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Send the driver’s inputs, not the result. The server drives them again and posts its own time." },
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
-    gist: "Anyone with devtools could have posted a one-second run. Now the server drives every run again before it counts.",
     // A phone gets the name and the rover, without the menu around them.
     picture: { width: 1600, height: 1000, taken: "2026-12-21", crop: [0.16, 0.065, 0.7, 0.645] },
     stack: [
@@ -155,7 +154,10 @@ export const PROJECTS: Project[] = [
         text: "A provider can go down and the chat goes on, in 12 languages. Minors are locked out for good, and crisis lines cover 173 countries.",
       },
     ],
-    gist: "Any AI provider can fail in the middle of a sentence. Then a second model finishes it, and a safety classifier reads along.",
+    lead: {
+      says: "One model fails.\nAnother ends its sentence.",
+      then: "Any AI provider can go down in the middle of a reply. The chat goes on, and a safety classifier reads along.",
+    },
     // The chat alone: no side menu, scrollbar or call panel.
     picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.0535, 0.56, 0.314], tall: [0.1631, 0.0535, 0.303, 0.232] },
     stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "ElevenLabs", "Telegram bots"],
@@ -182,7 +184,10 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Two cron lanes: casting, reference images and photos on one, video on the other." },
       { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
     ],
-    gist: "A video takes far longer to make than a photo. It has a lane of its own, so a slow one holds nothing else up.",
+    lead: {
+      says: "A slow video holds nothing up.",
+      then: "It takes far longer to make than a photo, so casting, reference images and photos have one cron lane and video has another.",
+    },
     stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
     contributions: { commits: 788, prs: 249 },
   },
@@ -203,7 +208,10 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Every home page is checked before a model may read it, and every review again before it goes live." },
       { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
     ],
-    gist: "The model once reviewed a domain that was for sale. Now every home page is checked before a model may read it.",
+    lead: {
+      says: "The model could not say no.",
+      then: "It reviewed a domain that was for sale. Now every home page is checked before a model may read it, and every review again before it goes live.",
+    },
     // The front page's search, without the counts and sponsored tools under it.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.29, 0.04, 0.453, 0.315] },
     stack: [
@@ -248,7 +256,10 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "A drop leaves its owner’s database record first, and only then appears on the ground." },
       { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
     ],
-    gist: "A crash after a pickup could leave one sword with two owners. Now a drop leaves its owner’s record first.",
+    lead: {
+      says: "One sword, two owners.",
+      then: "That is what a crash between two saves could leave. Now a drop leaves its owner’s record first: a crash can lose loot, never copy it.",
+    },
     // The game world without the token strip and the side menu.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], tall: [0.25, 0.2, 0.68, 0.64], gain: 1.7 },
     stack: [
@@ -284,8 +295,8 @@ export const PROJECTS: Project[] = [
       "How to buy bitcoin in every country, in {bbs.languages} languages. A second model tries to refute each translation.",
     url: "https://www.buybitcoinsmart.com",
     metrics: [
-      { value: "232", label: "countries searched for an official source" },
       { value: "~140", label: "Google clicks a day after three months" },
+      { value: "232", label: "countries searched for an official source" },
     ],
     story: [
       {
@@ -297,7 +308,10 @@ export const PROJECTS: Project[] = [
         text: "An empty list once dropped 4,112 of 5,217 pages from a build that reported success. A check that asks for real pages caught it.",
       },
     ],
-    gist: "A country gets a tax guide only where an official source can be quoted. Where there is none, its page says so.",
+    lead: {
+      says: "4,112 of 5,217 pages vanished.\nThe build said success.",
+      then: "One empty list had dropped them. A check that asks for real pages caught it.",
+    },
     // The headline and what it promises.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5445, 0.562, 0.3, 0.37], gain: 1.3 },
     stack: [
@@ -341,7 +355,10 @@ export const PROJECTS: Project[] = [
         text: "The first database was lost. Its pages came back word for word from a cache 615 days old, and every change is now a commit.",
       },
     ],
-    gist: "A reviewer told only to find faults has read every AI draft here. What it blocks is fixed first, or held back.",
+    lead: {
+      says: "Brought back from a cache 615 days old.",
+      then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
+    },
     // The status board.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.525, 0.155, 0.36, 0.23] },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
@@ -369,7 +386,10 @@ export const PROJECTS: Project[] = [
         text: "An empty page must never go live. A data error stops the release, and the last good site stays up.",
       },
     ],
-    gist: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+    lead: {
+      says: "Grammar is data.",
+      then: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+    },
     // The name and what it is, without the counts over it.
     picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.09, 0.212, 0.5, 0.185], wordmark: true },
     stack: [

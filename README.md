@@ -258,8 +258,8 @@ set piece (`Plan.steps`, `follow` and `spring` in `route.ts`; how much of the
 window the strip takes and where a step is due: `lib/skyline/strip.ts`). Once
 a heading has gone under the strip a line on the picture says whose it is
 (`data-world-caption`), and a tap on the picture follows its link. Of a
-product's story phones show the one sentence in `gist`; the details sheet has
-all of it. With the last step the strip opens on the whole window again for
+product's story the page shows the line in `lead`; the details sheet has
+all of it (AI Angels alone tells its own on the page, in wide windows). With the last step the strip opens on the whole window again for
 "Hire me".
 
 Everything readable is server HTML in all four, the details behind each

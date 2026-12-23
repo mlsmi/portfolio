@@ -537,7 +537,7 @@ async function strip(browser: Browser) {
   const past = await settled(() => light(".run"), (value) => value < 0.3, 12);
   check("phone: the words that are lit are the ones whose picture is showing", waits < 0.6 && shows > 0.95 && past < 0.3, { waits, shows, past });
 
-  await to("#aiangels .stop-gist", 0.5);
+  await to("#aiangels .stop-lead", 0.5);
   const caption = page.locator("[data-world-caption].world-caption");
   const told = await settled(() => caption.evaluate((el) => (el.getAttribute("data-on") === "true" ? (el.textContent ?? "").trim() : "")), (says) => says.includes("window"), 20);
   check("phone: once its heading is out of sight, the picture says whose it is", /^AI Angels .*window/.test(told), told);

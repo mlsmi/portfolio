@@ -141,9 +141,9 @@ html[data-bar="none"]:has(dialog[open]) {
   }
 }
 
-/* Only where the page itself has no room for it (app/styles/stop.css). */
+/* Unless the page tells it already (app/styles/stop.css). */
 .sheet-part.sheet-story {
-  display: var(--sheet-story, none);
+  display: var(--sheet-story, grid);
 }
 
 .trailer {

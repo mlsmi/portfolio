@@ -70,9 +70,8 @@ export function Visit({ project }: { project: ShownProject }) {
 }
 
 /**
- * Everything else about a product, on a sheet over the page. Where a small
- * window leaves the story out of the page, the sheet tells it (--story in
- * app/styles/stop.css).
+ * Everything else about a product, on a sheet over the page: its story
+ * too, unless the page has told it (--sheet-story in app/styles/stop.css).
  */
 export function Details({ project }: { project: ShownProject }) {
   const { decisions, does } = NOTES[project.slug] ?? {};

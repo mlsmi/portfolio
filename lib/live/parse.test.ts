@@ -110,7 +110,7 @@ describe("live project numbers: guard and resolve", () => {
         kind: "",
         pitch: "In {bbs.languages} languages",
         story: [{ label: "Result", text: "{bbs.pages} pages" }],
-        gist: "{bbs.pages} pages",
+        lead: { says: "{bbs.pages} pages", then: "in {bbs.languages}" },
         url: null,
         stack: [],
         contributions: { commits: 1, prs: 1 },
@@ -128,7 +128,7 @@ describe("live project numbers: guard and resolve", () => {
     ]);
     assert.equal(shown.pitch, "In 10 languages");
     assert.deepEqual(shown.story, [{ label: "Result", text: "52,191 pages" }]);
-    assert.equal(shown.gist, "52,191 pages");
+    assert.deepEqual(shown.lead, { says: "52,191 pages", then: "in 10" });
     assert.deepEqual(shown.contributions, { commits: 5, prs: 2 });
   });
 });

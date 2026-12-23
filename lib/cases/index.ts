@@ -164,6 +164,16 @@ export const WORLD: World = globe;
  */
 export const REVIEW = { clean: 113, fixed: 370, held: 76 } as const;
 
+/** The same site's gap: first commit, the day of the one copy that was left (read in a page cache about 615 days later), and the day its pages were recovered. */
+export const COMEBACK = [
+  { when: "July 2024", what: "first built" },
+  { when: "February 2025", what: "the last copy" },
+  { when: "October 2026", what: "recovered" },
+] as const;
+
+/** buybitcoinsmart: a build that reported success, and what it had left out (its content log, 2026). */
+export const VANISHED = { pages: 5217, lost: 4112 } as const;
+
 /** Ilusalong24: "in this town", as stored by hand (lib/seo-content.ts, lib/i18n/taxonomy), and the names they start from. */
 export const TOWNS: Town[] = [
   { name: "Tallinn", et: "Tallinnas", ruName: "Таллинн", ru: "в Таллинне", fiName: "Tallinna", fi: "Tallinnassa" },

@@ -34,11 +34,24 @@ const SHARE: Partial<Record<Look, number>> = { screen: 0.6, globe: 0.3, rings: 0
  * One product, one stop on the camera's route: its screen stands in the
  * city exactly where the figure is, so this layout is also the shot
  * (components/skyline/scenes.ts). `children` is the drawing made from the
- * product's own data. Along the strip of an upright window the city turns
+ * product's own data, `proof` a small one under its line. Along the strip of an upright window the city turns
  * from the screen to what is built of that data as the first words on it
- * come in (data-world-key).
+ * come in (data-world-key). One of them has its story told in full, as a
+ * problem, a decision and a result; the others lead with a line of it.
  */
-export function Stop({ project, side, look, children }: { project: ShownProject; side: "left" | "right"; look: Look; children?: ReactNode }) {
+export function Stop({
+  project,
+  side,
+  look,
+  proof,
+  children,
+}: {
+  project: ShownProject;
+  side: "left" | "right";
+  look: Look;
+  proof?: ReactNode;
+  children?: ReactNode;
+}) {
   const built = look === "screen" ? undefined : look;
   return (
     <section
@@ -68,11 +81,15 @@ export function Stop({ project, side, look, children }: { project: ShownProject;
             {project.youtubeId ? <Trailer youtubeId={project.youtubeId} name={project.name} /> : null}
             <Details project={project} />
           </div>
-          <p data-world-key className="stop-gist">
-            {project.gist}
-          </p>
+          {project.lead ? (
+            <div data-world-key className="stop-lead">
+              <p className="display">{project.lead.says}</p>
+              <p>{project.lead.then}</p>
+              {proof}
+            </div>
+          ) : null}
           <Metrics project={project} />
-          <Story project={project} />
+          {look === "tower" ? <Story project={project} /> : null}
         </div>
         {children ? (
           <div data-world-key className="stop-artefact beat-copy front">

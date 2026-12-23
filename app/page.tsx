@@ -1,10 +1,12 @@
 import { Fragment } from "react";
 
+import { Comeback } from "@/components/artefacts/comeback";
 import { CronLanes } from "@/components/artefacts/cron-lanes";
 import { Failover } from "@/components/artefacts/failover";
 import { ImportRun } from "@/components/artefacts/import-run";
 import { Review } from "@/components/artefacts/review";
 import { TownGrammar } from "@/components/artefacts/town-grammar";
+import { Vanished } from "@/components/artefacts/vanished";
 import { WorldMap } from "@/components/artefacts/world-map";
 import { WorldSources } from "@/components/artefacts/world-sources";
 import { Finale } from "@/components/finale";
@@ -50,6 +52,12 @@ const DRAWINGS = {
   buybitcoinsmart: <WorldSources />,
   airdropstop: <Review />,
   ilusalong24: <TownGrammar />,
+} as Record<string, React.ReactNode>;
+
+/** What two of them are remembered for, drawn. */
+const PROOFS = {
+  buybitcoinsmart: <Vanished />,
+  airdropstop: <Comeback />,
 } as Record<string, React.ReactNode>;
 
 const ADMIN = PROJECTS.find((project) => project.scale)?.scale;
@@ -118,7 +126,12 @@ export default async function Home() {
         <div data-world-strip className="strip">
           {projects.map((project, i) => (
             <Fragment key={project.slug}>
-              <Stop project={project} side={i % 2 === 0 ? "right" : "left"} look={LOOKS[project.slug] ?? "screen"}>
+              <Stop
+                project={project}
+                side={i % 2 === 0 ? "right" : "left"}
+                look={LOOKS[project.slug] ?? "screen"}
+                proof={PROOFS[project.slug]}
+              >
                 {DRAWINGS[project.slug]}
               </Stop>
               {project.slug === "marsrally" ? <Run /> : null}

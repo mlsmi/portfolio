@@ -16,6 +16,7 @@
   }
 
   .world:not([data-flat]) .strip .beat {
+    --story: none;
     --sheet-story: grid;
     /* A link to one stops with its name right under the strip. */
     scroll-margin-top: calc(var(--strip) + 5svh - 5rem);
@@ -154,7 +155,7 @@
     margin: 0;
   }
 
-  .world:not([data-flat]) .strip .stop-copy > :is(.metrics, .story) {
+  .world:not([data-flat]) .strip .stop-copy > .metrics {
     order: 2;
   }
 
@@ -162,13 +163,8 @@
     display: none;
   }
 
-  /* The whole story is with the details. */
   @media (max-width: 47.99rem) {
-    .world:not([data-flat]) .strip .stop-gist {
-      display: block;
-    }
-
-    .world:not([data-flat]) .strip .stop-copy > .story {
+    .world:not([data-flat]) .strip .comeback {
       display: none;
     }
 
@@ -223,45 +219,25 @@
       opacity: 0.65;
     }
 
-    .world:not([data-flat]) .strip .beat {
-      --sheet-story: none;
-    }
-
     .world:not([data-flat]) .strip .stop-pin {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas:
         "name name"
-        "pitch key"
-        "act key"
-        "figures story";
+        "pitch lead"
+        "act lead"
+        "figures key";
       /* What a tall drawing needs more than the words beside it comes after them, not between them. */
       grid-template-rows: auto auto 1fr auto;
       gap: 1.25rem 2.5rem;
       align-items: start;
     }
 
-    /* The longest list has everything beside it, and the story under both. */
-    .world:not([data-flat]) .strip .stop[data-look="field"] .stop-pin {
-      grid-template-areas:
-        "name name"
-        "pitch key"
-        "act key"
-        "figures key"
-        "story story";
-      grid-template-rows: auto auto auto 1fr auto;
-    }
-
-    .world:not([data-flat]) .strip .stop[data-look="field"] .stop-copy > .story {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 2rem;
-    }
-
     .world:not([data-flat]) .strip .stop[data-look="screen"] .stop-pin {
       grid-template-areas:
         "name name"
         "pitch figures"
-        "act story";
+        "act figures";
       grid-template-rows: auto;
     }
 
@@ -285,8 +261,8 @@
       grid-area: figures;
     }
 
-    .world:not([data-flat]) .strip .stop-copy > .story {
-      grid-area: story;
+    .world:not([data-flat]) .strip .stop-lead {
+      grid-area: lead;
     }
   }
 
