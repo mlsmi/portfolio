@@ -454,7 +454,7 @@
   (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-width: 79.99rem) {
   .finale {
     --title: min(27vw, 28svh);
-    --stage: 9.5svh;
+    --stage: 7.75svh;
     --head: 5.25rem;
     min-height: calc(var(--air) * (100svh - 3.75rem));
   }

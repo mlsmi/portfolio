@@ -228,6 +228,31 @@
       font-size: 1.5rem;
     }
 
+    /* Each lights its part of the picture: as high as a thumb, with a mark that says it aims at something. */
+    .world:not([data-flat]) .strip .kinds > div {
+      min-height: 2.75rem;
+      align-content: center;
+      padding-block: 0;
+    }
+
+    .world[data-live="full"] .strip :is(.kinds, .import dl) > div:has(button)::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 0.4375rem);
+      right: 0.125rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 1px solid var(--muted);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--muted) 0.125rem, transparent 0.15625rem);
+      pointer-events: none;
+    }
+
+    .world[data-live="full"] .strip :is(.kinds, .import dl) > div[data-on="true"]::after {
+      border-color: var(--accent);
+      background-image: radial-gradient(circle, var(--accent) 0.1875rem, transparent 0.21875rem);
+    }
+
     .world:not([data-flat]) .strip .kinds dd::before {
       content: "";
       display: inline-block;

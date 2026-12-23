@@ -323,7 +323,7 @@ async function byKeyboard(page: Page) {
   check("desktop, by keyboard: a count that is pressed says what it has lit", heard === "Lit up in the city: 76 held back", heard);
 
   // The reply is written by the page's own clock, which runs slower than this one.
-  await page.getByRole("button", { name: "Cut it off" }).focus();
+  await page.getByRole("button", { name: /^Cut off Model [AB]$/ }).focus();
   await page.waitForTimeout(1500);
   await page.keyboard.press("Enter");
   const cut = await page.waitForSelector('.failover-model[data-state="cut"]', { state: "attached", timeout: 4000 }).then(() => true, () => false);
@@ -580,7 +580,7 @@ async function strip(browser: Browser) {
   const model = page.locator("[data-world-mark]", { hasText: "Model A" });
   const seen = () => model.evaluate((el) => Number(getComputedStyle(el).opacity));
   const hidden = await settled(seen, (value) => value < 0.05, 20);
-  await page.getByRole("button", { name: "Cut it off" }).tap();
+  await page.getByRole("button", { name: /^Cut off Model [AB]$/ }).tap();
   const turned = await settled(seen, (value) => value > 0.9, 12);
   check("phone: cutting a model off turns the picture to the two of them", hidden < 0.05 && turned > 0.9, { hidden, turned });
 

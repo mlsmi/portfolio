@@ -34,6 +34,8 @@ export function Failover() {
   const [{ by, writes, cut }, show] = useState(DONE);
   const [said, say] = useState("");
   const stateOf = (i: number) => (cut === i ? "cut" : writes === i ? "on" : "off");
+  /** Which one a press cuts off: once the reply stands whole, the one that begins the next. */
+  const next = by.length < WORDS.length ? writes : 0;
 
   useEffect(() => {
     const el = root.current;
@@ -102,7 +104,7 @@ export function Failover() {
           When one model fails, the other answers. <span className="artefact-aside">A diagram</span>
         </p>
         <button type="button" data-world-acts className="button" onClick={press}>
-          Cut it off
+          Cut off {MODELS[next]}
         </button>
         <p aria-live="polite" className="sr-only">
           {said}

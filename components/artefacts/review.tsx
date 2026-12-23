@@ -4,7 +4,7 @@ import { FATES } from "@/lib/skyline/rings";
 
 const SAYS: Record<(typeof FATES)[number], string> = {
   clean: "passed as written",
-  fixed: "passed once a blocking fault was fixed",
+  fixed: "passed once fixed",
   held: "held back",
 };
 

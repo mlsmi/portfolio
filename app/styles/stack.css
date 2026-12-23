@@ -67,7 +67,7 @@
 
   .tier button {
     min-width: 2.75rem;
-    min-height: 2.625rem;
+    min-height: 2.75rem;
     padding-inline: calc(var(--step) * 0.425);
     text-align: left;
   }
@@ -197,7 +197,24 @@
   }
 }
 
-/* One row of them: on a phone it slides sideways. */
+/* Narrow, the sentence is one line, and what is picked stands close to the list. */
+@media (max-width: 47.99rem) {
+  .stack-head {
+    row-gap: 0.5rem;
+  }
+
+  .stack-head .scene-text {
+    font-size: 0.9375rem;
+  }
+
+  .wall-says {
+    min-height: 5.25rem;
+    margin-block: 0.125rem 0;
+    font-size: 0.9375rem;
+  }
+}
+
+/* Two rows of them on a phone. On the narrowest it is one that slides sideways. */
 @media (max-width: 47.99rem) {
   .stack-products {
     flex-wrap: nowrap;
@@ -212,6 +229,20 @@
     flex: none;
     font-size: 0.875rem;
     white-space: nowrap;
+  }
+
+  @media (min-width: 23.5rem) {
+    .stack-products {
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0;
+    }
+
+    .stack-products button {
+      flex: 1 1 auto;
+      padding-inline: 0.25rem;
+      font-size: 0.8125rem;
+    }
   }
 }
 

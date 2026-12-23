@@ -241,8 +241,8 @@ export function CalendarReader({
             </>
           ) : (
             <>
-              <span className="picks-hint">The same weeks, by product. </span>
-              <span className="picks-ask">Pick one to light its days</span>
+              <span className="picks-hint">The same weeks, product by product. </span>
+              <span className="picks-ask">Pick a product to light its days</span>
             </>
           )}
         </p>
