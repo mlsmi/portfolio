@@ -12,9 +12,11 @@
   inset: 0;
 }
 
+/* A name on one line may be wider than its column, the words under it not. */
 .stop-copy {
   --gap: 1.25rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--gap);
 }
@@ -588,6 +590,7 @@
 
     /* There is nothing beside it but the dark, and all it stands on needs the line. */
     .world[data-live="full"] .stop[data-look="valley"] .stop-copy > h3 {
+      font-size: clamp(2.75rem, min(6.9vw - 1.2rem, 15svh - 2.75rem), 6.75rem);
       white-space: nowrap;
     }
 

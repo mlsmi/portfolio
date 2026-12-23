@@ -216,7 +216,7 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
   {
     product: "buybitcoinsmart",
     said: "buybitcoinsmart’s agents said",
-    claim: "24 tax guides, fact checked.",
+    claim: "24 tax guides, fact\u00a0checked.",
     caught: "an agent told to refute",
     what: "It struck out 117 claims that the first check had let through. The rule: what no official page supports is deleted, not reworded.",
   },

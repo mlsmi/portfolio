@@ -666,6 +666,41 @@ async function firstPaint(browser: Browser) {
   await lost.close();
 }
 
+/** What is written in the city keeps off what is written on the page, on a small laptop too. */
+async function labels(browser: Browser) {
+  const { page, close } = await open(browser, { width: 1280, height: 800 });
+  for (const [id, least] of [["aiangels", 3], ["aiangels-admin", 1], ["agi", 4]] as const) {
+    await page.evaluate((id) => document.getElementById(id)!.scrollIntoView({ behavior: "instant" }), id);
+    const over = await settled(
+      () =>
+        page.evaluate((id) => {
+          const names = Array.from(document.querySelectorAll("[data-world-mark] > p")).filter((el) => el.checkVisibility({ opacityProperty: true }));
+          const hits: string[] = [];
+          const walk = document.createTreeWalker(document.getElementById(id)!, NodeFilter.SHOW_TEXT);
+          for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+            const words = text.textContent!.trim();
+            if (!words || text.parentElement!.closest("dialog, .sr-only") || !text.parentElement!.checkVisibility({ opacityProperty: true })) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            for (const line of range.getClientRects()) {
+              for (const el of names) {
+                const name = el.getBoundingClientRect();
+                const wide = Math.min(name.right, line.right) - Math.max(name.left, line.left);
+                const high = Math.min(name.bottom, line.bottom) - Math.max(name.top, line.top);
+                if (wide > 1 && high > 1) hits.push(`${el.textContent} on "${words.slice(0, 40)}"`);
+              }
+            }
+          }
+          return { names: names.length, hits };
+        }, id),
+      ({ names, hits }) => names >= least && hits.length === 0,
+      12,
+    );
+    check(`1280x800, ${id}: the labels in the city keep off the words of the page`, over.names >= least && over.hits.length === 0, over);
+  }
+  await close();
+}
+
 async function main() {
   const browser = await chromium.launch({
     ...(EXECUTABLE ? { executablePath: EXECUTABLE } : { channel: "chrome" }),
@@ -677,6 +712,7 @@ async function main() {
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
   await Promise.all([replay(browser), ending(browser), alone(browser)]);
+  await labels(browser);
   await strip(browser);
   await Promise.all([untimed(browser, "desktop", wide), untimed(browser, "phone", phone)]);
 
