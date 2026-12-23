@@ -160,6 +160,8 @@ type Drop = { x: number; z: number; roof: number; phase: number; speed: number; 
 type Boxes = { vao: WebGLVertexArrayObject; own: WebGLBuffer };
 
 type Program = { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
+/** Sets what several programs share for this frame. */
+type Setup = (p: Program) => void;
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
 
 const RAD = Math.PI / 180;
@@ -725,9 +727,9 @@ export class SkylineRenderer {
     if (night) {
       gl.uniform1f(t.at("uMirror"), -1);
       gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, this.towers.length);
-      this.drawPanels(frame, vp, haze, -1);
-      this.drawBoard(frame, vp, -1);
-      this.drawPieces(frame, vp, haze, lamps, -1);
+      this.drawPanels(frame, vp, haze, keepOff, -1);
+      this.drawBoard(frame, vp, keepOff, -1);
+      this.drawPieces(frame, vp, haze, lamps, keepOff, -1);
 
       const g = programs.ground;
       gl.useProgram(g.id);
@@ -760,9 +762,9 @@ export class SkylineRenderer {
     gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, this.towers.length);
 
     if (night) {
-      this.drawPanels(frame, vp, haze, 1);
-      this.drawBoard(frame, vp, 1);
-      this.drawPieces(frame, vp, haze, lamps, 1);
+      this.drawPanels(frame, vp, haze, keepOff, 1);
+      this.drawBoard(frame, vp, keepOff, 1);
+      this.drawPieces(frame, vp, haze, lamps, keepOff, 1);
     }
 
     const rain = Math.min(1, Math.max(0, build * 3 - 2)) * Math.max(0, 1 - land * 3);
@@ -899,7 +901,7 @@ export class SkylineRenderer {
     gl.depthMask(true);
   }
 
-  private drawPieces({ pieces, pose, time, land, focus }: Frame, vp: Float32Array, haze: Hue, lamps: (p: Program) => void, mirror: 1 | -1) {
+  private drawPieces({ pieces, pose, time, land, focus }: Frame, vp: Float32Array, haze: Hue, lamps: Setup, keepOff: Setup, mirror: 1 | -1) {
     const alpha = Math.max(0, 1 - land * 2.5);
     if (!pieces?.length || alpha === 0) return;
     const { gl } = this;
@@ -912,6 +914,7 @@ export class SkylineRenderer {
     gl.uniform1f(p.at("uMirror"), mirror);
     gl.uniform1f(p.at("uTime"), time);
     lamps(p);
+    keepOff(p);
     for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], aura = 0, scale = 1, shine } of pieces) {
       const made = this.pieces[piece];
       if (!made || !grown.some((g) => g > 0.002)) continue;
@@ -932,7 +935,7 @@ export class SkylineRenderer {
     }
   }
 
-  private drawBoard({ board, pose, land }: Frame, vp: Float32Array, mirror: 1 | -1) {
+  private drawBoard({ board, pose, land }: Frame, vp: Float32Array, keepOff: Setup, mirror: 1 | -1) {
     const alpha = Math.max(0, 1 - land * 2.5);
     if (!board || !this.dots || board.up <= 0 || alpha === 0) return;
     const { gl } = this;
@@ -949,13 +952,14 @@ export class SkylineRenderer {
     gl.uniform1f(p.at("uPower"), up);
     gl.uniform1f(p.at("uShine"), shine);
     gl.uniform1f(p.at("uFlip"), flip);
+    keepOff(p);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.dots);
     gl.uniform1i(p.at("uDots"), 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  private drawPanels({ power, risen, shine, pose, land, panels }: Frame, vp: Float32Array, haze: Hue, mirror: 1 | -1) {
+  private drawPanels({ power, risen, shine, pose, land, panels }: Frame, vp: Float32Array, haze: Hue, keepOff: Setup, mirror: 1 | -1) {
     if (!power || this.slabs.length === 0) return;
     const { gl } = this;
     const p = this.programs.panel;
@@ -965,6 +969,7 @@ export class SkylineRenderer {
     gl.uniform3f(p.at("uCam"), pose.x, pose.y, pose.z);
     gl.uniform3f(p.at("uHaze"), haze[0], haze[1], haze[2]);
     gl.uniform1f(p.at("uMirror"), mirror);
+    keepOff(p);
     this.slabs.forEach((slab, i) => {
       const { hue, crop, look } = slab;
       const at = panels?.[i] ?? slab.at;

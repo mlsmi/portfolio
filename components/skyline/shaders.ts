@@ -271,6 +271,7 @@ uniform vec3 uCam, uHue, uSize, uHaze;
 uniform vec4 uAt, uCrop;  // crop: scale and offset into the texture (object-fit: cover)
 uniform float uMirror, uPower, uAlpha, uShine, uGain;
 out vec4 outColor;
+${DRY}
 void main() {
   // Rising out of the floor: nothing of it shows below the surface.
   if (vWorld.y * uMirror < 0.) discard;
@@ -302,7 +303,7 @@ void main() {
     col = mix(idle, pic * mix(1.25, 1., open), seen * on) + vec3(.75, .95, 1.) * line;
   }
   float a = uAlpha;
-  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * (rim > 0. ? 1.1 : .2)) * .74;
+  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * (rim > 0. ? 1.1 : .2)) * .74 * (1. - dry());
   outColor = vec4(col * a, a);
   // Marks the picture for the bloom passes, which must not wash it out.
   if (uMirror > 0. && front && rim <= 0. && uAlpha > .99) outColor.a = ${PICTURE.toFixed(4)};
@@ -527,6 +528,7 @@ uniform float uAura;  // how much air it has round it, that glows at its edge
 out vec4 outColor;
 ${HASH}
 ${LIGHTS}
+${DRY}
 void main() {
   if (vWorld.y * uMirror < -.001) discard;
   // How far in from the edge of this face, in world units.
@@ -562,7 +564,7 @@ void main() {
   float fog = smoothstep(uFog.x, uFog.y, distance(uCam, vWorld));
   col = mix(col, vec3(.018, .036, .056) + uHaze * .3, fog * .7);
   float a = uAlpha;
-  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .24) * .66;
+  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .24) * .66 * (1. - dry());
   outColor = vec4(col * a, a);
 }`;
 
@@ -581,6 +583,7 @@ uniform vec4 uAt;
 uniform float uMirror, uPower, uAlpha, uShine, uFlip;
 out vec4 outColor;
 ${HASH}
+${DRY}
 vec3 inkOf(uint what) {
   return what == 0u ? vec3(.030, .046, .066) : what == 1u ? vec3(.80, .87, .92) : vec3(.404, .878, .957) * 1.12;
 }
@@ -618,7 +621,7 @@ void main() {
     col = mix(hole, face, mix(disc, .66, smoothstep(.5, 1.1, px)));
   }
   float a = uAlpha;
-  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .16) * .6;
+  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .16) * .6 * (1. - dry());
   outColor = vec4(col * a, a);
 }`;
 

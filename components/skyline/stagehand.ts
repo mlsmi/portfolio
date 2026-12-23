@@ -185,12 +185,19 @@ export function stagehand(world: HTMLElement) {
       else if (calm) sorted = 1;
       else if (close[PLACE.stacks] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + on / SORTING);
       add("stacks", (up) => ({ mode: READS.sorting, grown: [up, 0, 0, 0], read: sorted, head: [kindOf("stacks"), 0, 0, 0] }));
-      add("lanes", (up) => ({
-        mode: READS.lanes,
-        grown: [up, clamp01(up * 2 - 1), clamp01(up * 2 - 1), 0],
-        spun: [0, (turning / LANES[0].seconds) % 1, (turning / LANES[1].seconds) % 1, 0],
-        head: [pieces.lanes.long, 0, 0, 0],
-      }));
+      // Beside the tower they are only what comes next.
+      const quiet = here.lit.has(screen) ? 1 : 0.35 + 0.65 * ramp(flight, 0, 0.4);
+      add(
+        "lanes",
+        (up) => ({
+          mode: READS.lanes,
+          grown: [up, clamp01(up * 2 - 1), clamp01(up * 2 - 1), 0],
+          spun: [0, (turning / LANES[0].seconds) % 1, (turning / LANES[1].seconds) % 1, 0],
+          head: [pieces.lanes.long, 0, 0, 0],
+        }),
+        risen[PLACE.lanes],
+        power[PLACE.lanes] * quiet,
+      );
       const enemy = kindOf("valley");
       if (enemy >= 0) lives = enemy;
       aside += ((enemy >= 0 ? 1 : 0) - aside) * (calm ? 1 : 1 - Math.exp(-dt * 14));
