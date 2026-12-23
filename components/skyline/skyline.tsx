@@ -83,6 +83,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     if (!stage || !world || days.length === 0) return;
 
     const cells = calendarCells(days);
+    /** The ride starts on the first day with something on it. */
+    const first = Math.max(0, cells.findIndex(({ count }) => count > 0));
     const weeks = weekCount(cells);
     const canvas = document.createElement("canvas");
     let renderer: SkylineRenderer;
@@ -287,8 +289,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
 
       // ---- the ride's day ----
       let today = -1;
-      if (here.kind === "ride" && flight <= 0.25) today = Math.round(clamp01(route.ride(hold)) * (cells.length - 1));
-      if (here.kind === "hero") copy.count(-1);
+      if (here.kind === "ride" && flight <= 0.25) today = Math.max(first, Math.round(clamp01(route.ride(hold)) * (cells.length - 1)));
+      if (here.kind === "hero") copy.count(first);
       else if (here.kind === "ride" || onCalendar) copy.count(today >= 0 ? today : cells.length - 1);
 
       const gate = keeper.update(route, { scenes, at, flight, dt, read, still: calm });

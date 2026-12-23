@@ -529,12 +529,13 @@ async function strip(browser: Browser) {
   const { page, close } = await open(browser, { width: 390, height: 844, touch: true });
   const to = (selector: string, down: number) =>
     page.locator(selector).evaluate((el, down) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * down, behavior: "instant" }), down);
-  const light = () => page.locator("#aiangels [data-pin]").evaluate((el) => Number(getComputedStyle(el).opacity));
-  await to("#aiangels-heading", 0.86);
-  const waits = await settled(light, (shows) => shows < 0.4, 12);
-  await to("#aiangels-heading", 0.6);
-  const shows = await settled(light, (value) => value > 0.95, 12);
-  check("phone: a product's words light up as the city turns to it", waits < 0.4 && shows > 0.95, { waits, shows });
+  const light = (section: string) => page.locator(`${section} [data-pin]`).evaluate((el) => Number(getComputedStyle(el).opacity));
+  await to("#aiangels-heading", 0.8);
+  const waits = await settled(() => light("#aiangels"), (shows) => shows < 0.6, 12);
+  await to("#aiangels-heading", 0.48);
+  const shows = await settled(() => light("#aiangels"), (value) => value > 0.95, 12);
+  const past = await settled(() => light(".run"), (value) => value < 0.3, 12);
+  check("phone: the words that are lit are the ones whose picture is showing", waits < 0.6 && shows > 0.95 && past < 0.3, { waits, shows, past });
 
   await to("#aiangels .stop-gist", 0.5);
   const caption = page.locator("[data-world-caption].world-caption");

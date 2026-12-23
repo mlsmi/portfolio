@@ -300,6 +300,14 @@
   --n: 4;
 }
 
+.cascade > :nth-child(6) {
+  --n: 5;
+}
+
+.cascade > :nth-child(7) {
+  --n: 6;
+}
+
 @keyframes stay-in {
   from {
     transform: translateY(calc(var(--leg) * -0.8svh));

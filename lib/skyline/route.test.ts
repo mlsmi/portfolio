@@ -141,7 +141,7 @@ test("fly never dives under the floor", () => {
   for (let t = 0; t <= 1; t += 0.05) assert.ok(toPose(fly(a, a, t, { back: 0.6, climb: -30, swing: 0 })).y > 0.99, `at ${t}`);
 });
 
-test("the next screens rise before they light, none shines from under the floor, and it is never dark between two", () => {
+test("a screen is lit as long as it can be seen, none shines from under the floor, and it is never dark between two", () => {
   const here = new Set([0, 2]);
   const next = new Set([1, 2]);
   const start = screenState(3, here, next, 0);
@@ -150,8 +150,10 @@ test("the next screens rise before they light, none shines from under the floor,
   for (let t = 0; t <= 1; t += 0.02) {
     const { power, risen } = screenState(3, here, next, t);
     assert.ok(power[0] + power[1] > 0.9, `dark at ${t}`);
-    assert.ok(risen[1] >= power[1] - 1e-9, `lit before it is up at ${t}`);
-    assert.ok(risen[0] > 0.01 || power[0] < 0.02, `lit under the floor at ${t}`);
+    for (const i of [0, 1]) {
+      assert.ok(risen[i] < 0.3 || power[i] === 1, `${i} is a black slab at ${t}`);
+      assert.ok(risen[i] > 0 || power[i] === 0, `${i} is lit under the floor at ${t}`);
+    }
     assert.equal(power[2], 1);
   }
   const end = screenState(3, here, next, 1);

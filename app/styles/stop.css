@@ -168,8 +168,9 @@
     --from: 0%;
   }
 
+  /* Its own story has a stage to itself right after it. */
   .stop[data-look="screen"] {
-    --hold: 52svh;
+    --hold: 34svh;
     --lap: 38;
   }
 
@@ -225,9 +226,22 @@
     --hold: 46svh;
   }
 
+  .stop:is([data-look="rings"], [data-look="board"]) {
+    --lap: 60;
+  }
+
+  /* What stands between them is for phones. */
+  .stop .metrics {
+    --n: 3;
+  }
+
+  .stop .story {
+    --n: 4;
+  }
+
   /* The globe leaves on this side, the rings where the next name stands. */
   .stop:is([data-look="rings"], [data-look="board"]) {
-    --when: 0.54;
+    --when: 0.44;
     --aside: 0rem;
     --far: 1.25;
   }

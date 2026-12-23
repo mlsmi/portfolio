@@ -53,16 +53,16 @@ const STANDS: Array<[number, number, number, number]> = [
  * title that comes needs its place; what it is for is up before that.
  */
 const PASSING: Pick<Way, "screens" | "props"> = {
-  screens: { rises: [0.04, 0.34], lights: [0.08, 0.36], sinks: [0.42, 0.66], dims: [0.58, 0.68] },
+  screens: { rises: [0.04, 0.34], sinks: [0.42, 0.66] },
   props: { rises: [0.06, 0.46], lights: [0.06, 0.36], sinks: [0.42, 0.66], dims: [0.52, 0.68] },
 };
 const STEPPING: Pick<Way, "screens" | "props"> = {
-  screens: { rises: [0, 0.3], lights: [0.02, 0.32], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
+  screens: { rises: [0, 0.3], sinks: [0.2, 0.42] },
   props: { rises: [0, 0.4], lights: [0.02, 0.34], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
 };
-/** The same as PASSING where what it leaves stands in the way of the next title: gone a little sooner, and the screen dark before the floor cuts it. */
+/** The same as PASSING where what it leaves stands in the way of the next title: gone a little sooner. */
 const CLEARING: Pick<Way, "screens" | "props"> = {
-  screens: { ...PASSING.screens!, sinks: [0.34, 0.52], dims: [0.26, 0.4] },
+  screens: { ...PASSING.screens!, sinks: [0.32, 0.5] },
   props: { ...PASSING.props!, sinks: [0.34, 0.52], dims: [0.4, 0.54] },
 };
 /** No two flights between the products are the same. In an upright window they stay close and turn: from far off all of it would be sky. */
@@ -72,7 +72,7 @@ const WAYS: Way[] = [
   { back: 0, climb: 1, swing: 0, ...STEPPING }, // a step to the side, along the cable
   { back: 0.1, climb: 6, swing: 14, ...PASSING }, // past the wheel's rim
   { back: 0.1, climb: 2, swing: -22, ...CLEARING }, // back over the tiles, and round
-  { back: 0.05, climb: -10, swing: 14, ...PASSING }, // down off the valley, along the floor
+  { back: 0.05, climb: -10, swing: 14, ...PASSING, props: { ...PASSING.props!, sinks: [0.36, 0.54], dims: [0.42, 0.56] } }, // down off the valley, along the floor
   { back: 0.05, climb: 10, swing: -16, ...CLEARING }, // over the globe's shoulder
   { back: 0.15, climb: -6, swing: -24, ...CLEARING }, // round the end of the city
 ];

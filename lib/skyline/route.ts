@@ -140,13 +140,17 @@ export function ramp(t: number, from: number, to: number): number {
   return smooth((t - from) / (to - from));
 }
 
-/** When things go and others come, as [from, to] in shares of a flight. */
-export type Cue = Record<"dims" | "sinks" | "rises" | "lights", readonly [number, number]>;
+type Span = readonly [from: number, to: number];
+/** When things go and others come, in shares of a flight. Where nothing is said of its light, a thing is lit as long as it can be seen. */
+export type Cue = { sinks: Span; rises: Span; dims?: Span; lights?: Span };
 
-/** The next screens are up before the last are gone. Those go down with their light on, and are out before the next title crosses them. */
-export const SCREENS: Cue = { rises: [0, 0.34], lights: [0.04, 0.36], dims: [0.12, 0.34], sinks: [0.04, 0.34] };
+/** The next screens are up before the last are gone. */
+export const SCREENS: Cue = { rises: [0, 0.34], sinks: [0.04, 0.34] };
 /** Set pieces share the floor in front of the screens: one is gone before the next comes up. */
 export const PROPS: Cue = { dims: [0.14, 0.34], sinks: [0.04, 0.34], rises: [0.34, 0.68], lights: [0.34, 0.6] };
+
+/** The light of what comes out of the floor or goes into it: it goes on within the first of the way up, and off within the last of the way down. */
+export const glow = (risen: number) => clamp01(risen / 0.3);
 
 /** How far each of `count` screens is up and lit, given which are on at this beat and the next. */
 export function screenState(
@@ -156,7 +160,7 @@ export function screenState(
   flight: number,
   cue: Cue = SCREENS,
 ): { risen: number[]; power: number[] } {
-  const by = ([from, to]: readonly [number, number]) => ramp(flight, from, to);
+  const by = ([from, to]: Span) => ramp(flight, from, to);
   const risen: number[] = [];
   const power: number[] = [];
   for (let i = 0; i < count; i++) {
@@ -166,11 +170,13 @@ export function screenState(
       risen.push(1);
       power.push(1);
     } else if (now) {
-      power.push(1 - by(cue.dims));
-      risen.push(1 - by(cue.sinks));
+      const up = 1 - by(cue.sinks);
+      risen.push(up);
+      power.push(cue.dims ? 1 - by(cue.dims) : glow(up));
     } else if (then) {
-      risen.push(by(cue.rises));
-      power.push(by(cue.lights));
+      const up = by(cue.rises);
+      risen.push(up);
+      power.push(cue.lights ? by(cue.lights) : glow(up));
     } else {
       risen.push(0);
       power.push(0);

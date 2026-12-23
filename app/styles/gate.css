@@ -251,8 +251,8 @@
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .gate {
     --hold: 44svh;
-    --lap: 45;
-    --when: 0.42;
+    --lap: 58;
+    --when: 0.38;
   }
 
   .gate-pin {

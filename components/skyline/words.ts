@@ -118,9 +118,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       }
     },
 
-    /** The ride's counter: -1 before the first day, then a day, or the whole year. */
-    count(day: number) {
-      const i = day < 0 ? 0 : Math.min(day, cells.length - 1);
+    /** The ride's counter, as of a day. */
+    count(i: number) {
       write(ticker.day, shortDate(cells[i].date));
       write(ticker.count, cells[i].count.toLocaleString("en-US"));
       write(ticker.sum, running[i].toLocaleString("en-US"));

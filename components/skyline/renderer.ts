@@ -2,6 +2,7 @@ import { type CalendarCell, calendarHalves, weekCount } from "@/lib/github/calen
 import { type Box, type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, clamp01, viewProjection } from "@/lib/skyline/camera";
 import type { Gate } from "@/lib/skyline/gate";
 import { type Piece, STRIDE } from "@/lib/skyline/pieces";
+import { glow } from "@/lib/skyline/route";
 
 import {
   COMPOSITE_FS,
@@ -963,15 +964,17 @@ export class SkylineRenderer {
     gl.uniform3f(p.at("uCam"), pose.x, pose.y, pose.z);
     gl.uniform3f(p.at("uHaze"), haze[0], haze[1], haze[2]);
     gl.uniform1f(p.at("uMirror"), mirror);
-    const alpha = Math.max(0, 1 - land * 2.5);
-    gl.uniform1f(p.at("uAlpha"), alpha);
-    // Opaque: the picture's alpha is a mark for the bloom (shaders.ts).
-    if (mirror > 0 && alpha > 0.99) gl.disable(gl.BLEND);
     this.slabs.forEach((slab, i) => {
       const { hue, crop, look } = slab;
       const at = panels?.[i] ?? slab.at;
       const up = risen?.[i] ?? 1;
       if (up <= 0 || !look) return;
+      // It takes shape as it leaves the floor: no dark rest of one is left standing on it.
+      const alpha = Math.max(0, 1 - land * 2.5) * glow(up);
+      gl.uniform1f(p.at("uAlpha"), alpha);
+      // Opaque: the picture's alpha is a mark for the bloom (shaders.ts).
+      if (mirror > 0 && alpha > 0.99) gl.disable(gl.BLEND);
+      else gl.enable(gl.BLEND);
       gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 1), at.z, at.turn * RAD);
       gl.uniform3f(p.at("uSize"), at.w, at.h, BEZEL);
       gl.uniform4f(p.at("uCrop"), crop[0], crop[1], crop[2], crop[3]);
