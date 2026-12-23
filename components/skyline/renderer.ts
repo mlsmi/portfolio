@@ -51,7 +51,7 @@ const STOPPED = [0.949, 0.533, 0.608] as const;
 /** How far round a commit the gate's squares light up. */
 const PING_REACH = 7;
 const BLOOM_LEVELS = 4;
-/** Width of the frame round a product's screen, in world units. */
+/** Width of the frame round a product's screen, of the screen's own. */
 const BEZEL = 0.0094;
 /** How far you see before the haze is about two thirds of the picture. */
 const REACH = 110;

@@ -241,7 +241,10 @@ tomorrow that goes up as the form is filled in.
   Change it there, never in one of the two.
 
 The layers are name 0, city 2, copy 3; nothing around the name may open a
-stacking context. How the page can be:
+stacking context. In wide windows every section stands on one grid of twelve
+columns (`--of-4` and so on, `app/styles/scene.css`), and on large displays
+the root font size grows, and all type and spacing with it
+(`app/globals.css`). How the page can be:
 
 | `.world` | When | What shows |
 | --- | --- | --- |
@@ -267,7 +270,9 @@ last of the flight (`approach`).
 Four of the products hold for two views, one after the other (`data-acts`):
 first their own screen, as large as it goes, beside its name and what it is;
 then the camera draws back to what the city has built of their data, and the
-story and the figures come in with that. `data-world-near` is the place of
+story and the figures come in with that. The last of them, a board of
+dots, comes apart on the way to the method: they fly over the city and lie
+down as the 4,020 squares there. `data-world-near` is the place of
 the first view on the page, `RESTS` in `scenes.ts` how long the two rest.
 
 **Upright windows** have no room for a picture beside its words. There a
@@ -292,7 +297,8 @@ open and close without a script where the browser knows `commandfor`. The
 room the flight needs is reserved in CSS from the first paint (`--air`;
 nothing that takes up room may wait for `data-live`), so links like
 `/#contact` land where they should. A pause button in the header stops
-everything that moves by itself (`lib/motion.ts`).
+everything that moves by itself (`lib/motion.ts`). In forced colours the
+page takes the reader's (`app/styles/forced.css`).
 
 ## The drawings
 

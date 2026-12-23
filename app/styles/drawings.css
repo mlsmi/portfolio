@@ -13,7 +13,12 @@
   margin-bottom: 0.875rem;
 }
 
+/* What it adds goes on a line of its own where the two do not fit beside each other. */
 .artefact-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
   font-size: 0.9375rem;
   font-weight: 500;
   text-wrap: balance;
@@ -23,10 +28,6 @@
   color: var(--muted);
   font-size: var(--small);
   font-weight: 400;
-}
-
-.artefact-title .artefact-aside {
-  margin-left: 0.5rem;
 }
 
 .switch {

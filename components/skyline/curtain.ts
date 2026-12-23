@@ -59,7 +59,6 @@ export function curtain(stage: HTMLElement) {
       if (shield) {
         const under = band.top < strip.foot && band.bottom > 0;
         shield.dataset.on = String(under || (at >= first && at <= past));
-        shield.dataset.edge = String(under && opens === 0);
         shield.style.transform = `translateY(${Math.min(0, band.bottom - strip.foot).toFixed(1)}px)`;
       }
       if (band.top >= height || opens >= 1) return {};
