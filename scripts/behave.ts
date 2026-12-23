@@ -37,12 +37,16 @@ async function settled<T>(ask: () => Promise<T>, good: (answer: T) => boolean, s
   return answer;
 }
 
+/** What the script that draws the city can be told by, whatever the build has called it: it brings the shaders. */
+const ENGINE = "#version 300 es";
+
 type Setup = {
   width: number;
   height: number;
   touch?: boolean;
   reduced?: boolean;
-  plain?: "no-webgl" | "no-js";
+  /** The page without its city: a browser that cannot draw it or runs no script, or the file that draws it got lost on the way. */
+  plain?: "no-webgl" | "no-js" | "no-engine";
   hash?: string;
   /** Milliseconds from one frame to the next, as on a display with that pace. */
   pace?: number;
@@ -108,6 +112,15 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
       } as typeof get;
     });
   }
+  const scripts: string[] = [];
+  page.on("response", (response) => /\.js(\?|$)/.test(response.url()) && scripts.push(response.url()));
+  if (plain === "no-engine") {
+    await page.route(/\.js(\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      await (body.includes(ENGINE) ? route.abort() : route.fulfill({ response, body }));
+    });
+  }
   if (untimed) {
     await page.route(/\.css(\?|$)/, async (route) => {
       const response = await route.fetch();
@@ -121,8 +134,12 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
   await page.goto(`${base}/${hash}`, { waitUntil: "load" });
   if (plain !== "no-js") await page.waitForSelector(".world:is([data-live], [data-flat])", { state: "attached", timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  return { page, errors, close: () => context.close() };
+  return { page, errors, scripts, close: () => context.close() };
 }
+
+/** Whether one of the scripts that were fetched is the one that draws the city. */
+const engineIn = async (page: Page, scripts: string[]) =>
+  (await Promise.all(scripts.map(async (url) => (await (await page.request.get(url)).text()).includes(ENGINE)))).some(Boolean);
 
 /** What has focus: whether it is on screen, not faded, and what a finger would meet there. */
 const focused = (page: Page) =>
@@ -641,6 +658,12 @@ async function firstPaint(browser: Browser) {
   }));
   check("before the script: the opening is whole", seen.hidden === 0 && seen.early === 0 && seen.running === "not yet", seen);
   await context.close();
+
+  const lost = await open(browser, { width: 1440, height: 900, plain: "no-engine" });
+  const plain = await lost.page.evaluate(() => document.querySelector<HTMLElement>(".world")?.dataset.flat);
+  const words = await unread(lost.page);
+  check("the script that draws the city never arrives: the plain page takes over, and every word can be read", plain === "true" && words.lost.length === 0, { plain, ...words });
+  await lost.close();
 }
 
 async function main() {
@@ -690,7 +713,10 @@ async function main() {
 
     for (const plain of ["no-webgl", "no-js"] as const) {
       const flat = await open(browser, { ...size, plain });
-      if (plain === "no-webgl") check(`${name}, no WebGL: the plain page takes over`, (await flat.page.evaluate(() => document.querySelector<HTMLElement>(".world")?.dataset.flat)) === "true");
+      if (plain === "no-webgl") {
+        check(`${name}, no WebGL: the plain page takes over`, (await flat.page.evaluate(() => document.querySelector<HTMLElement>(".world")?.dataset.flat)) === "true");
+        check(`${name}, no WebGL: what draws the city is not even fetched`, flat.scripts.length > 3 && !(await engineIn(flat.page, flat.scripts)), `${flat.scripts.length} scripts`);
+      }
       const words = await unread(flat.page);
       check(`${name}, ${plain === "no-js" ? "no JavaScript" : "no WebGL"}: every word can be read`, words.lost.length === 0 && words.wide <= 0, words);
       const pictures = await flat.page.evaluate(() => Array.from(document.querySelectorAll("[data-world-screen]")).filter((el) => el.getBoundingClientRect().height > 60).length);

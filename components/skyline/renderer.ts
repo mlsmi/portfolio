@@ -267,13 +267,9 @@ export class SkylineRenderer {
     private canvas: HTMLCanvasElement,
     cells: CalendarCell[],
   ) {
-    const gl = canvas.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-    });
-    if (!gl) throw new Error("WebGL2 unavailable");
+    // As it was made in surface.ts.
+    const gl = canvas.getContext("webgl2");
+    if (!gl || gl.isContextLost()) throw new Error("WebGL2 unavailable");
     this.gl = gl;
     this.weeks = weekCount(cells);
     this.foldAt = cellToWorld(calendarHalves(this.weeks)[1].first, 0, this.weeks).x - 0.5;
