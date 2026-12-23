@@ -1,15 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
 
-import { EmptyPlot } from "@/components/empty-plot";
 import { SiteFooter } from "@/components/site-footer";
-import { getGitHubActivity } from "@/lib/github/fetch";
 
-export default async function NotFound() {
-  const { data } = await getGitHubActivity();
+export default function NotFound() {
   return (
     <>
       <main id="main" className="message-page lost">
-        <EmptyPlot days={data.days} />
+        <Image src="/drawings/city.svg" alt="" width={1600} height={900} unoptimized loading="eager" className="empty-plot" />
         <div className="wrap">
           <h1 className="display">
             Nothing was built

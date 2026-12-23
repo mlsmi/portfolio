@@ -4,7 +4,7 @@ import { HEIGHT, type Shot, type Vec3, cellToWorld, project, toPose, viewProject
 
 /**
  * The city drawn once, as SVG paths, for a page that has no canvas
- * (app/not-found.tsx): the same days, the same heights and the same camera
+ * (app/drawings/city.svg): the same days, the same heights and the same camera
  * maths as the flight. Pure and unit tested.
  */
 export type Drawing = {

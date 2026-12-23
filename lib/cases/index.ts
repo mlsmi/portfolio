@@ -73,6 +73,9 @@ export const ENEMIES: Array<{ name: string; level: number }> = [
   { name: "The Board Member", level: 69 },
 ];
 
+/** How bright a level is, of 3 to 69: the map and the list of who lives there share one scale. */
+export const levelLight = (level: number) => (level === 0 ? 0.1 : 0.14 + 0.86 * Math.pow(level / 69, 0.9));
+
 /** Its map: 24 regions on 128 x 128 tiles, as [x0, y0, x1, y1, top enemy level]. First match wins. */
 export const MAP = {
   size: 128,

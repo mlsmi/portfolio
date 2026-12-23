@@ -231,7 +231,8 @@ tomorrow that goes up as the form is filled in.
   the strip's camera turns to what was picked, and to what any other button
   marked `data-world-acts` does.
 - `lib/skyline/drawing.ts`: the same towers and the same camera as a
-  drawing the server makes. The 404 page stands in it.
+  drawing the server makes (`app/drawings/city.svg`). The 404 page stands
+  in it.
 - `lib/skyline/governor.ts`: when frames run slow it draws a few empty
   ones to learn the display's own pace, so a 30 Hz screen keeps its
   sharpness. What is slow beyond that costs resolution first; a machine
@@ -312,7 +313,8 @@ weeks under the calendar (`lib/github/product-days.json`).
 
 The countries on the globe (`lib/cases/globe.json`, a grid of two degrees)
 are drawn from Natural Earth, which is in the public domain. The page
-without the city shows the same grid laid flat (`app/drawings/world.svg`).
+without the city shows the same grid laid flat (`app/drawings/world.svg`),
+and Alien Goats' map as well (`app/drawings/bay.svg`).
 
 The display face is Archivo (OFL, `app/fonts/`), one weight, subset to a
 20 KB file with its width axis, which the hero name uses: letters widen near

@@ -693,20 +693,17 @@
   gap: 1.25rem;
 }
 
-.worldmap > svg {
+.worldmap-flat {
   display: block;
   width: min(100%, 22rem);
+  height: auto;
 }
 
 /* Decided without waiting for the script, like all that takes up room. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
-  .world:not([data-flat]) .worldmap > svg {
+  .world:not([data-flat]) .worldmap-flat {
     display: none;
   }
-}
-
-.worldmap-boss {
-  stroke-width: 1;
 }
 
 .enemies p {
@@ -773,7 +770,7 @@
     gap: 2.5rem;
   }
 
-  .worldmap > svg {
+  .worldmap-flat {
     width: 20rem;
   }
 
