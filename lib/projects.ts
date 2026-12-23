@@ -97,13 +97,13 @@ export const PROJECTS: Project[] = [
     short: "Mars Rally",
     kind: "3D game",
     pitch:
-      "Browser rally racing on Mars: deterministic physics, online multiplayer, rover upgrades and leaderboards the server checks.",
+      "Browser rally racing on Mars: deterministic physics, online races for eight, rover upgrades and leaderboards the server checks.",
     url: "https://marsrallychampionship.com",
     visit: "Play the game",
     metrics: [
       { value: "60 Hz", label: "physics, driven again on the server" },
       { value: "24", label: "leaderboards over six stages" },
-      { value: "8", label: "players in an online race" },
+      { value: "14 of 28", label: "ChatGPT answers on racing and Mars cite its pages" },
     ],
     story: [
       { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run." },

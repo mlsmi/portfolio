@@ -49,6 +49,7 @@ export const NOTES: Record<string, Notes> = {
       {
         name: "Reach",
         items: [
+          "Answer engines: on 2 December 2026, 28 questions about racing games and Mars were put to ChatGPT with web search on, in English from the US; 14 answers cited the site’s pages",
           "Game portals: a full CrazyGames SDK build (cloud save, verified accounts, rooms, ads), Kongregate and Y8 builds and a no-tracking build, each with its own menus inside the frame",
           "Pilots: sign in with X, a cloud save with a three-way merge, and a call sign and flag shown on the boards and on the rover’s door plates",
         ],
