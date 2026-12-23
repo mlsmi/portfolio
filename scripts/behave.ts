@@ -423,7 +423,8 @@ async function carried(browser: Browser, setup: Setup, seconds: number) {
     now = await look();
   }
   const { sharp, flat } = now;
-  const words = flat ? await unread(page) : null;
+  // The calendar's labels fade in where the city used to lie.
+  const words = flat ? await settled(() => unread(page), (read) => read.lost.length === 0, 5) : null;
   await close();
   return { sharp, flat, words };
 }
