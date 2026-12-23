@@ -208,7 +208,7 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
   },
   {
     product: "Ilusalong24",
-    said: "An agent’s audit of Ilusalong24 said",
+    said: "Ilusalong24’s audit agent said",
     claim: "Unpublish these three salon branches.",
     caught: "me",
     what: "All three exist, so they stayed. The rule since: a second address is not a move unless the salon’s own site says so.",
@@ -232,7 +232,7 @@ export const CHECKS: Array<{ product: string; count: number; what: string }> = [
   { product: "Mars Rally", count: 1821, what: "tests, from physics to browser" },
   { product: "aiwizard", count: 1177, what: "test cases" },
   { product: "Ilusalong24", count: 432, what: "test cases" },
-  { product: "Alien Goats", count: 274, what: "checks on map, economy and races" },
+  { product: "Alien Goats", count: 274, what: "map and rule checks" },
   { product: "buybitcoinsmart", count: 219, what: "rules the content has to pass" },
   { product: "AirdropStop", count: 97, what: "tests and content rules" },
 ];

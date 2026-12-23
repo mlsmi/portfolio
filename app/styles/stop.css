@@ -53,6 +53,13 @@
   white-space: pre-line;
 }
 
+/* In a column of its own beside the rest. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .stop-lead > .display {
+    font-size: min(4.25vw, 2.25rem);
+  }
+}
+
 .stop-lead > p:not(.display) {
   max-width: 34rem;
   color: #b3bfcf;

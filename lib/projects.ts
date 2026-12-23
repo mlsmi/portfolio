@@ -181,7 +181,7 @@ export const PROJECTS: Project[] = [
     role: "Engineering lead, 3-person team",
     metrics: [
       { value: "18", label: "A/B tests, 13 of pricing layouts" },
-      { value: "59,000", label: "keywords audited on weekly Google data" },
+      { value: "59,000", label: "keywords audited on Google data" },
       { value: "40,000+", label: "SEO videos, 11,700+ images" },
     ],
     story: [
