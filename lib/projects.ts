@@ -65,9 +65,13 @@ export type Project = {
   picture?: Picture;
   /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
   scale?: { pages: number; routes: number; crons: number };
-  /** Gameplay video, played on click (components/trailer.tsx). */
+  /** Gameplay video, played on click, on the product's screen too (components/trailer.tsx). */
   youtubeId?: string;
 };
+
+export function videoUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${youtubeId}`;
+}
 
 export function projectImage(slug: string): string {
   return `/projects/${slug}.webp`;
@@ -295,7 +299,7 @@ export const PROJECTS: Project[] = [
     ],
     gist: "A country gets a tax guide only where an official source can be quoted. Where there is none, its page says so.",
     // The headline and what it promises.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.452, 0.39, 0.25] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5445, 0.562, 0.3, 0.37], gain: 1.3 },
     stack: [
       "Next.js",
       "React",

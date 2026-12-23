@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { AdminDial } from "@/components/admin-dial";
 import { host } from "@/components/project-parts";
 import type { ShownProject } from "@/lib/live";
-import { type Crop, type Picture, projectImage } from "@/lib/projects";
+import { type Crop, type Picture, projectImage, videoUrl } from "@/lib/projects";
 
 const FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -24,10 +24,10 @@ const part = (name: string, [x, y, w, h]: Crop, { width, height }: Picture) => (
  * picture: it is drawn to count, and a wheel of its parts stands there
  * instead (lib/skyline/pieces.ts). A picture that shows counts says how old
  * they are. All of a screen leads to the product, like the button that says
- * so in words.
+ * so in words, or plays the video of it.
  */
 export function Screen({ project, share }: { project: ShownProject; share: number }) {
-  const { slug, name, picture, scale, url } = project;
+  const { slug, name, picture, scale, url, youtubeId } = project;
   if (scale || !picture) {
     return (
       <figure className="screen-figure">
@@ -51,7 +51,18 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
           sizes={`(max-width: 1023px) ${Math.round(100 / phone)}vw, ${Math.round((share * 100) / wide)}vw`}
         />
       </div>
-      {url ? <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" /> : null}
+      {youtubeId ? (
+        <a href={videoUrl(youtubeId)} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-plays className="screen-link">
+          <span className="screen-plays">
+            <svg viewBox="0 0 12 14">
+              <path d="M0 0l12 7-12 7z" />
+            </svg>
+            Watch gameplay
+          </span>
+        </a>
+      ) : url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" />
+      ) : null}
       {picture.dated ? <figcaption className="screen-note">As of {FORMAT.format(new Date(picture.taken))}</figcaption> : null}
     </figure>
   );

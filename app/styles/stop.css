@@ -326,8 +326,8 @@
     }
 
     .world:not([data-flat]) .stop[data-look="globe"] .screen-figure {
-      width: min(52cqw, 27rem);
-      margin-bottom: 3cqh;
+      width: min(36cqw, 17.5rem);
+      margin-bottom: 1cqh;
     }
 
     .world:not([data-flat]) .stop[data-look="rings"] .stop-screen {

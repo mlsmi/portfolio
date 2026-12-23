@@ -76,9 +76,39 @@
   pointer-events: auto;
 }
 
+/* The game being played says more than any picture of it. */
+.screen-plays {
+  position: absolute;
+  bottom: clamp(0.75rem, 6%, 1.75rem);
+  left: clamp(0.75rem, 4%, 1.75rem);
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(5 7 13 / 0.86);
+  padding-right: 1.125rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 0.2s;
+}
+
+.screen-plays svg {
+  width: 3.25rem;
+  height: 3.25rem;
+  box-sizing: border-box;
+  background: var(--accent);
+  padding: 1.125rem 1.125rem 1.125rem 1.25rem;
+  fill: var(--bg);
+}
+
+.screen-link:hover .screen-plays {
+  border-color: var(--accent);
+}
+
 /* Where it leads, for a pointer resting on it. */
 @media (hover: hover) {
-  .screen-link::after {
+  .screen-link[data-host]::after {
     position: absolute;
     right: 0;
     bottom: -1.375rem;
@@ -96,7 +126,7 @@
       translate 0.2s;
   }
 
-  .screen-link:hover::after {
+  .screen-link[data-host]:hover::after {
     opacity: 1;
     translate: 0 0;
   }
@@ -114,6 +144,28 @@
         entry 86% entry 98%,
         exit 0% exit 6%;
     }
+
+    .world[data-live="full"] .screen-plays {
+      animation:
+        plays-in linear both,
+        plays-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 90% entry 99%,
+        exit 0% exit 5%;
+    }
+  }
+}
+
+@keyframes plays-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plays-out {
+  to {
+    opacity: 0;
   }
 }
 

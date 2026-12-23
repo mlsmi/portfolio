@@ -382,11 +382,11 @@ async function details(browser: Browser) {
         const box = link.getBoundingClientRect();
         met = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link;
       }
-      if (!met) wrong.push(link.dataset.host ?? "?");
+      if (!met) wrong.push(link.dataset.host ?? "the video");
     }
     return wrong;
   });
-  check("desktop: every product's screen leads to the product", missed.length === 0, missed);
+  check("desktop: every product's screen leads to the product, or plays it", missed.length === 0, missed);
   await page.goto(`${base}/brief`, { waitUntil: "load" });
   const sheets = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   check("the brief prints on one sheet of A4", sheets === 1, String(sheets));
@@ -547,7 +547,9 @@ async function strip(browser: Browser) {
     (id) => id === "marsrally",
     20,
   );
-  check("phone: the picture in the strip leads to its product", went === "marsrally", went);
+  const plays = await page.evaluate(() => !!document.querySelector("#marsrally dialog[open] iframe"));
+  check("phone: the picture in the strip leads to its product, and where there is a video plays it", went === "marsrally" && plays, { went, plays });
+  await page.keyboard.press("Escape");
 
   const [last, title, facts] = await page.evaluate(() => [".stack-products", "#contact h2", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()));
   const gaps = [title.top - last.bottom, facts.top - title.bottom].map(Math.round);
