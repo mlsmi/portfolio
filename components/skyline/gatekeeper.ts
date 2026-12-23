@@ -61,7 +61,8 @@ export function gatekeeper(world: HTMLElement) {
         // One after the other; under a strip each as its story comes in.
         else if (near && (!scenes[first].strip || (caught[i].story?.getBoundingClientRect().top ?? 0) < height * 0.82)) falling[i] = scenes[first].strip ? 0 : -i * EVERY;
       });
-      const leaving = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : here.kind === "checks" ? 0 : 1;
+      // The lines go as the camera leaves for the wall, and stay gone after it.
+      const shown = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : at > first ? 0 : 1;
       lights.forEach((light, i) => {
         const want = shade(i) * (pointed >= 0 && pointed !== i ? 0.28 : 1);
         lights[i] = still ? want : light + (want - light) * (1 - Math.exp(-dt * 9));
@@ -72,7 +73,7 @@ export function gatekeeper(world: HTMLElement) {
         hush: on * above,
         built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.34, 0.98),
         lights,
-        shown: leaving,
+        shown,
         stops: stops.map(([x, , z], i) => {
           const since = (falling[i] ?? -9) - FALL;
           return { x, z, fallen: clamp01(1 + since / FALL) ** 1.7, since: Math.max(0, since) };
@@ -82,14 +83,17 @@ export function gatekeeper(world: HTMLElement) {
 
     /** Hangs each line from its commit down to its story. */
     hang(gate: Gate | null, state: GateState, vp: Float32Array, width: number, height: number) {
-      caught.forEach(({ place, line, story }, i) => {
+      // All places are read before any line is changed: a line's length would have the page laid out again for each.
+      const hanging = state.on > 0 && state.shown > 0;
+      const feet = hanging ? caught.map(({ place }) => place.getBoundingClientRect()) : [];
+      caught.forEach(({ line, story }, i) => {
         const stop = state.stops[i];
         if (!stop || !line || !gate) return;
         const hit = stop.since > 0;
         if (story) story.dataset.hit = String(hit);
-        line.dataset.on = String(hit && state.shown > 0.5);
-        if (state.on === 0 || state.shown === 0) return;
-        const { left, bottom } = place.getBoundingClientRect();
+        line.dataset.on = String(hit && hanging && state.shown > 0.5);
+        if (!hanging) return;
+        const { left, bottom } = feet[i];
         const p = project(vp, [stop.x, gate.y, stop.z], width, height);
         line.style.height = `${Math.hypot(p.x - left, bottom - p.y).toFixed(1)}px`;
         line.style.transform = `rotate(${Math.atan2(p.x - left, bottom - p.y).toFixed(4)}rad)`;

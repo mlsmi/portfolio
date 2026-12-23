@@ -244,30 +244,29 @@
   color: var(--muted);
 }
 
-/* What a recruiter asks first, in two lines under the words, and where else to find me. */
-.finale-facts {
-  display: grid;
-  gap: 0.875rem;
+.finale-words {
+  display: contents;
 }
 
-.finale-facts dl {
+/* What a recruiter asks first, in two lines under the words, and where else to find me. */
+.finale-facts {
   color: #c3cddb;
   font-size: 0.9375rem;
   line-height: 1.5;
 }
 
-.finale-facts dl > div:not(:first-child),
+.finale-facts > div:not(:first-child),
 .finale-facts dd {
   display: inline;
 }
 
-.finale-facts dl > div:first-child {
+.finale-facts > div:first-child {
   color: var(--ink);
   font-size: 1.1875rem;
   font-weight: 500;
 }
 
-.finale-facts dl > div:not(:first-child, :last-child)::after {
+.finale-facts > div:not(:first-child, :last-child)::after {
   content: ". ";
 }
 
@@ -283,6 +282,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: -0.375rem;
 }
 
 .finale-links .button {
@@ -320,12 +320,16 @@
     z-index: 3;
   }
 
-  .finale-copy p:first-child {
+  .finale-form {
     order: 1;
   }
 
-  .finale-brief {
+  .finale-copy p:first-child {
     order: 2;
+  }
+
+  .finale-brief {
+    order: 3;
   }
 }
 
@@ -348,25 +352,30 @@
 
   /* What is left over of the window goes to the city. */
   .finale-body {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    grid-template-rows: 1fr repeat(3, auto);
-    grid-template-areas:
-      "stage stage"
-      "copy form"
-      "facts form"
-      "brief form";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
     gap: clamp(0.75rem, 2.4svh, 1.5rem) clamp(3rem, 6vw, 7rem);
   }
 
-  /* The city ends left of the words, and tomorrow's plot stands between
-     them. */
+  .finale-words {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: space-between;
+    align-items: center;
+    gap: clamp(0.75rem, 2.4svh, 1.5rem) 0.5rem;
+  }
+
+  /* The city ends where the words begin and covers no more than the foot of
+     the first letter. Tomorrow's plot is in the middle of the stage, and the
+     city goes on for 17svh right of it. The words are 2.4 times as wide as
+     high. */
   .finale-title {
     justify-self: end;
     margin-right: -0.03em;
   }
 
   .finale-stage {
-    width: 66%;
+    width: calc(2 * (100% - var(--title) * 2.37 - 17svh));
     height: auto;
     min-height: calc(var(--air) * var(--stage));
   }
@@ -388,41 +397,48 @@
   }
 
   .form > [data-field="message"] textarea {
-    flex: 1;
+    flex: 1 1 5.5rem;
   }
 
   .finale-copy {
-    max-width: 34rem;
-    grid-area: copy;
+    flex: 0 1 34rem;
+    order: -1;
   }
 
-  .finale-form {
-    grid-area: form;
+  /* Where else to find me, and the page to pass on, in one row. */
+  .finale-links {
+    margin-top: 0;
   }
 
   .finale-brief {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-    grid-area: brief;
+    display: contents;
   }
 
-  .finale-brief > div {
-    flex: none;
+  .finale-brief > * {
+    position: relative;
+    z-index: 3;
+  }
+
+  .finale-brief p {
+    order: 1;
+    flex: 1 1 9rem;
+    max-width: 14rem;
+    margin-left: 0.5rem;
+    color: var(--muted);
+    font-size: var(--note);
+    line-height: 1.4;
   }
 
   .finale-facts {
-    align-content: start;
-    gap: 0.75rem;
-    grid-area: facts;
+    flex: 1 0 100%;
   }
 
-  .finale-links .button {
+  .finale-links .button,
+  .finale-brief .button {
     flex: none;
   }
 
-  .finale-facts dl > div:nth-child(n) {
+  .finale-facts > div:nth-child(n) {
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: 1rem;
@@ -433,7 +449,7 @@
     font-weight: 400;
   }
 
-  .finale-facts dl > div:nth-child(n)::after {
+  .finale-facts > div:nth-child(n)::after {
     content: none;
   }
 
@@ -456,19 +472,36 @@
   .world .footer {
     padding-block: 0.875rem 1.125rem;
   }
-
-  @media (max-width: 79.99rem) {
-    .finale-brief {
-      display: grid;
-      gap: 0.625rem;
-    }
-  }
 }
 
-/* A low window has the words and the form to show first. */
-@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 50rem) {
+/* A low or narrow one has the words and the form to show first: the button ends well inside the window. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 50rem),
+  (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-width: 79.99rem) {
   .finale {
-    --title: min(27vw, 31svh);
-    --stage: 14.5svh;
+    --title: min(27vw, 28svh);
+    --stage: 11.5svh;
+    padding-top: calc(var(--air) * 5.25rem);
+  }
+
+  .finale-copy p {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .form {
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+  }
+
+  @media (max-width: 79.99rem) {
+    .finale-brief p {
+      display: none;
+    }
+  }
+
+  @media (max-width: 70rem) {
+    .finale {
+      --stage: 7.5svh;
+    }
   }
 }

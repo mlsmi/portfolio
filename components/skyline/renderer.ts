@@ -867,11 +867,11 @@ export class SkylineRenderer {
       gl.uniform1i(p.at("uBlocks"), Math.min(MAX_BLOCKS, gate.blocks.length));
       gl.uniform3fv(p.at("uBlock"), this.blocks);
       gl.uniform1f(p.at("uOn"), state.on);
+      gl.uniform1f(p.at("uBuilt"), state.built);
     };
     gl.depthMask(false);
     squares(programs.gate);
     gl.uniform1f(programs.gate.at("uLevel"), state.level);
-    gl.uniform1f(programs.gate.at("uBuilt"), state.built);
     gl.uniform1f(programs.gate.at("uTime"), time);
     gl.bindVertexArray(vaos.screen);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

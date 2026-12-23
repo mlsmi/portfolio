@@ -24,8 +24,9 @@ export function Finale() {
         <h2 id="contact-heading" data-world-sign className="display finale-title">
           <span>Hire me</span>
         </h2>
-        <div data-world-dry data-world-opening className="finale-facts front">
-          <dl>
+        {/* One column where the window is wide; otherwise the form comes between its parts. */}
+        <div className="finale-words">
+          <dl data-world-dry data-world-opening className="finale-facts front">
             {OPEN_TO.map((fact) => (
               <div key={fact.label}>
                 <dt>{fact.label}</dt>
@@ -36,7 +37,7 @@ export function Finale() {
               </div>
             ))}
           </dl>
-          <div className="finale-links">
+          <div className="finale-links front">
             {SITE.email ? (
               <a href={`mailto:${SITE.email}`} className="button">
                 {SITE.email}
@@ -51,25 +52,25 @@ export function Finale() {
               <Out />
             </a>
           </div>
-        </div>
-        <div data-world-dry="words" className="finale-copy front">
-          <p>
-            I take a product from an empty repository to production, and then to the people searching for it. Four of the eight above did not exist
-            when 2026 began.
-          </p>
-          <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
+          <div data-world-dry="words" className="finale-copy front">
+            <p>
+              I take a product from an empty repository to production, and then to the people searching for it. Four of the eight above did not
+              exist when 2026 began.
+            </p>
+            <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
+          </div>
+          <div className="finale-brief front">
+            <p>Everything above on one A4 page, to pass on or to print.</p>
+            <div>
+              <Link href="/brief" className="button">
+                One-page brief
+              </Link>
+              <ShareBrief />
+            </div>
+          </div>
         </div>
         <div className="finale-form front">
           <ContactForm />
-        </div>
-        <div className="finale-brief front">
-          <p>To pass on, or to print: everything above on one A4 page.</p>
-          <div>
-            <Link href="/brief" className="button">
-              One-page brief
-            </Link>
-            <ShareBrief />
-          </div>
         </div>
       </div>
     </section>

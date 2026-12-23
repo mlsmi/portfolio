@@ -477,6 +477,32 @@ async function untimed(browser: Browser, name: string, setup: Setup) {
   await close();
 }
 
+/** Nothing hangs over from the gate once the camera has left it, and the last section fits: where "Hire me" lands the page ends, with the button in view. */
+async function ending(browser: Browser) {
+  const { page, close } = await open(browser, { width: 1440, height: 900, hash: "#method" });
+  const stopped = await settled(() => page.locator('[data-world-catch][data-hit="true"]').count(), (n) => n === 4, 20);
+  await page.evaluate(() => document.querySelector("#stack")!.scrollIntoView({ behavior: "instant" }));
+  await page.waitForTimeout(3000);
+  const over = await page.locator('.gate-stops i[data-on="true"]').count();
+  check("desktop: the lines to the four stopped commits are gone by the Stack", stopped === 4 && over === 0, { stopped, over });
+  const short: string[] = [];
+  for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    const { button, more } = await page.evaluate(() => {
+      const section = document.querySelector("#contact")!;
+      section.scrollIntoView({ behavior: "instant" });
+      return {
+        button: innerHeight - section.querySelector("[type=submit]")!.getBoundingClientRect().bottom,
+        more: document.documentElement.scrollHeight - innerHeight - scrollY,
+      };
+    });
+    if (button < 24 || more > 1) short.push(`${width}x${height}: ${button.toFixed()} px under the button, ${more.toFixed()} px to go`);
+  }
+  check("desktop: Hire me lands where the page ends, with the whole form in the window", short.length === 0, short);
+  await close();
+}
+
 /** Before the script has come the opening is already whole, and nothing of the city's flight shows. */
 async function firstPaint(browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -510,7 +536,7 @@ async function main() {
 
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
-  await replay(browser);
+  await Promise.all([replay(browser), ending(browser)]);
   await Promise.all([untimed(browser, "desktop", wide), untimed(browser, "phone", phone)]);
 
   const [saving, weak] = await Promise.all([carried(browser, { ...wide, pace: 34 }, 5), carried(browser, { ...wide, cost: 110 }, 20)]);

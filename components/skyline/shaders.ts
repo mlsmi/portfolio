@@ -634,6 +634,13 @@ float cover(vec2 cell, float size) {
   return on.x * on.y;
 }`;
 
+/** The gate assembles from the first test to the last: for how long a square has been there, less than nothing while it is not. */
+const BORN = `
+uniform float uBuilt;
+float bornOf(vec2 id) {
+  return uBuilt * 1.25 - (id.x / uCells.x) * .9 - hash(id + 11.) * .12;
+}`;
+
 /** A plane of light over the city, one square per test (lib/skyline/gate.ts). */
 export const GATE_VS = `#version 300 es
 precision highp float;
@@ -651,17 +658,17 @@ void main() {
 export const GATE_FS = `#version 300 es
 precision highp float;
 in vec2 vCell;
-uniform float uOn, uLevel, uBuilt, uTime;  // there at all, how bright, how far it has assembled
+uniform float uOn, uLevel, uTime;  // there at all, how bright
 out vec4 outColor;
 ${HASH}
 ${SQUARES}
+${BORN}
 void main() {
   vec2 id = floor(vCell);
   float light = lightOf(id);
   if (light <= 0.) discard;
   float seed = hash(id + 11.);
-  // It assembles from the first test to the last.
-  float born = uBuilt * 1.25 - (id.x / uCells.x) * .9 - seed * .12;
+  float born = bornOf(id);
   float there = smoothstep(0., .07, born);
   float fresh = there * exp(-max(born, 0.) * 14.) * step(uBuilt, .999);
   float size = ${0.72} * (.35 + .65 * there);
@@ -701,14 +708,18 @@ in vec2 vCell, vMiddle;
 flat in vec4 vAt, vInk;
 uniform float uOn, uReach;
 out vec4 outColor;
+${HASH}
 ${SQUARES}
+${BORN}
 void main() {
   vec2 id = floor(vCell);
-  if (vAt.w + vInk.a < .004 || lightOf(id) <= 0.) discard;
+  // Only squares that are there already: the rain is ahead of the gate.
+  float there = smoothstep(.05, .2, bornOf(id));
+  if (vAt.w + vInk.a < .004 || there <= 0. || lightOf(id) <= 0.) discard;
   float d = distance(id + .5, vMiddle) * uGate.w;
   float ring = exp(-pow((d - vAt.z) * 1.5, 2.)) * vAt.w;
   float hit = exp(-d * d * .9) * vInk.a;
-  float a = clamp(ring + hit, 0., 1.) * smoothstep(uReach, uReach * .7, d) * cover(vCell, ${0.72}) * uOn;
+  float a = clamp(ring + hit, 0., 1.) * smoothstep(uReach, uReach * .7, d) * cover(vCell, ${0.72}) * there * uOn;
   vec3 col = mix(vInk.rgb, vec3(.93, 1., 1.), hit * hit * .35);
   outColor = vec4(col * a, a * .75);
 }`;
