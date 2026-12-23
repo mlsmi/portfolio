@@ -160,6 +160,28 @@
       entry 58% entry 95%,
       contain 32% contain 43%;
   }
+
+  /* Upright, the name is past the window sooner, and nothing beside it fills the gap. */
+  @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+    .world[data-live="full"] .pin.ride-pin::before,
+    .world[data-live="full"] .ride-pin .ride-copy > .herald {
+      animation-range:
+        entry 41% entry 76%,
+        contain 32% contain 43%;
+    }
+
+    .world[data-live="full"] .ride-pin .ride-copy > * {
+      animation-range:
+        entry 60% entry 80%,
+        contain 32% contain 43%;
+    }
+
+    .world[data-live="full"] .ride-pin .ticker {
+      animation-range:
+        entry 41% entry 64%,
+        exit 0% exit 9%;
+    }
+  }
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {

@@ -148,7 +148,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         // An upright window soon has only pieces of its letters.
-        const gone = here.kind === "hero" ? ramp(flight, 0.12, width < height ? 0.4 : 0.62) : 1;
+        const gone = here.kind === "hero" ? ramp(flight, 0.12, width < height ? 0.34 : 0.62) : 1;
         if (gone < 1) {
           const p = project(vp, anchor, width, height);
           name.style.transform = `translate3d(${(p.x - x).toFixed(2)}px, ${(p.y - y).toFixed(2)}px, 0) scale(${(w / Math.max(20, p.w)).toFixed(4)})`;
