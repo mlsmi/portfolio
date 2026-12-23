@@ -252,7 +252,7 @@
   .gate {
     --hold: 44svh;
     --lap: 58;
-    --when: 0.38;
+    --when: 0.4;
   }
 
   .gate-pin {

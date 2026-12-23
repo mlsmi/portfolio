@@ -6,6 +6,7 @@
   /* As in scene.css: how much of its way in it makes while the section before still holds. */
   --lap: 52;
   --leg: calc(100 - var(--lap));
+  --seen: 0.18;
   position: relative;
   display: grid;
   padding-top: calc(var(--air) * var(--head));
@@ -54,7 +55,8 @@
 }
 
 /* On the way there they already stand where the camera sees them
-   (components/skyline/words.ts), so the page may not carry them in. */
+   (components/skyline/words.ts), so the page may not carry them in. They
+   light up as they come into the window (--seen, a share of the flight). */
 @supports (animation-timeline: view()) {
   .finale {
     margin-top: calc(var(--air) * var(--lap) * -1svh);
@@ -72,7 +74,7 @@
     animation-timeline: --finale, --finale;
     animation-range:
       entry calc(var(--lap) * 1svh) entry 100svh,
-      entry calc((var(--lap) + var(--leg) * 0.18) * 1svh) entry calc((var(--lap) + var(--leg) * 0.36) * 1svh);
+      entry calc((var(--lap) + var(--leg) * var(--seen)) * 1svh) entry calc((var(--lap) + var(--leg) * (var(--seen) + 0.15)) * 1svh);
   }
 }
 
@@ -351,6 +353,7 @@
     --title: min(27vw, 37svh);
     --stage: 14svh;
     --lap: 34;
+    --seen: 0.31;
     min-height: calc(var(--air) * (100svh - 3.75rem));
   }
 

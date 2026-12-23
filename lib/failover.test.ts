@@ -41,10 +41,15 @@ test("whoever writes can be cut off, again and again, and it still ends whole", 
   assert.equal(longest, WORDS.length);
 });
 
-test("a whole reply cannot be cut off, and starts again after a rest", () => {
+test("a whole reply starts again after a rest, or at once where it is cut off", () => {
   const done = whole();
-  assert.equal(cutOff(done), done);
   assert.equal(run(done, 3.1).by.length, 0);
+  const next = cutOff(done, true);
+  assert.ok(next.by.length > 0 && next.by.length < CUT && next.by.every((b) => b === 0));
+  assert.deepEqual([next.cut, next.writes, next.own], [0, 1, true]);
+  let longest = 0;
+  run(next, 8, (r) => (longest = Math.max(longest, r.by.length)));
+  assert.equal(longest, WORDS.length);
 });
 
 test("words on their way run from the model to the reply, in order", () => {

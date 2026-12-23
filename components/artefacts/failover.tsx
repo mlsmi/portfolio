@@ -101,7 +101,7 @@ export function Failover() {
         <p className="artefact-title">
           When one model fails, the other answers. <span className="artefact-aside">A diagram</span>
         </p>
-        <button type="button" className="button" onClick={press}>
+        <button type="button" data-world-acts className="button" onClick={press}>
           Cut it off
         </button>
         <p aria-live="polite" className="sr-only">

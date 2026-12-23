@@ -845,25 +845,27 @@ uniform vec4 uSky;  // horizon (NDC y), NDC to tangent, strength, camera height 
 uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and how much of it there is
 out vec4 outColor;
 ${HASH}
+/** Above the horizon the haze thins with height; below it, it builds with the distance to the floor, so the two meet. */
+float air(float up) {
+  return up > 0. ? .66 * exp(-up * 8.) + .34 * exp(-up * 2.6) : 1. - exp(uSky.w / min(up, -1e-4));
+}
 void main() {
   vec4 s = texture(uScene, vUv);
   float picture = ${IS_PICTURE};
   vec3 c = s.rgb + texture(uBloom, vUv).rgb * uGlow * (1. - .88 * picture);
-  // Above the horizon the haze thins with height; below it, it builds with
-  // the distance to the floor, so the two meet.
   float up = (vUv.y * 2. - 1. - uSky.x) * uSky.y;
-  float air = up > 0. ? .66 * exp(-up * 8.) + .34 * exp(-up * 2.6) : 1. - exp(uSky.w / min(up, -1e-4));
   // What stands in it takes on some, less the higher it rises: no step at the horizon.
-  c += uHaze * air * uSky.z * (1. - s.a * mix(.72, .9, smoothstep(0., .3, up))) * (1. - picture);
+  c += uHaze * air(up) * uSky.z * (1. - s.a * mix(.72, .9, smoothstep(0., .3, up))) * (1. - picture);
   s.a = mix(s.a, 1., picture);
   // A breath of grain on the city; in the sky just enough to hide banding.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.0055, .012, s.a) * step(.001, uGlow);
   if (uHole.w > 0.) {
     // As dark as the page, and as solid, but for where its words are read.
-    // A little of the scene's light falls on those.
+    // A little of the scene's light falls on those, as long as there is any at its lower edge.
     float y = 1. - vUv.y;
     float gap = smoothstep(uHole.x, uHole.x + uHole.z, y) * (1. - smoothstep(uHole.y - uHole.z, uHole.y, y));
-    vec4 held = vec4(mix(c + vec3(5., 7., 13.) / 255. * (1. - s.a), uHaze * .3 * exp(-(y - uHole.x) * 9.), gap), 1. - gap);
+    float light = min(.3, air((1. - 2. * uHole.x - uSky.x) * uSky.y));
+    vec4 held = vec4(mix(c + vec3(5., 7., 13.) / 255. * (1. - s.a), uHaze * light * exp(-(y - uHole.x) * 9.), gap), 1. - gap);
     vec4 all = mix(vec4(c, s.a), held, uHole.w);
     c = all.rgb;
     s.a = all.a;

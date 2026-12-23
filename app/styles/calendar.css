@@ -326,6 +326,51 @@
   font-size: 1.875rem;
 }
 
+/* On a phone a line for each, as at the products. The average, which the sum
+   says too, stays out there, and on a low one what comes least. */
+@media (max-width: 47.99rem) {
+  .activity-stats {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .activity-stats > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    border-color: var(--line);
+    padding-block: 0.375rem 0.4375rem;
+  }
+
+  .activity-stats > div:first-child {
+    display: none;
+  }
+
+  .activity-stats dt {
+    grid-area: 1 / 2;
+    font-size: var(--note);
+  }
+
+  .activity-stats dd {
+    grid-area: 1 / 1;
+    font-size: 1.5rem;
+  }
+
+  @media (max-height: 46rem) {
+    .activity-stats > div:nth-child(3) {
+      display: none;
+    }
+  }
+}
+
+/* Two rows of names, on a narrow one too. */
+@media (max-width: 24rem) {
+  .pick {
+    padding-inline: 0.5625rem;
+  }
+}
+
 /* An upright tablet is held further off, and has the height for it. */
 @media (min-width: 48rem) and (max-aspect-ratio: 1/1) {
   .activity-total {
@@ -466,25 +511,28 @@
   }
 }
 
+/* A low upright tablet has not. */
+@media (min-width: 48rem) and (max-width: 63.99rem) and (max-height: 68rem) and (max-aspect-ratio: 1/1) {
+  .activity-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .activity-stats dd {
+    font-size: 2.25rem;
+  }
+}
+
 @media (max-width: 47.99rem) and (max-height: 46rem) {
   .calendar-line[data-idle="true"] {
     display: none;
   }
 
-  .activity-stats {
-    gap: 0.625rem 1rem;
+  .activity-body {
+    gap: 0.75rem;
   }
 
-  .activity-stats > div {
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.625rem;
-    padding-top: 0.5rem;
-  }
-
-  .activity-stats dd {
-    font-size: 1.625rem;
+  .activity-total {
+    line-height: 1.32;
   }
 }
 

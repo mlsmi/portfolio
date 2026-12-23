@@ -6,6 +6,9 @@ import type { Plan } from "./scenes";
 /** How softly the picture gives way to the words, in pixels. */
 const SOFT = 8;
 
+/** What shows in a set piece: something picked out in it, or something done to it. */
+const SHOWS = "[data-world-pick], [data-world-acts]";
+
 /** Whether words in a row are the ones that are being read, have been, or wait (data-lit). */
 export const lighting = (i: number, on: number) => (i === on ? "on" : i < on ? "past" : "next");
 
@@ -20,17 +23,17 @@ export function curtain(stage: HTMLElement) {
   const shield = stage.querySelector<HTMLElement>("[data-world-shield]");
   /** The scene whose words are lit. */
   let lit = -1;
-  /** Whose set piece something was picked in, and where the page was then. */
+  /** Whose set piece something was picked in or done to, and where the page was then. */
   let picked: { beat: Element | null; y: number } | null = null;
 
   return {
-    /** What is pointed at or picked, with the page at `y`. */
+    /** What is pointed at, picked or pressed, with the page at `y`. */
     point(target: Element | null, y: number) {
-      const pick = target?.closest("[data-world-pick]");
+      const pick = target?.closest(SHOWS);
       picked = pick ? { beat: pick.closest("[data-beat]"), y } : null;
     },
 
-    /** What the camera goes by, with the page at `y`: something that was picked in a set piece turns it to that, before the words on it are all in. */
+    /** What the camera goes by, with the page at `y`: something that was picked in a set piece, or done to it, turns it to that, before the words on it are all in. */
     reads({ steps, scenes }: Plan, y: number, height: number): number {
       if (picked && Math.abs(y - picked.y) > height * 0.25) picked = null;
       const step = picked && steps.find(({ from, until }) => y >= from && y < until);

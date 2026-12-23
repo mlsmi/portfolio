@@ -576,6 +576,14 @@ async function strip(browser: Browser) {
   const told = await settled(() => caption.evaluate((el) => (el.getAttribute("data-on") === "true" ? (el.textContent ?? "").trim() : "")), (says) => says.includes("window"), 20);
   check("phone: once its heading is out of sight, the picture says whose it is", /^AI Angels .*window/.test(told), told);
 
+  await to("#aiangels-heading", 0.48);
+  const model = page.locator("[data-world-mark]", { hasText: "Model A" });
+  const seen = () => model.evaluate((el) => Number(getComputedStyle(el).opacity));
+  const hidden = await settled(seen, (value) => value < 0.05, 20);
+  await page.getByRole("button", { name: "Cut it off" }).tap();
+  const turned = await settled(seen, (value) => value > 0.9, 12);
+  check("phone: cutting a model off turns the picture to the two of them", hidden < 0.05 && turned > 0.9, { hidden, turned });
+
   await page.evaluate(() =>
     document.querySelectorAll<HTMLAnchorElement>(".screen-link").forEach((link) =>
       link.addEventListener("click", (event) => {

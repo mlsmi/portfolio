@@ -13,6 +13,8 @@ const PER_SECOND = 5.5;
 /** Seconds until the other one goes on, and how long the whole reply stands. */
 const GAP = 0.6;
 const REST = 3;
+/** How much of the next reply there is when somebody cuts it off before it began. */
+const BEGUN = 5;
 /** How many words are on their way at once. */
 const TRAVEL = 3.2;
 
@@ -38,8 +40,9 @@ export const fresh = (): Reply => ({ by: [], writes: 0, cut: -1, sent: 0, got: 0
 /** A whole reply whose first model was cut off after `at` words. */
 export const whole = (at = CUT): Reply => ({ ...fresh(), by: WORDS.map((_, i) => (i < at ? 0 : 1)), writes: 1, cut: 0, own: true });
 
+/** Cuts off whichever writes. Once the reply stands nobody does, and it is the next one that is cut, after its first words: a press always shows. */
 export function cutOff(reply: Reply, own = false): Reply {
-  if (reply.by.length >= WORDS.length) return reply;
+  if (reply.by.length >= WORDS.length) return { ...fresh(), by: new Array<number>(BEGUN).fill(0), writes: 1, cut: 0, wait: GAP, own };
   return { ...reply, writes: 1 - reply.writes, cut: reply.writes, sent: 0, got: 0, wait: GAP, own: reply.own || own };
 }
 

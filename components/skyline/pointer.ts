@@ -173,6 +173,13 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
       if (said && words) said.textContent = `Lit up in the city: ${words}`;
       return;
     }
+    // What a button does to a set piece wants to be seen.
+    const acts = (event.target as Element | null)?.closest?.("[data-world-acts]");
+    if (acts) {
+      on.target(acts);
+      on.wake();
+      return;
+    }
     locateIn(event as PointerEvent);
     const sign = billboard(event.target);
     if (sign >= 0) return linkOn(sign)?.click();
