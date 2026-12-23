@@ -4,10 +4,18 @@
   --air: 0;
   /* 1 for the wide composition; components/skyline/scenes.ts reads it. */
   --wide: 0;
+  /* From the window's edge to a scene's heading, with the header in between. */
+  --clear: 5.5rem;
   --shade: 5 7 13;
   position: relative;
   isolation: isolate;
   overflow-x: clip;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (min-height: 52rem) {
+  .world {
+    --clear: 6.375rem;
+  }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {

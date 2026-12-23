@@ -257,7 +257,7 @@
 
   .gate-pin {
     grid-template-rows: auto minmax(calc(var(--air) * 9rem), 1fr) auto;
-    padding: 5.5rem 0 clamp(1.5rem, 4svh, 2.75rem);
+    padding: var(--clear) 0 clamp(1.5rem, 4svh, 2.75rem);
   }
 
   .gate-head {

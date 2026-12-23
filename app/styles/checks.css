@@ -176,13 +176,13 @@
   }
 
   .checks-pin {
-    padding-block: 5rem 2rem;
+    padding-block: calc(var(--clear) + 0.25rem) 2rem;
   }
 
   /* The number takes what the squares and the counts under them leave, and its comma ends above them. */
   .checks-body {
     --squares: calc(min(100vw - 2 * var(--gutter), var(--measure)) * 0.211);
-    --big: clamp(8rem, min(24vw, 40svh, (93.2svh - 14.5rem - var(--squares)) / 0.88), 32rem);
+    --big: clamp(8rem, min(24vw, 40svh, (93.2svh - 9.75rem - var(--clear) - var(--squares)) / 0.88), 32rem);
     gap: clamp(1rem, 3.4svh, 2.25rem);
   }
 

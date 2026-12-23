@@ -3,7 +3,7 @@
 .ride-pin,
 .activity-pin,
 .overview-body {
-  padding-block: calc(var(--air) * 5.75rem) calc(var(--air) * clamp(1.25rem, 3.4svh, 2.25rem));
+  padding-block: calc(var(--air) * max(5.75rem, var(--clear))) calc(var(--air) * clamp(1.25rem, 3.4svh, 2.25rem));
 }
 
 .scene-title {
