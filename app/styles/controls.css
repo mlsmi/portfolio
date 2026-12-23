@@ -94,3 +94,26 @@
 .skip:focus {
   transform: none;
 }
+
+/* Words that can be singled out in the city (components/pick.tsx). They look
+   like any others, and answer over the whole of what they stand in. */
+.pick-out {
+  display: block;
+  width: 100%;
+  text-align: inherit;
+}
+
+.pick-out::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pick-out:focus-visible {
+  outline: none;
+}
+
+.pick-out:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}

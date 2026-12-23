@@ -1,3 +1,4 @@
+import { Pick } from "@/components/pick";
 import { IMPORT } from "@/lib/cases";
 import type { Project } from "@/lib/projects";
 import { squares } from "@/lib/squares";
@@ -39,7 +40,9 @@ export function ImportRun({ story = [] }: { story?: Project["story"] }) {
         {PARTS.map((part, i) => (
           <div key={part.key} data-part={part.key} data-world-pick={`field:${i}`} data-world-under={`field:${part.key}`}>
             <dt>
-              <b>{part.label}</b> <span>{part.why}</span>
+              <Pick>
+                <b>{part.label}</b> <span>{part.why}</span>
+              </Pick>
             </dt>
             <dd className="display">{part.count}</dd>
           </div>

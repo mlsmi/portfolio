@@ -5,6 +5,9 @@ import { numberWord } from "@/lib/words";
 
 /** The products built alone have no role of their own; their repositories say since when. */
 const SOLO = PROJECTS.filter((project) => !project.role).flatMap((project) => project.since ?? []);
+const LED = PROJECTS.length - SOLO.length;
+const YEAR = SOLO.sort()[SOLO.length - 1].slice(0, 4);
+const inWords = (n: number) => numberWord(n).toLowerCase();
 
 /** What anyone can open to check the page against. */
 export const OPEN_TO_ANYONE = [
@@ -17,6 +20,11 @@ export const OPEN_TO_ANYONE = [
 /** What a recruiter filters by; on the front page and in the brief. */
 export const OPEN_TO = [
   { label: "Open to", value: "Full-time roles and project contracts" },
-  { label: "Track record", value: `Actively shipping since ${SITE.activeSince}, ${numberWord(SOLO.length).toLowerCase()}\u00a0products built solo since ${monthYear(SOLO.sort()[0])}` },
+  {
+    label: "Track record",
+    value: `${numberWord(SOLO.length)} products built solo since ${monthYear(SOLO[0])}, ${inWords(SOLO.filter((since) => since.startsWith(YEAR)).length)} of them begun in ${YEAR}. ${numberWord(LED)} more as lead of a team of\u00a0three`,
+  },
+  // Google Search Console, and 28 questions about rally, racing games and Mars put to ChatGPT with its web search on.
+  { label: "Found on", value: "Google: ~4,000 clicks a day for AI\u00a0Angels. ChatGPT: Mars\u00a0Rally cited in 14 of 28\u00a0answers on racing and Mars (December\u00a02026)" },
   { label: "Working", value: `EU hours, remote from ${SITE.location}`, clock: true },
 ] as const satisfies ReadonlyArray<{ label: string; value: string; clock?: true }>;

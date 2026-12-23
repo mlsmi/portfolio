@@ -590,6 +590,7 @@
 }
 
 .import dl > div {
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
@@ -867,6 +868,11 @@
   }
 }
 
+.review {
+  display: grid;
+  gap: 0.75rem;
+}
+
 /* What the parts of a set piece stand for, and how many there are of each.
    Pointing at one singles its parts out in the city. */
 .kinds {
@@ -878,6 +884,7 @@
 
 .kinds > div {
   --part: var(--accent);
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;

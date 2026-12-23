@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Details, Metrics, Story, Visit, roleOf } from "@/components/project-parts";
 import { Screen } from "@/components/screen";
 import { Trailer } from "@/components/trailer";
-import { REVIEW } from "@/lib/cases";
 import type { ShownProject } from "@/lib/live";
 
 /**
@@ -24,7 +23,7 @@ const SHOWS: Record<Look, string> = {
   field: "One import run, sorted",
   valley: "The map it is played on",
   globe: "A light for every official source",
-  rings: `${REVIEW.clean + REVIEW.fixed + REVIEW.held} AI drafts, reviewed`,
+  rings: "A slab for every AI draft",
   board: "Town names in four languages",
 };
 
@@ -47,7 +46,7 @@ export function Stop({ project, side, look, children }: { project: ShownProject;
       data-beat="stop"
       data-side={side}
       data-look={look}
-      data-world-caption={`${project.short ?? project.name}|${SHOWS[look]}`}
+      data-world-caption={`${project.name}|${SHOWS[look]}`}
       aria-labelledby={`${project.slug}-heading`}
       className="beat stop"
     >

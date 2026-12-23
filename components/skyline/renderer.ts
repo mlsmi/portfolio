@@ -38,7 +38,7 @@ const DROPS = 34;
 /** How far they fall, in world units. */
 const FALL = 34;
 /** As many more fall through the gate while it is there. */
-const SHOWER = 90;
+const SHOWER = 52;
 /** And how many fall on tomorrow's plot, once the camera has arrived there. */
 const GATHER = 12;
 /** The most commits the gate stops (lib/cases CATCHES). */
@@ -819,7 +819,9 @@ export class SkylineRenderer {
       let ink: readonly number[] = PASSED;
       if (gate && on > 0.004) {
         const over = y - gate.y;
+        // Those that fall on the city anyway thin out, so the ones that meet the gate can be followed.
         if (drop.extra) shows *= on * clamp01(1 + over / 5);
+        else if (drop.phase > 0.45) shows *= 1 - on;
         if (over > 0) ink = PASSED.map((c, i) => c + (UNSEEN[i] - c) * on);
         // In share of the way down: where the gate is.
         const met = 1 - (gate.y - roof) / FALL;
@@ -843,8 +845,8 @@ export class SkylineRenderer {
       const stood = Math.exp(-since * 2.2);
       put(falling, [x, gate.y + (1 - fallen) * 24, z, on * shown * clamp01(fallen * 4) * (0.8 + 0.2 * stood)], STOPPED, 1.7 + 0.9 * stood);
       if (since > 0) {
-        const beat = 0.78 + 0.1 * Math.sin(time * 2.1 + x) + 0.22 * stood;
-        put(pings, [x, z, Math.min(since * 7, PING_REACH), 0.9 * stood * shown], STOPPED, beat * shown);
+        const beat = 1.25 + 0.15 * Math.sin(time * 2.1 + x) + 0.5 * stood;
+        put(pings, [x, z, Math.min(since * 7, PING_REACH), 1.2 * stood * shown], STOPPED, beat * shown);
       }
     }
   }

@@ -10,8 +10,6 @@ export const SITE = {
   linkedinUrl: "https://ee.linkedin.com/in/meelismikiver",
   /** Shown beside the contact form and in the brief once it is filled in. */
   email: "" as string,
-  /** Year active shipping began (the account dates from 2015, idle before Q4 2022). */
-  activeSince: 2022,
   location: "Estonia (EET)",
 } as const;
 

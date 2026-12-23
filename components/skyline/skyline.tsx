@@ -168,6 +168,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const look = () => (frame && route ? { pose: frame.pose, screens: frame.panels ?? [], route, towers, y, width, height } : null);
     const pointer = pointing(world, stage, cells, look, {
       wake,
+      still,
       target: (el) => {
         keeper.point(el);
         crew.point(el);

@@ -270,6 +270,18 @@ async function byKeyboard(page: Page) {
   const lit = await page.locator('.stack-products button[data-on="true"]').count();
   check("desktop, by keyboard: a tool says what it is for and lights its products", says.startsWith("PostgreSQL 7 of the 8 ") && lit === 7, `${lit} lit: ${says}`);
 
+  const picks = await page.evaluate(() => {
+    const all = Array.from(document.querySelectorAll<HTMLElement>("[data-world-pick], [data-world-block], [data-world-catch]"));
+    const mute = all.filter((el) => !(el.matches("button") ? el : el.querySelector("button"))?.matches(":enabled"));
+    return { count: all.length, mute: mute.map((el) => (el.textContent ?? "").trim().slice(0, 30)) };
+  });
+  const held = page.locator('[data-world-pick="rings:2"]');
+  await held.getByRole("button").focus();
+  const single = await settled(() => held.evaluate((el) => `${el.dataset.on} ${el.querySelector("button")?.getAttribute("aria-pressed")}`), (state) => state === "true true", 4);
+  await page.keyboard.press("Tab");
+  const after = await held.getAttribute("data-on");
+  check("desktop, by keyboard: every count that lights up a part of the city can be reached", picks.count > 30 && picks.mute.length === 0 && single === "true true" && after === "false", { ...picks, single, after });
+
   // The reply is written by the page's own clock, which runs slower than this one.
   await page.getByRole("button", { name: "Cut it off" }).focus();
   await page.waitForTimeout(1500);
@@ -622,7 +634,7 @@ async function main() {
       if (plain === "no-js") {
         const dead = await flat.page.evaluate(() =>
           Array.from(document.querySelectorAll<HTMLElement>("button"))
-            .filter((el) => !el.matches("[commandfor], [type=submit]") && el.checkVisibility() && getComputedStyle(el).pointerEvents !== "none")
+            .filter((el) => !el.matches("[commandfor], [type=submit], :disabled") && el.checkVisibility() && getComputedStyle(el).pointerEvents !== "none")
             .map((el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)),
         );
         check(`${name}, no JavaScript: no button that would do nothing`, dead.length === 0, dead);

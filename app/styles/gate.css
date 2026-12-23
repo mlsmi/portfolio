@@ -111,6 +111,7 @@
 }
 
 .catches li {
+  position: relative;
   border-top: 1px solid var(--line-strong);
   padding-top: 0.75rem;
 }
@@ -121,7 +122,7 @@
     transition: opacity 0.25s;
   }
 
-  .world[data-live="full"] .catches:has(li:hover) li:not(:hover) {
+  .world[data-live="full"] .catches:has([data-on="true"]) li:not([data-on="true"]) {
     opacity: 0.45;
   }
 }

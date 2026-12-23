@@ -11,6 +11,7 @@ import type { RoadPiece } from "@/lib/skyline/pieces";
 import { TALL } from "@/lib/skyline/rings";
 import { PROPS, ramp, screenState } from "@/lib/skyline/route";
 
+import { single } from "./pointer";
 import { DOTS, SIGNS } from "./props";
 import { type PieceState, READS } from "./renderer";
 import { PIECES, PLACE, type PieceName, type Pieces, type Plan, type Scene, stood } from "./scenes";
@@ -267,8 +268,13 @@ export function stagehand(world: HTMLElement) {
       const [of, kind] = (pick?.dataset.worldPick ?? "").split(":");
       picked = pick ? { of: of as PieceName, kind: Number(kind) } : null;
       const same = picked?.of === was?.of && picked?.kind === was?.kind;
-      if (!same) picks.forEach((el) => (el.dataset.on = String(el === pick)));
-      return !same;
+      if (same) return false;
+      for (const el of picks) {
+        // Which town the board shows is another matter.
+        if (el.dataset.worldPick?.startsWith("board")) el.dataset.on = String(el === pick);
+        else single(el, el === pick);
+      }
+      return true;
     },
   };
 }

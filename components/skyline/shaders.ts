@@ -366,7 +366,7 @@ void main() {
     solid = mix(1., solid, home);
   }
   if (uMode == 7 && part == 0) {
-    // Read once: whatever has a fault falls over. Read again: what was put right is up.
+    // Read once: whatever has a fault falls over. Read again: what was put right is up. Pink is what was held back, from the first time on.
     float first = uRead - iMeta.x, again = first - 1.;
     float fault = step(.5, iMeta.y), held = step(1.5, iMeta.y);
     float down = clamp(first * 13., 0., 1.), mend = clamp(again * 9., 0., 1.);
@@ -374,10 +374,10 @@ void main() {
     float fell = down * down * (1. + .12 * sin(down * 9.4) * (1. - down)) * fault;
     fell *= 1. - (1. - held) * mend * mend * (3. - 2. * mend);
     lean = -fell * 1.5;
-    float seen = step(0., first), mended = (1. - held) * mend;
-    vec3 good = mix(vec3(.404, .878, .957), vec3(.86, .97, 1.), 1. - fault);
-    ink = mix(ink, mix(good, vec3(.949, .443, .514), fault * (1. - mended)), seen);
-    light *= mix(.34, mix(mix(.95, .62, fault), .66, fault * (1. - mended)), seen);
+    float seen = step(0., first);
+    vec3 passes = mix(vec3(.86, .97, 1.), vec3(.404, .878, .957), fault);
+    ink = mix(ink, mix(passes, vec3(.949, .443, .514), held), seen);
+    light *= mix(.34, mix(.95, mix(mix(.3, .66, mend), .72, held), fault), seen);
     // The light itself, as it goes by.
     float since = fract(uRead - iMeta.x);
     light *= 1. + (uRead >= iMeta.x ? 1.5 * exp(-since * 16.) : 0.);
@@ -718,7 +718,8 @@ void main() {
   if (vAt.w + vInk.a < .004 || there <= 0. || lightOf(id) <= 0.) discard;
   float d = distance(id + .5, vMiddle) * uGate.w;
   float ring = exp(-pow((d - vAt.z) * 1.5, 2.)) * vAt.w;
-  float hit = exp(-d * d * .9) * vInk.a;
+  // What is stopped, in pink, keeps more squares lit than what goes through.
+  float hit = exp(-d * d * mix(.34, 1.1, step(.6, vInk.g))) * vInk.a;
   float a = clamp(ring + hit, 0., 1.) * smoothstep(uReach, uReach * .7, d) * cover(vCell, ${0.72}) * there * uOn;
   vec3 col = mix(vInk.rgb, vec3(.93, 1., 1.), hit * hit * .35);
   outColor = vec4(col * a, a * .75);

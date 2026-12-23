@@ -49,8 +49,8 @@ export function Hero({ data }: { data: ContributionData }) {
             <span className="hero-role front">{SITE.role}</span>
           </h1>
           <p className="hero-pitch front">
-            I ship full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D games. Then I&nbsp;get them found,
-            on search engines and in LLMs.
+            I&rsquo;m a software engineer who ships full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D
+            games. Then I&nbsp;get them found on Google and in ChatGPT.
           </p>
         </div>
         <div className="hero-actions front">

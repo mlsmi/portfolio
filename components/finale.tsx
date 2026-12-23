@@ -52,10 +52,7 @@ export function Finale() {
             </a>
           </div>
           <div data-world-dry="words" className="finale-copy front">
-            <p>
-              I take a product from an empty repository to production, and then to the people searching for it. Four of the eight above did not
-              exist when 2026 began.
-            </p>
+            <p>I take a product from an empty repository to production, and then to the people searching for it.</p>
             <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
           </div>
           <div className="finale-brief front">

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { Out } from "@/components/arrows";
+import { Pick } from "@/components/pick";
 import { CATCHES, CHECKS } from "@/lib/cases";
 import { OPEN_TO_ANYONE } from "@/lib/facts";
 import { SQUARE, field, shade } from "@/lib/skyline/gate";
@@ -86,7 +87,9 @@ export function Method() {
               >
                 <p className="catch-said">{item.said}</p>
                 <p className="display catch-claim">
-                  <s>{item.claim}</s>
+                  <Pick>
+                    <s>{item.claim}</s>
+                  </Pick>
                 </p>
                 <p className="catch-by">
                   <span aria-hidden className="catch-wait">
@@ -132,8 +135,10 @@ export function Method() {
               {CHECKS.map((item, i) => (
                 <div key={item.product} data-world-block style={{ "--shade-of": shade(i) } as CSSProperties}>
                   <dt>
-                    {item.product}
-                    <span>{item.what}</span>
+                    <Pick>
+                      {item.product}
+                      <span>{item.what}</span>
+                    </Pick>
                   </dt>
                   <dd className="display">{inWords(item.count)}</dd>
                 </div>

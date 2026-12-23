@@ -3,6 +3,7 @@ import type { Gate } from "@/lib/skyline/gate";
 import { shade } from "@/lib/skyline/gate";
 import { ramp } from "@/lib/skyline/route";
 
+import { single } from "./pointer";
 import type { GateState } from "./renderer";
 import type { Plan, Scene } from "./scenes";
 
@@ -111,8 +112,11 @@ export function gatekeeper(world: HTMLElement) {
       const told = caught.find((item) => story && item.story === story);
       const was = pointed;
       pointed = block ? guarded.indexOf(block) : told ? Number(told.place.dataset.worldStop) : -1;
-      if (pointed !== was) guarded.forEach((el, i) => (el.dataset.on = String(i === pointed)));
-      caught.forEach((item) => item.line && (item.line.dataset.dim = String(!!told && item !== told)));
+      if (pointed !== was) guarded.forEach((el, i) => single(el, i === pointed));
+      for (const item of caught) {
+        if (item.story) single(item.story, item === told);
+        if (item.line) item.line.dataset.dim = String(!!told && item !== told);
+      }
     },
   };
 }

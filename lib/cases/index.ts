@@ -186,28 +186,28 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
     said: "Mars Rally’s agents said",
     claim: "The leaderboard is done.",
     caught: "an audit I asked for",
-    what: "None of the agents that built it mentioned that anyone could post a time. Now the server drives every run again before it counts.",
+    what: "None of the agents that built it mentioned that anyone could post a time. I reset every board. Now the server drives a run again before it counts.",
   },
   {
     product: "Mars Rally",
     said: "Mars Rally’s voice generator said",
     claim: "501 voice\u00a0lines, recorded.",
     caught: "a speech recogniser",
-    what: "It wrote down what it heard. Four takes said something other than the script. The other 497 are in the game.",
+    what: "It wrote down what it heard. Four takes said something other than the script, so they were thrown out and recorded again.",
   },
   {
     product: "Ilusalong24",
     said: "An agent’s audit of Ilusalong24 said",
-    claim: "Unpublish these three branches.",
+    claim: "Unpublish these three salon branches.",
     caught: "me",
-    what: "All three are real. The rule it has followed since: a second address is not a move unless the salon’s own site says so.",
+    what: "All three exist, so they stayed. The rule since: a second address is not a move unless the salon’s own site says so.",
   },
   {
     product: "buybitcoinsmart",
     said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact checked.",
     caught: "an agent told to refute",
-    what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
+    what: "It struck out 117 claims that the first check had let through. The rule: what no official page supports is deleted, not reworded.",
   },
 ];
 

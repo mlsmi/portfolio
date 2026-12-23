@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { Pick } from "@/components/pick";
 import { COUNTRIES } from "@/lib/cases";
 
 const QUOTED = COUNTRIES.filter((country) => country.source).length;
@@ -22,11 +23,15 @@ export function WorldSources() {
       />
       <dl className="kinds">
         <div data-kind="lit" data-world-pick="globe:1">
-          <dt>countries with an official source</dt>
+          <dt>
+            <Pick>countries with an official source</Pick>
+          </dt>
           <dd className="display">{QUOTED}</dd>
         </div>
         <div data-kind="dark" data-world-pick="globe:0">
-          <dt>where none was found</dt>
+          <dt>
+            <Pick>where none was found</Pick>
+          </dt>
           <dd className="display">{COUNTRIES.length - QUOTED}</dd>
         </div>
       </dl>

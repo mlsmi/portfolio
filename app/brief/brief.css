@@ -191,9 +191,9 @@
   }
 
   .brief-head {
-    grid-template-columns: 7fr 5fr;
+    grid-template-columns: 1fr 1fr;
     align-items: end;
-    gap: 8mm;
+    gap: 7mm;
   }
 
   .brief-role {
@@ -229,9 +229,9 @@
   }
 
   .brief-products tr {
-    grid-template-columns: 58mm 1fr 57mm;
-    gap: 4mm;
-    padding-block: 3.5pt;
+    grid-template-columns: 58mm 1fr 65mm;
+    gap: 3mm;
+    padding-block: 3pt;
     break-inside: avoid;
   }
 
@@ -247,13 +247,16 @@
     font-size: 12pt;
   }
 
+  /* Two columns, each filled from the top: a grid would leave the shorter of two neighbours open. */
   .brief-skills {
-    grid-template-columns: 1fr 1fr;
-    gap: 5pt 7mm;
+    display: block;
+    columns: 2;
+    column-gap: 7mm;
     margin-top: 5pt;
   }
 
   .brief-skills > div {
+    margin-bottom: 5pt;
     padding-top: 3pt;
     break-inside: avoid;
   }

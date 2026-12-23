@@ -11,6 +11,12 @@ const TAKEN = "a, button, header, input, textarea, label, dialog, [popover]";
 /** What can be picked among the words, to be shown in the city. */
 const PICKS = "[data-world-pick], [data-world-block], [data-world-catch]";
 
+/** Says of a pick whether it is the one singled out, to the eye and to a screen reader. */
+export function single(pick: HTMLElement, on: boolean) {
+  pick.dataset.on = String(on);
+  (pick.matches("button") ? pick : pick.querySelector("button"))?.setAttribute("aria-pressed", String(on));
+}
+
 /**
  * What the pointer is on: a day of the city, whose date and count come up,
  * or over the whole row a product's screen, which leads to its stop.
@@ -18,8 +24,11 @@ const PICKS = "[data-world-pick], [data-world-block], [data-world-catch]";
  * In the strip of an upright window the words lie under the picture, so
  * there the screen itself is a button to the product.
  */
-export function pointing(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], look: () => Look | null, on: { target: (el: Element | null) => void; wake: () => void }) {
+export function pointing(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], look: () => Look | null, on: { target: (el: Element | null) => void; wake: () => void; still: boolean }) {
   const tip = stage.querySelector<HTMLElement>("[data-world-tip]");
+  // One still picture has nothing to answer with (components/pick.tsx).
+  const keys = on.still ? [] : Array.from(world.querySelectorAll<HTMLButtonElement>(".pick-out"));
+  keys.forEach((key) => (key.disabled = false));
   const screens = Array.from(world.querySelectorAll<HTMLElement>("[data-world-screen]"));
   const at = { x: 0, y: 0, inside: false };
   const state = {
@@ -36,7 +45,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     globe: null as Vec3 | null,
   };
 
-  const single = (product: number) => {
+  const choose = (product: number) => {
     if (product === state.product) return;
     state.product = product;
     world.querySelectorAll<HTMLElement>("[data-world-link]").forEach((link) => {
@@ -67,7 +76,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     const crowd = kind === "overview" && place.flight < 0.2;
     const screen = crowd && at.inside ? pickPanel(pose, route.panels, at, size) : -1;
     if (screen >= 0 || world.style.cursor) {
-      single(screen);
+      choose(screen);
       world.style.cursor = screen >= 0 ? "pointer" : "";
     }
     const { stands, scenes } = route;
@@ -106,8 +115,8 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     state.y = (at.y / box.height) * 2 - 1;
     const target = event.target as Element | null;
     const link = target?.closest?.<HTMLElement>("[data-world-link]");
-    if (link) single(Number(link.dataset.worldLink));
-    else if (!world.style.cursor) single(-1);
+    if (link) choose(Number(link.dataset.worldLink));
+    else if (!world.style.cursor) choose(-1);
     const spot = event.pointerType === "mouse" ? target?.closest?.<HTMLElement>("[data-world-screen]") : null;
     const sign = billboard(target);
     state.spot = spot ? screens.indexOf(spot) : sign;
@@ -141,7 +150,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     state.x = state.y = 0;
     state.spot = -1;
     at.inside = false;
-    single(-1);
+    choose(-1);
     on.target(null);
     find();
   };
@@ -159,9 +168,15 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     if (!world.style.cursor || state.product < 0 || blocked(event.target)) return;
     world.querySelector<HTMLAnchorElement>(`[data-world-link="${state.product}"]`)?.click();
   };
+  /** What the keyboard is on is pointed at, until it moves on. */
+  let keyed = false;
   const focus = (event: FocusEvent) => {
-    const link = (event.target as Element | null)?.closest?.<HTMLElement>("[data-world-link]");
-    single(link && event.type === "focusin" ? Number(link.dataset.worldLink) : -1);
+    const target = event.type === "focusin" ? (event.target as Element | null) : null;
+    const link = target?.closest?.<HTMLElement>("[data-world-link]");
+    choose(link ? Number(link.dataset.worldLink) : -1);
+    const pick = target?.matches?.(":focus-visible") ? target.closest(PICKS) : null;
+    if (pick || keyed) on.target(pick);
+    keyed = !!pick;
     on.wake();
   };
   world.addEventListener("pointermove", move, { passive: true });
@@ -183,6 +198,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     },
     dispose() {
       world.style.cursor = "";
+      keys.forEach((key) => (key.disabled = true));
       world.removeEventListener("pointermove", move);
       world.removeEventListener("pointerdown", down);
       world.removeEventListener("pointerup", up);

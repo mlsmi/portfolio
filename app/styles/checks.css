@@ -112,6 +112,7 @@
 }
 
 .checks dl > div {
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;

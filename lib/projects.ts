@@ -280,8 +280,7 @@ export const PROJECTS: Project[] = [
       "How to buy bitcoin in every country, in {bbs.languages} languages. A second model tries to refute each translation.",
     url: "https://www.buybitcoinsmart.com",
     metrics: [
-      // Counted in its repository on 8 December 2026: the site turns automated readers away, so this one cannot be read live.
-      { value: "64,979", label: "pages built, of {bbs.types} types" },
+      { value: "232", label: "countries searched for an official source" },
       { value: "~140", label: "Google clicks a day after three months" },
     ],
     story: [

@@ -327,7 +327,7 @@
   }
 
   .hero-pitch {
-    max-width: 43rem;
+    max-width: 44em;
     font-size: clamp(1rem, 1.2vw, 1.0625rem);
   }
 
