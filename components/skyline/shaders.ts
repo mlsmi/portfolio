@@ -382,7 +382,7 @@ void main() {
     float since = fract(uRead - iMeta.x);
     light *= 1. + (uRead >= iMeta.x ? 1.5 * exp(-since * 16.) : 0.);
     light *= uHead.x < 0. ? 1. : abs(iMeta.y - uHead.x) < .5 ? 1.35 : .2;
-  }
+  } else if (uMode == 7) at.y *= up;
   vec3 size = vec3(iSize.x, tall * up, iSize.z);
   if (uMode == 6) {
     // Its cells come in from outside, the south first. The country picked out stands higher.

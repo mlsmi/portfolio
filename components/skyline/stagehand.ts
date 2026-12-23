@@ -195,7 +195,9 @@ export function stagehand(world: HTMLElement) {
       if (risen[PLACE.rings] <= 0.002) rounds = 0;
       else if (calm) rounds = JUDGED;
       else if (close[PLACE.rings] > 0.3 || rounds > 0) rounds += dt * (rounds < 2 ? JUDGING : RESTING);
-      add("rings", (up) => ({ mode: READS.review, grown: [up, clamp01(up * 2 - 1), up, 0], read: rounds, head: [kindOf("rings"), 0, 0, 0] }));
+      // The lamp stands higher than its rings, and would be left behind when they go down.
+      const lamp = clamp01(risen[PLACE.rings] * 2 - 1);
+      add("rings", (up) => ({ mode: READS.review, grown: [up, Math.min(lamp, clamp01(up * 2 - 1)), up < 1 ? up : lamp, 0], read: rounds, head: [kindOf("rings"), 0, 0, 0] }));
 
       const town = kindOf("board");
       if (town >= 0) show(town);

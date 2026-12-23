@@ -22,13 +22,25 @@ const PLATE_SOON = 24;
 type Stop = { slug: string; name: string };
 
 /**
+ * How far down the window a section's top still is when it becomes the one
+ * being read: in the middle of the words, or halfway in where it comes while
+ * the one before it still stands (--lap in app/styles/scene.css). `strip` is
+ * the height of the city's strip, if there is one.
+ */
+function reads(section: HTMLElement, strip: number): number {
+  if (strip && section.closest("[data-world-strip]")) return (strip + window.innerHeight) / 2;
+  const style = getComputedStyle(section);
+  const lap = Number(style.getPropertyValue("--air")) * Number(style.getPropertyValue("--lap"));
+  return (window.innerHeight * (100 - lap)) / 200;
+}
+
+/**
  * Resizable Navbar, adapted from Aceternity UI
  * (ui.aceternity.com/components/resizable-navbar) without `motion`: a
  * bare line of type at the top that closes up over an opaque plate once the
  * page scrolls (data-scrolled drives the CSS transitions, app/styles/
  * header.css), with a highlight that glides between links and rests on the
- * section being read: whichever started last above the middle of the
- * window, or of what the city's strip leaves of it. A hairline along the plate fills with scroll progress.
+ * section being read. A hairline along the plate fills with scroll progress.
  *
  * On a phone one button takes the links' place. It says where the visitor
  * is and opens every section and product.
@@ -64,8 +76,7 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
       const soon = window.scrollY > PLATE_SOON && name && getComputedStyle(name).position !== "fixed";
       el.dataset.scrolled = String(window.scrollY > PLATE_AFTER || Boolean(soon));
       const strip = document.querySelector<HTMLElement>("[data-world-shield]")?.offsetHeight ?? 0;
-      const middle = strip ? (strip + window.innerHeight) * 0.42 : window.innerHeight * 0.5;
-      const at = found.filter(({ section }) => section.getBoundingClientRect().top < middle).pop();
+      const at = found.findLast(({ section }) => section.getBoundingClientRect().top < reads(section, strip));
       setNow(at?.label ?? "");
       const next = at?.link ? at.a : null;
       if (next === current) return;

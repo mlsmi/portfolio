@@ -57,8 +57,8 @@ const PASSING: Pick<Way, "screens" | "props"> = {
   props: { rises: [0.06, 0.46], lights: [0.06, 0.36], sinks: [0.42, 0.66], dims: [0.52, 0.68] },
 };
 const STEPPING: Pick<Way, "screens" | "props"> = {
-  screens: { rises: [0, 0.3], lights: [0.02, 0.32], sinks: [0.02, 0.28], dims: [0.2, 0.28] },
-  props: { rises: [0, 0.4], lights: [0.02, 0.34], sinks: [0.02, 0.28], dims: [0.2, 0.28] },
+  screens: { rises: [0, 0.3], lights: [0.02, 0.32], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
+  props: { rises: [0, 0.4], lights: [0.02, 0.34], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
 };
 /** The same as PASSING where what it leaves stands in the way of the next title: gone a little sooner. */
 const CLEARING: Pick<Way, "screens" | "props"> = {
@@ -114,9 +114,14 @@ const VIEWS: Partial<Record<PieceName, { wide: [number, number][]; tall: [number
   rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 38], [-28, 34]], turn: 0 },
   board: { wide: [[-70, 3.4], [-60, 2.6]], tall: [[-72, 6], [-62, 5]], turn: 8 },
 };
-/** How much of an upright window the products' strip takes (--strip in app/styles/scene.css), and how far down it a name has to come for its product to be next. */
+/** How much of an upright window the products' strip takes (--strip in app/styles/strip.css). */
 const STRIP = 0.48;
-const COMES = 0.84;
+/**
+ * How far down it something has to come for the strip to turn to it: a
+ * name to the middle of the words, for until then the ones before it are
+ * being read, and the words on a set piece only into the window.
+ */
+const COMES = { name: (STRIP + 1) / 2, words: 0.84 };
 /** The way from a product's picture to its set piece, there. */
 const TURNS: Partial<Record<PieceName, Way>> = {
   tower: { back: 0.1, climb: 4, swing: 0 },
@@ -629,15 +634,14 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const steps: Step[] = [];
   if (band) {
     const on = scenes.filter((scene) => scene.strip);
-    // Each begins as its name comes into the window.
-    const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES);
+    const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES.name);
     // As the last words go under it the strip opens on what comes next.
     const all = topOf(band) + band.offsetHeight - foot - low * 0.12;
     on.forEach((scene, i) => {
       const until = Math.max(from[i] + 1, from[i + 1] ?? all);
       const key = scene.turns ? scene.el.querySelector("[data-world-key]") : null;
       // It turns to the set piece as the words on that come in.
-      const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.26, topOf(key) - low * COMES)) : undefined;
+      const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.2, topOf(key) - low * COMES.words)) : undefined;
       // Most of the way is flight: the spring that takes the step spends its time there, and not on a view that hardly moves.
       const leave = i === on.length - 1 ? until : from[i] + (until - from[i]) * (turn === undefined ? 0.25 : 0.5);
       Object.assign(scene, { enter: from[i], leave });
