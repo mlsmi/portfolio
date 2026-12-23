@@ -72,7 +72,8 @@ export function reviewRings(review: Review, { rings, inner, step }: { rings: num
   blocks.push({ at: [0, 0.16, 0], size: [0.09, 1.7, 0.09], ink: ICE, light: 0.5, solid: 1, part: 2 });
   blocks.push({ at: [0, 1.86, 0], size: [0.3, 0.3, 0.3], turn: Math.PI / 4, ink: ICE, light: 1.4, solid: 1, part: 2 });
 
-  const edge = outer + 0.45;
-  const round = Array.from({ length: 16 }, (_, k): Vec3 => [Math.cos((k / 8) * Math.PI) * edge, 0, Math.sin((k / 8) * Math.PI) * edge]);
+  // One that has fallen over lies outside its ring.
+  const edge = outer + TALL + 0.1;
+  const round = Array.from({ length: 32 }, (_, k): Vec3 => [Math.cos((k / 8) * Math.PI) * edge, k < 16 ? 0 : TALL, Math.sin((k / 8) * Math.PI) * edge]);
   return build(blocks, [...round, [0, 2.2, 0]], { lamp: [0, 2.3, 0] });
 }

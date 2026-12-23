@@ -6,7 +6,7 @@ import { RunTape } from "@/components/artefacts/run-tape";
  */
 export function Run() {
   return (
-    <section data-beat="run" aria-labelledby="run-heading" className="beat run">
+    <section data-beat="run" data-world-caption="Mars Rally|Stage 6, reversed" aria-labelledby="run-heading" className="beat run">
       <div data-pin className="pin run-pin">
         <div data-world-dry="words" className="run-copy beat-copy cascade front">
           <h4 id="run-heading" className="display scene-title herald">

@@ -477,6 +477,49 @@ async function untimed(browser: Browser, name: string, setup: Setup) {
   await close();
 }
 
+/** On a phone the words pass under a strip of the city, and what that shows goes along with them. */
+async function strip(browser: Browser) {
+  const { page, close } = await open(browser, { width: 390, height: 844, touch: true });
+  const to = (selector: string, down: number) =>
+    page.locator(selector).evaluate((el, down) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * down, behavior: "instant" }), down);
+  const light = () => page.locator("#aiangels [data-pin]").evaluate((el) => Number(getComputedStyle(el).opacity));
+  await to("#aiangels-heading", 0.86);
+  const waits = await settled(light, (shows) => shows < 0.4, 12);
+  await to("#aiangels-heading", 0.6);
+  const shows = await settled(light, (value) => value > 0.95, 12);
+  check("phone: a product's words light up as the city turns to it", waits < 0.4 && shows > 0.95, { waits, shows });
+
+  await to("#aiangels .stop-gist", 0.5);
+  const caption = page.locator("[data-world-caption].world-caption");
+  const told = await settled(() => caption.evaluate((el) => (el.getAttribute("data-on") === "true" ? (el.textContent ?? "").trim() : "")), (says) => says.includes("window"), 20);
+  check("phone: once its heading is out of sight, the picture says whose it is", /^AI Angels .*window/.test(told), told);
+
+  await page.evaluate(() =>
+    document.querySelectorAll<HTMLAnchorElement>(".screen-link").forEach((link) =>
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        document.body.dataset.went = link.closest("section")!.id;
+      }),
+    ),
+  );
+  await to("#marsrally-heading", 0.5);
+  const went = await settled(
+    async () => {
+      await page.touchscreen.tap(195, 180);
+      return page.evaluate(() => document.body.dataset.went ?? "");
+    },
+    // On the way there it is still the picture of the one before.
+    (id) => id === "marsrally",
+    20,
+  );
+  check("phone: the picture in the strip leads to its product", went === "marsrally", went);
+
+  const [last, title, facts] = await page.evaluate(() => [".stack-products", "#contact h2", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()));
+  const gaps = [title.top - last.bottom, facts.top - title.bottom].map(Math.round);
+  check("phone: Hire me comes right after the last of the tools, and before its small print", gaps[0] > 0 && gaps[0] < 140 && gaps[1] > 0, gaps);
+  await close();
+}
+
 /** Nothing hangs over from the gate once the camera has left it, and the last section fits: where "Hire me" lands the page ends, with the button in view. */
 async function ending(browser: Browser) {
   const { page, close } = await open(browser, { width: 1440, height: 900, hash: "#method" });
@@ -537,6 +580,7 @@ async function main() {
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
   await Promise.all([replay(browser), ending(browser)]);
+  await strip(browser);
   await Promise.all([untimed(browser, "desktop", wide), untimed(browser, "phone", phone)]);
 
   const [saving, weak] = await Promise.all([carried(browser, { ...wide, pace: 34 }, 5), carried(browser, { ...wide, cost: 110 }, 20)]);

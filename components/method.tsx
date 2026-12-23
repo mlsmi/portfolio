@@ -8,6 +8,7 @@ import { AI_TOOLS } from "@/lib/skills";
 
 const COUNTS = CHECKS.map((c) => c.count);
 const TOTAL = COUNTS.reduce((n, c) => n + c, 0);
+const inWords = (n: number) => n.toLocaleString("en-US");
 /** Where the window is wide each count stands under its squares: they are as far apart as the names need. */
 const WIDE = { rows: 34, rooms: CHECKS.map((c) => c.product.length + 4) };
 const { columns, blocks } = field(COUNTS, WIDE.rows, WIDE.rooms);
@@ -78,7 +79,11 @@ export function Method() {
           </div>
           <ol className="catches beat-copy">
             {CATCHES.map((item) => (
-              <li key={item.claim} data-world-catch>
+              <li
+                key={item.claim}
+                data-world-catch
+                data-world-caption={`${item.product}|${inWords(CHECKS.find((check) => check.product === item.product)?.count ?? 0)} checks`}
+              >
                 <p className="catch-said">{item.said}</p>
                 <p className="display catch-claim">
                   <s>{item.claim}</s>
@@ -97,12 +102,12 @@ export function Method() {
           </ol>
         </div>
       </section>
-      <section data-beat="checks" aria-labelledby="checks-heading" className="beat checks">
+      <section data-beat="checks" data-world-caption={`${inWords(TOTAL)}|One square for each check`} aria-labelledby="checks-heading" className="beat checks">
         <div data-pin className="pin checks-pin">
           <div className="wrap checks-body">
             <div className="checks-head">
               <h3 id="checks-heading" className="checks-total beat-copy cascade">
-                <b className="display herald">{TOTAL.toLocaleString("en-US")}</b>{" "}
+                <b className="display herald">{inWords(TOTAL)}</b>{" "}
                 <span>tests and checks guard the six products I&nbsp;built solo, one square each</span>
               </h3>
               <div className="checks-open beat-copy">
@@ -130,7 +135,7 @@ export function Method() {
                     {item.product}
                     <span>{item.what}</span>
                   </dt>
-                  <dd className="display">{item.count.toLocaleString("en-US")}</dd>
+                  <dd className="display">{inWords(item.count)}</dd>
                 </div>
               ))}
             </dl>

@@ -75,6 +75,14 @@ export function follow(steps: Step[], scroll: number): number {
   return from + (leave - from) * (on * (view + flight) + (view * (scroll - first)) / (last - first));
 }
 
+/** Which of a section's `count` views the camera is in, how far through that one's slow move, and how far on its way to the next. */
+export function viewAt(hold: number, count: number): { on: number; into: number; off: number } {
+  const { view, flight } = views(count);
+  const on = Math.min(count - 1, Math.floor(hold / (view + flight)));
+  const into = hold - on * (view + flight);
+  return { on, into: clamp01(into / view), off: on === count - 1 ? 0 : clamp01((into - view) / flight) };
+}
+
 /** One frame on the way to `goal`, setting off gently and never past it: where it is then, and how fast. */
 export function spring(at: number, speed: number, goal: number, stiff: number, dt: number): [number, number] {
   const off = at - goal;

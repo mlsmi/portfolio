@@ -112,8 +112,8 @@
   gap: 0.5rem;
 }
 
-/* Three do not fit beside one another on a phone, nor in half a tablet: the first gets a row of its own. */
-@media (max-width: 47.99rem), (min-width: 64rem) and (max-width: 79.99rem) and (min-aspect-ratio: 1/1) {
+/* Three do not fit beside one another on a phone, nor in half of a tablet or a small laptop: the first gets a row of its own. */
+@media (max-width: 63.99rem), (max-width: 79.99rem) and (min-aspect-ratio: 1/1) {
   .stop-actions:has(> .button ~ .button ~ .button) > .button {
     flex: 1 1 auto;
   }

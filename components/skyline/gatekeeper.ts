@@ -2,7 +2,6 @@ import { clamp01, project } from "@/lib/skyline/camera";
 import type { Gate } from "@/lib/skyline/gate";
 import { shade } from "@/lib/skyline/gate";
 import { ramp } from "@/lib/skyline/route";
-import { COMES } from "@/lib/skyline/strip";
 
 import type { GateState } from "./renderer";
 import type { Plan, Scene } from "./scenes";
@@ -21,8 +20,8 @@ type Moment = {
   at: number;
   flight: number;
   dt: number;
-  /** Of the window. */
-  height: number;
+  /** How far the page has gone. */
+  read: number;
   /** No falling: everything is already where it ends. */
   still: boolean;
 };
@@ -48,7 +47,7 @@ export function gatekeeper(world: HTMLElement) {
 
   return {
     /** Everything it stops, and for how long it has been standing there. */
-    update({ stops }: Plan, { scenes, at, flight, dt, height, still }: Moment): GateState {
+    update({ stops, steps }: Plan, { scenes, at, flight, dt, read, still }: Moment): GateState {
       const isGate = (scene?: Scene) => scene?.kind === "gate" || scene?.kind === "checks";
       const [here, next] = [scenes[at], scenes[at + 1]];
       const on = isGate(here) ? (isGate(next) ? 1 : 1 - ramp(flight, 0.06, 0.5)) : isGate(next) ? ramp(flight, 0.3, 0.62) : 0;
@@ -57,12 +56,14 @@ export function gatekeeper(world: HTMLElement) {
       const first = scenes.findIndex(({ kind }) => kind === "gate");
       const near = first >= 0 && at + flight >= first - 0.07;
       const away = at + flight < first - 0.4;
+      // Under a strip the camera goes to each as its story comes in.
+      const visits = scenes[first]?.strip ? steps.find(({ from }) => from === scenes[first].enter)?.turns : undefined;
       falling.forEach((since, i) => {
         if (away) falling[i] = null;
         else if (still && near) falling[i] = 99;
         else if (since !== null) falling[i] = since + dt;
-        // One after the other; under a strip each as the camera gets there, which is off for it once its story comes in.
-        else if (near && (!scenes[first].strip || (caught[i].story?.getBoundingClientRect().top ?? 0) < height * COMES)) falling[i] = scenes[first].strip ? -ARRIVES : -i * EVERY;
+        // One after the other, or each as the camera gets there.
+        else if (near && (!visits || read >= visits[i])) falling[i] = visits ? -ARRIVES : -i * EVERY;
       });
       // The lines go as the camera leaves for the wall, and stay gone after it.
       const shown = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : at > first ? 0 : 1;

@@ -1,11 +1,11 @@
 import { type CalendarCell, tipText } from "@/lib/github/calendar";
-import { type Pose, type Tower, type Vec3, pick, pickPanel, project, viewProjection } from "@/lib/skyline/camera";
+import { type Panel, type Pose, type Tower, type Vec3, pick, pickPanel, project, viewProjection } from "@/lib/skyline/camera";
 import { meets } from "@/lib/skyline/globe";
 import { locate } from "@/lib/skyline/route";
 
 import { GLOBE, PLACE, type Plan, unstood } from "./scenes";
 
-type Look = { pose: Pose; route: Plan; towers: Tower[]; y: number; width: number; height: number };
+type Look = { pose: Pose; screens: Panel[]; route: Plan; towers: Tower[]; y: number; width: number; height: number };
 
 const TAKEN = "a, button, header, input, textarea, label, dialog, [popover]";
 /** What can be picked among the words, to be shown in the city. */
@@ -15,6 +15,8 @@ const PICKS = "[data-world-pick], [data-world-block], [data-world-catch]";
  * What the pointer is on: a day of the city, whose date and count come up,
  * or over the whole row a product's screen, which leads to its stop.
  * Pointing at a product in the index singles its screen out the same way.
+ * In the strip of an upright window the words lie under the picture, so
+ * there the screen itself is a button to the product.
  */
 export function pointing(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], look: () => Look | null, on: { target: (el: Element | null) => void; wake: () => void }) {
   const tip = stage.querySelector<HTMLElement>("[data-world-tip]");
@@ -76,6 +78,18 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     if (state.day !== was) on.wake();
   };
 
+  /** The product whose screen in the strip it is on, or -1. */
+  const billboard = (target: EventTarget | null) => {
+    const view = (target as Element | null)?.closest?.("[data-world-shield]") && look();
+    if (!view) return -1;
+    const { pose, route, width, height } = view;
+    const { at: on, flight } = locate(route.scenes, view.y);
+    const { kind, lit } = route.scenes[on];
+    const screen = flight < 0.1 && kind !== "stack" ? pickPanel(pose, view.screens, at, { width, height }) : -1;
+    return lit.has(screen) && linkOn(screen) ? screen : -1;
+  };
+  const linkOn = (screen: number) => screens[screen]?.parentElement?.querySelector<HTMLElement>(".screen-link");
+
   const blocked = (target: EventTarget | null) => !!(target as Element | null)?.closest?.(TAKEN);
   const locateIn = (event: PointerEvent) => {
     const box = stage.getBoundingClientRect();
@@ -95,14 +109,28 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     if (link) single(Number(link.dataset.worldLink));
     else if (!world.style.cursor) single(-1);
     const spot = event.pointerType === "mouse" ? target?.closest?.<HTMLElement>("[data-world-screen]") : null;
-    state.spot = spot ? screens.indexOf(spot) : -1;
+    const sign = billboard(target);
+    state.spot = spot ? screens.indexOf(spot) : sign;
     on.target(target);
     find();
+    if (sign >= 0) world.style.cursor = "pointer";
     on.wake();
+  };
+  /** A finger on a screen in the strip lights it up for as long as it is there. */
+  const down = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    locateIn(event);
+    state.spot = billboard(event.target);
+    if (state.spot >= 0) on.wake();
+  };
+  const cancel = () => {
+    if (state.spot >= 0) on.wake();
+    state.spot = -1;
   };
   const up = (event: PointerEvent) => {
     // A tap: a finger that scrolls is called off before it is lifted. What it has picked stays until it taps somewhere else.
     if (event.pointerType !== "touch") return;
+    cancel();
     locateIn(event);
     find();
     if (!(event.target as Element | null)?.closest?.(PICKS)) on.target(null);
@@ -125,6 +153,9 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
       on.wake();
       return;
     }
+    locateIn(event as PointerEvent);
+    const sign = billboard(event.target);
+    if (sign >= 0) return linkOn(sign)?.click();
     if (!world.style.cursor || state.product < 0 || blocked(event.target)) return;
     world.querySelector<HTMLAnchorElement>(`[data-world-link="${state.product}"]`)?.click();
   };
@@ -134,7 +165,9 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     on.wake();
   };
   world.addEventListener("pointermove", move, { passive: true });
+  world.addEventListener("pointerdown", down, { passive: true });
   world.addEventListener("pointerup", up, { passive: true });
+  world.addEventListener("pointercancel", cancel);
   world.addEventListener("pointerleave", leave);
   world.addEventListener("click", click);
   world.addEventListener("focusin", focus);
@@ -151,7 +184,9 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     dispose() {
       world.style.cursor = "";
       world.removeEventListener("pointermove", move);
+      world.removeEventListener("pointerdown", down);
       world.removeEventListener("pointerup", up);
+      world.removeEventListener("pointercancel", cancel);
       world.removeEventListener("pointerleave", leave);
       world.removeEventListener("click", click);
       world.removeEventListener("focusin", focus);

@@ -15,7 +15,8 @@ export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
  * `tall` is a smaller part for phones, where the other would be too small
  * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` prints the
  * day under it, for a picture with counts in it that the live numbers have
- * since passed.
+ * since passed. `wordmark`: no more than the product's name shows, so an
+ * upright window opens on what the city has built of its data instead.
  */
 export type Crop = [x: number, y: number, width: number, height: number];
 export type Picture = {
@@ -26,6 +27,7 @@ export type Picture = {
   tall?: Crop;
   gain?: number;
   dated?: true;
+  wordmark?: true;
 };
 
 export type Project = {
@@ -366,7 +368,7 @@ export const PROJECTS: Project[] = [
     ],
     gist: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
     // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.09, 0.212, 0.5, 0.185] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.09, 0.212, 0.5, 0.185], wordmark: true },
     stack: [
       "Next.js",
       "React",

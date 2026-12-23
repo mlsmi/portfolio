@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring, views } from "./route";
+import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring, viewAt, views } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -181,4 +181,19 @@ test("ramp is flat outside its range", () => {
   assert.equal(ramp(0.1, 0.2, 0.6), 0);
   assert.equal(ramp(0.9, 0.2, 0.6), 1);
   assert.ok(Math.abs(ramp(0.4, 0.2, 0.6) - 0.5) < 1e-9);
+});
+
+test("a section's views come one after the other, with a flight between each two", () => {
+  assert.deepEqual(viewAt(0, 1), { on: 0, into: 0, off: 0 });
+  assert.deepEqual(viewAt(1, 1), { on: 0, into: 1, off: 0 });
+  const { view, flight } = views(3);
+  for (const on of [0, 1, 2]) {
+    const { on: at, into, off } = viewAt(on * (view + flight) + view / 2, 3);
+    assert.equal(at, on);
+    assert.ok(Math.abs(into - 0.5) < 1e-9 && off === 0);
+  }
+  const halfway = viewAt(view + flight / 2, 3);
+  assert.equal(halfway.on, 0);
+  assert.ok(Math.abs(halfway.off - 0.5) < 1e-9);
+  assert.deepEqual(viewAt(1, 3).on, 2);
 });

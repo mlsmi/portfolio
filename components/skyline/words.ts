@@ -1,7 +1,7 @@
 import { type CalendarCell, shortDate } from "@/lib/github/calendar";
 import { type Panel, type Shot, type Tower, type Vec3, clamp01, panelCorners, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { drops } from "@/lib/skyline/labels";
-import { ramp } from "@/lib/skyline/route";
+import { ramp, viewAt } from "@/lib/skyline/route";
 
 import type { PieceState } from "./renderer";
 import { CEILING, type Pieces, type Plan, type Scene } from "./scenes";
@@ -14,6 +14,8 @@ type Moment = {
   next: Scene | undefined;
   flight: number;
   hold: number;
+  /** How far the page has gone. */
+  read: number;
   dt: number;
   /** Seconds since the city began to go up, or Infinity once nothing may move. */
   age: number;
@@ -48,8 +50,10 @@ const put = (el: HTMLElement, shows: number, x = 0, y = 0) => {
  * come up to them), the flags on single days, the ride's ticker, the names
  * at the screens, the marks on the set pieces, what stands under something
  * in the city: a product's button under its screen, a count under its tiles
- * (data-world-under, a screen's number or a set piece's place), and the
- * link that lies on a product's screen (.screen-link).
+ * (data-world-under, a screen's number or a set piece's place), the link
+ * that lies on a product's screen (.screen-link), and in the strip of an
+ * upright window what the picture is of, once the heading that says so has
+ * gone under it.
  */
 export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], { still, stays }: { still: boolean; stays: boolean }) {
   const name = find<HTMLElement>(world, "name");
@@ -61,6 +65,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   });
   const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0 }));
   const shelf = find<HTMLElement>(stage, "marks");
+  const caption = find<HTMLElement>(stage, "caption");
   let ends = "";
   let gutter = 16;
   const labels = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-label]"));
@@ -120,7 +125,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     },
 
     hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
-      const { here, next, flight, hold, dt, age, seen, states, screens, named, day, floor } = moment;
+      const { here, next, flight, hold, read, dt, age, seen, states, screens, named, day, floor } = moment;
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         // An upright window soon has only pieces of its letters.
@@ -214,6 +219,17 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         if (Math.abs(x - item.x) < 0.2) continue;
         item.x = x;
         item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
+      }
+
+      if (caption && route.strip) {
+        const { on, off } = viewAt(hold, here.captions.length);
+        const told = here.captions[off < 0.5 ? on : on + 1];
+        const shows = !!told && read > here.headed && flight < 0.1 && Math.min(off, 1 - off) < 0.25;
+        caption.dataset.on = String(shows);
+        if (shows) {
+          write(caption.querySelector("b"), told.name);
+          write(caption.querySelector("span"), told.says);
+        }
       }
 
       const link = flight === 0 && !route.strip ? links.find(({ scene }) => scene === here.el) : undefined;

@@ -88,6 +88,31 @@
   pointer-events: auto;
 }
 
+.world-caption {
+  display: none;
+  position: absolute;
+  inset: 0 0 auto;
+  align-items: end;
+  gap: 0.625rem;
+  padding: 0 var(--gutter) 2rem;
+  color: #c3cddb;
+  font-size: var(--small);
+  line-height: 1.375rem;
+  background: linear-gradient(to top, transparent, rgb(var(--shade) / 0.88) 1.75rem 3.25rem, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.world-caption[data-on="true"] {
+  opacity: 1;
+}
+
+.world-caption b {
+  color: var(--ink);
+  font-size: 1.375rem;
+  line-height: 1.375rem;
+}
+
 .world-view canvas {
   position: absolute;
   inset: 0;
@@ -503,15 +528,9 @@
   }
 }
 
-/* On a phone the two names on the map stand close: the pitch under it says who starts there. */
+/* A phone has room for one name on the map, clear of the screen behind it. */
 @media (max-width: 47.99rem) {
-  .world-mark[data-world-mark="valley:start"] span {
-    display: none;
-  }
-}
-
-@media (max-width: 23.99rem) {
-  .world-mark[data-world-mark="valley:alcatraz"] span {
+  .world-mark[data-world-mark="valley:alcatraz"] {
     display: none;
   }
 }

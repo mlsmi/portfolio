@@ -37,12 +37,12 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
       </figure>
     );
   }
-  const { crop, tall, gain } = picture;
+  const { crop, tall, gain, wordmark } = picture;
   const style = { ...(crop && part("crop", crop, picture)), ...(tall && part("tall", tall, picture)), "--gain": gain } as CSSProperties;
   const [phone, wide] = [(tall ?? crop)?.[2] ?? 1, crop?.[2] ?? 1];
   return (
     <figure className="screen-figure" style={style}>
-      <div data-world-screen={slug} data-crop={crop?.join(",")} data-tall={tall?.join(",")} data-gain={gain} className="screen">
+      <div data-world-screen={slug} data-crop={crop?.join(",")} data-tall={tall?.join(",")} data-gain={gain} data-wordmark={wordmark} className="screen">
         <Image
           src={projectImage(slug)}
           alt={`${name}, as it looked on ${FORMAT.format(new Date(picture.taken))}`}

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Details, Metrics, Story, Visit, roleOf } from "@/components/project-parts";
 import { Screen } from "@/components/screen";
 import { Trailer } from "@/components/trailer";
+import { REVIEW } from "@/lib/cases";
 import type { ShownProject } from "@/lib/live";
 
 /**
@@ -14,6 +15,18 @@ import type { ShownProject } from "@/lib/live";
  * that bends the names of towns.
  */
 export type Look = "screen" | "tower" | "wheel" | "field" | "valley" | "globe" | "rings" | "board";
+
+/** What stands there, in a few words (data-world-caption in components/skyline/words.ts). */
+const SHOWS: Record<Look, string> = {
+  screen: "",
+  tower: "A window for every companion",
+  wheel: "A part for every route and page",
+  field: "One import run, sorted",
+  valley: "The map it is played on",
+  globe: "A light for every official source",
+  rings: `${REVIEW.clean + REVIEW.fixed + REVIEW.held} AI drafts, reviewed`,
+  board: "Town names in four languages",
+};
 
 /** How much of the window's width its picture takes up, where that is not about half. */
 const SHARE: Partial<Record<Look, number>> = { screen: 0.6, globe: 0.3, rings: 0.3, board: 0.3 };
@@ -29,7 +42,15 @@ const SHARE: Partial<Record<Look, number>> = { screen: 0.6, globe: 0.3, rings: 0
 export function Stop({ project, side, look, children }: { project: ShownProject; side: "left" | "right"; look: Look; children?: ReactNode }) {
   const built = look === "screen" ? undefined : look;
   return (
-    <section id={project.slug} data-beat="stop" data-side={side} data-look={look} aria-labelledby={`${project.slug}-heading`} className="beat stop">
+    <section
+      id={project.slug}
+      data-beat="stop"
+      data-side={side}
+      data-look={look}
+      data-world-caption={`${project.short ?? project.name}|${SHOWS[look]}`}
+      aria-labelledby={`${project.slug}-heading`}
+      className="beat stop"
+    >
       <article data-pin className="pin stop-pin">
         <div data-world-piece={built} data-count={look === "tower" ? project.metrics[0].value.replace(/\D/g, "") : undefined} className="stop-screen">
           {built ? <div aria-hidden data-world-stage className="stop-room" /> : null}
