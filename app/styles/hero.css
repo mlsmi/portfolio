@@ -38,7 +38,7 @@
 /* 2.74 is the advance of the longer line, in em. */
 .name-type {
   display: block;
-  margin-left: -0.04em;
+  margin-left: -0.048em; /* its first stem stands over the text's */
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--name);

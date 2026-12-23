@@ -64,7 +64,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   const ticker = { day: find<HTMLElement>(world, "day"), count: find<HTMLElement>(world, "count"), sum: find<HTMLElement>(world, "sum") };
   const flags = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-flag]")).map((el) => {
     const i = cells.findIndex((c) => c.date === el.dataset.worldFlag);
-    return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0, cut: 0 };
+    return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0, pole: 0, cut: 0 };
   });
   const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0, over: 0, rise: 0, cut: 0 }));
   const shelf = find<HTMLElement>(stage, "marks");
@@ -105,6 +105,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const label = flag.el.firstElementChild as HTMLElement | null;
         flag.wide = label?.offsetWidth ?? 0;
         flag.rise = (label?.offsetTop ?? 0) - flag.cut;
+        flag.pole = -flag.rise - (label?.offsetHeight ?? 0);
       }
       taken = Array.from(world.querySelectorAll<HTMLElement>("[data-world-words] > *"), (el) => {
         const box = el.getBoundingClientRect();
@@ -184,6 +185,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const from = p.x - (turned ? flag.wide : 0);
         const behind = told && Math.abs(told.x - from - flag.wide / 2) < flag.wide / 2 + 110 && told.y - 50 < p.y && told.y - 10 > p.y + flag.rise;
         const crosses = behind || taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
+        // Its pole gets shorter before the label could slide under the header, or over the small print; with no pole left it goes.
+        const cut = Math.max(0, (meets(from) ? printed.bottom : route.ceiling) - p.y - flag.rise);
         let want = 0;
         if (riding === 1) {
           want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) * ramp(width - p.x, 10, 26) : 0;
@@ -191,11 +194,10 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           // The skyline's one label, once the city is up.
           want = ramp(age, 2.2, 3.1) * (1 - ramp(flight, 0, 0.16));
         }
+        want *= 1 - ramp(cut, flag.pole - 22, flag.pole - 6);
         flag.shown = still || (want === 0 && riding !== 1) ? want : flag.shown + (want - flag.shown) * (1 - Math.exp(-dt * 12));
         put(flag.el, flag.shown, p.x, p.y);
         flag.el.dataset.turned = String(turned);
-        // Its pole gets shorter before the label could slide under the header, or over the small print.
-        const cut = Math.max(0, (meets(from) ? printed.bottom : route.ceiling) - p.y - flag.rise);
         if (Math.abs(cut - flag.cut) > 0.5) flag.el.style.setProperty("--cut", `${(flag.cut = cut).toFixed(1)}px`);
       }
 
