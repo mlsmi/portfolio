@@ -238,10 +238,10 @@ last of the flight (`approach`).
 **Upright windows** have no room for a picture beside its words. There a
 strip along the top shows the city from the first product to the stack, and
 the words pass under it (`app/styles/strip.css`). The camera does not follow
-the scroll then: it takes a step when the next words come into the window,
-from one product to the next, or from a product's own picture to its set
-piece (`Plan.steps`, `follow` and `spring` in `route.ts`). At its end the
-strip opens on the whole window again for "Hire me".
+the scroll then: it takes a step when the next words are the ones being
+read, from one product to the next, or from a product's own picture to its
+set piece (`Plan.steps`, `follow` and `spring` in `route.ts`). With the last
+step the strip opens on the whole window again for "Hire me".
 
 Everything readable is server HTML in all four, the details behind each
 product included: those are native dialogs (`components/sheet.tsx`), which

@@ -196,15 +196,20 @@
     display: none;
   }
 
-  /* After it the strip opens on all of the window again, and the words stand
-     where the camera sets off to, not where the page comes up with them. */
+  /* After it the strip opens on all of the window again, by itself as it
+     goes from one product to the next. Its first words follow right on the
+     last ones, and the great ones come up as the camera gets there
+     (components/skyline/words.ts). */
   .world:not([data-flat]) .strip + .finale {
-    margin-top: 0;
+    margin-top: calc(0.5rem - var(--title) * 0.56 - var(--stage));
   }
 
-  .world[data-live="full"] .strip + .finale .finale-title {
-    animation-range:
-      entry calc(var(--lap) * 1svh) entry 100svh,
-      entry calc((var(--lap) + var(--leg) * 0.42) * 1svh) entry calc((var(--lap) + var(--leg) * 0.62) * 1svh);
+  @supports (animation-timeline: view()) {
+    .world[data-live="full"] .strip + .finale .finale-title {
+      opacity: 0;
+      animation: stand linear both;
+      animation-timeline: --finale;
+      animation-range: entry calc(var(--lap) * 1svh) entry 100svh;
+    }
   }
 }

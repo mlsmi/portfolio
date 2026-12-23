@@ -23,7 +23,7 @@ export function Finale() {
         <h2 id="contact-heading" data-world-sign className="display finale-title">
           Hire me
         </h2>
-        <div data-world-dry className="finale-facts front">
+        <div data-world-dry data-world-words className="finale-facts front">
           <dl>
             {OPEN_TO.map((fact) => (
               <div key={fact.label}>

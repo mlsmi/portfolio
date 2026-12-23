@@ -22,16 +22,17 @@ const PLATE_SOON = 24;
 type Stop = { slug: string; name: string };
 
 /**
- * How far down the window a section's top still is when it becomes the one
- * being read: in the middle of the words, or halfway in where it comes while
- * the one before it still stands (--lap in app/styles/scene.css). `strip` is
- * the height of the city's strip, if there is one.
+ * Whether a section is the one being read, or has been: halfway in, where it
+ * comes while the one before it still stands (--lap in app/styles/scene.css),
+ * or as the city turns to it, where words pass under a strip of that
+ * (`strip` is its height; COMES in components/skyline/scenes.ts).
  */
-function reads(section: HTMLElement, strip: number): number {
-  if (strip && section.closest("[data-world-strip]")) return (strip + window.innerHeight) / 2;
+function reached(section: HTMLElement, strip: number): boolean {
+  const words = section.closest("[data-world-strip]") ? section : section.querySelector("[data-world-words]");
+  if (strip && words) return words.getBoundingClientRect().top < (strip + window.innerHeight) / 2;
   const style = getComputedStyle(section);
   const lap = Number(style.getPropertyValue("--air")) * Number(style.getPropertyValue("--lap"));
-  return (window.innerHeight * (100 - lap)) / 200;
+  return section.getBoundingClientRect().top < (window.innerHeight * (100 - lap)) / 200;
 }
 
 /**
@@ -76,7 +77,7 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
       const soon = window.scrollY > PLATE_SOON && name && getComputedStyle(name).position !== "fixed";
       el.dataset.scrolled = String(window.scrollY > PLATE_AFTER || Boolean(soon));
       const strip = document.querySelector<HTMLElement>("[data-world-shield]")?.offsetHeight ?? 0;
-      const at = found.findLast(({ section }) => section.getBoundingClientRect().top < reads(section, strip));
+      const at = found.findLast(({ section }) => reached(section, strip));
       setNow(at?.label ?? "");
       const next = at?.link ? at.a : null;
       if (next === current) return;

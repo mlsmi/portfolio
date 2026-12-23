@@ -635,18 +635,20 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   if (band) {
     const on = scenes.filter((scene) => scene.strip);
     const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES.name);
-    // As the last words go under it the strip opens on what comes next.
-    const all = topOf(band) + band.offsetHeight - foot - low * 0.12;
+    // It opens on the whole window again for what comes after it, once that has its first words there.
+    const after = scenes[scenes.indexOf(on[on.length - 1]) + 1];
+    const all = topOf(after.el.querySelector("[data-world-words]") ?? after.el) - low * COMES.name;
     on.forEach((scene, i) => {
       const until = Math.max(from[i] + 1, from[i + 1] ?? all);
       const key = scene.turns ? scene.el.querySelector("[data-world-key]") : null;
       // It turns to the set piece as the words on that come in.
       const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.2, topOf(key) - low * COMES.words)) : undefined;
       // Most of the way is flight: the spring that takes the step spends its time there, and not on a view that hardly moves.
-      const leave = i === on.length - 1 ? until : from[i] + (until - from[i]) * (turn === undefined ? 0.25 : 0.5);
+      const leave = from[i] + (until - from[i]) * (turn === undefined ? 0.25 : 0.5);
       Object.assign(scene, { enter: from[i], leave });
       steps.push({ from: from[i], until, turn, leave });
     });
+    after.enter = all;
     // Until the first of them does, the view before rests.
     const before = scenes[scenes.indexOf(on[0]) - 1];
     if (before) steps.unshift({ from: before.leave, until: from[0], leave: before.leave });
