@@ -212,4 +212,15 @@
       animation-range: entry calc(var(--lap) * 1svh) entry 100svh;
     }
   }
+
+  /* Elsewhere they come up with the page, behind the last words of the stack until the strip is open. */
+  @supports not (animation-timeline: view()) {
+    .world[data-live="full"] .strip + .finale .finale-title {
+      transition: opacity 0.35s;
+    }
+
+    .world[data-live="full"] .strip:not([data-past="true"]) + .finale .finale-title {
+      opacity: 0;
+    }
+  }
 }

@@ -28,7 +28,7 @@ type Stop = { slug: string; name: string };
  * (`strip` is its height; COMES in components/skyline/scenes.ts).
  */
 function reached(section: HTMLElement, strip: number): boolean {
-  const words = section.closest("[data-world-strip]") ? section : section.querySelector("[data-world-words]");
+  const words = section.closest("[data-world-strip]") ? section : section.querySelector("[data-world-opening]");
   if (strip && words) return words.getBoundingClientRect().top < (strip + window.innerHeight) / 2;
   const style = getComputedStyle(section);
   const lap = Number(style.getPropertyValue("--air")) * Number(style.getPropertyValue("--lap"));

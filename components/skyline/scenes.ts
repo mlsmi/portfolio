@@ -116,12 +116,8 @@ const VIEWS: Partial<Record<PieceName, { wide: [number, number][]; tall: [number
 };
 /** How much of an upright window the products' strip takes (--strip in app/styles/strip.css). */
 const STRIP = 0.48;
-/**
- * How far down it something has to come for the strip to turn to it: a
- * name to the middle of the words, for until then the ones before it are
- * being read, and the words on a set piece only into the window.
- */
-const COMES = { name: (STRIP + 1) / 2, words: 0.84 };
+/** How far up it words have to come for the strip to turn to what they are about: to the middle of what it leaves, for there they are read. */
+const COMES = (STRIP + 1) / 2;
 /** The way from a product's picture to its set piece, there. */
 const TURNS: Partial<Record<PieceName, Way>> = {
   tower: { back: 0.1, climb: 4, swing: 0 },
@@ -634,15 +630,15 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const steps: Step[] = [];
   if (band) {
     const on = scenes.filter((scene) => scene.strip);
-    const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES.name);
+    const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES);
     // It opens on the whole window again for what comes after it, once that has its first words there.
     const after = scenes[scenes.indexOf(on[on.length - 1]) + 1];
-    const all = topOf(after.el.querySelector("[data-world-words]") ?? after.el) - low * COMES.name;
+    const all = topOf(after.el.querySelector("[data-world-opening]") ?? after.el) - low * COMES;
     on.forEach((scene, i) => {
       const until = Math.max(from[i] + 1, from[i + 1] ?? all);
       const key = scene.turns ? scene.el.querySelector("[data-world-key]") : null;
-      // It turns to the set piece as the words on that come in.
-      const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.2, topOf(key) - low * COMES.words)) : undefined;
+      // First its product's own picture, then the set piece, and each for a while.
+      const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.26, topOf(key) - low * COMES)) : undefined;
       // Most of the way is flight: the spring that takes the step spends its time there, and not on a view that hardly moves.
       const leave = from[i] + (until - from[i]) * (turn === undefined ? 0.25 : 0.5);
       Object.assign(scene, { enter: from[i], leave });
