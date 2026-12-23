@@ -19,7 +19,7 @@ export const NOTES: Record<string, Notes> = {
       },
       {
         title: "A new rule without wiping the boards",
-        text: "Pilots used the free return to the last gate as a shortcut. It now costs five seconds, stored in each recording. Older runs were charged by driving them again, and each still replays to its new time.",
+        text: "Pilots used the free return to the last gate as a shortcut. It now costs five seconds, stored in each recording. 916 older runs were charged by driving them again, and each still replays to its new time.",
       },
       {
         title: "Deleting the automatic graphics setting",
@@ -181,7 +181,7 @@ export const NOTES: Record<string, Notes> = {
       },
       {
         title: "When the build machine ran out of disk",
-        text: "54,500 pages took 26 GB. Every page stayed, and the waste went: a build cache, a not-found page stored inside every page, repeated styles. 64,979 pages now take 22 GB.",
+        text: "54,500 pages took 26 GB. Every page stayed, and the waste went: repeated styles and a not-found page stored inside every page were 4.5 GB, gone in a day. 64,979 pages now take 22 GB.",
       },
       {
         title: "The guard that kept stale numbers",

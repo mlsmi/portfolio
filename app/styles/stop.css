@@ -168,6 +168,7 @@
 
 .metrics dd {
   font-size: clamp(1.875rem, 3.1vw, 3rem);
+  white-space: nowrap;
 }
 
 .story {

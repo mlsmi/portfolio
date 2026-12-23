@@ -105,8 +105,8 @@ export const PROJECTS: Project[] = [
     url: "https://marsrallychampionship.com",
     visit: "Play the game",
     metrics: [
-      { value: "60 Hz", label: "physics, driven again on the server" },
-      { value: "24", label: "leaderboards over six stages" },
+      { value: "60 Hz", label: "physics, the same in browser and server" },
+      { value: "916", label: "runs driven again when a rule changed" },
       { value: "14 of 28", label: "ChatGPT answers on racing and Mars cite its pages" },
     ],
     story: [
@@ -204,9 +204,9 @@ export const PROJECTS: Project[] = [
       "A directory of AI tools. An LLM pipeline researches, writes and checks every listing, and owners verify themselves with a badge.",
     url: "https://www.aiwizard.ai",
     metrics: [
-      { live: "aiwizard.tools", label: "tools reviewed" },
-      { live: "aiwizard.categories", label: "categories" },
+      { live: "aiwizard.tools", label: "tools reviewed, in {aiwizard.categories} categories" },
       { live: "aiwizard.pages", label: "pages per build" },
+      { value: "0.78 s", label: "slowest read in a build, was 2.97" },
     ],
     story: [
       { label: "Problem", text: "The model could not say no. A domain for sale and an outage page each got a review." },
@@ -253,7 +253,7 @@ export const PROJECTS: Project[] = [
     visit: "Enter the game",
     metrics: [
       { value: "8", label: "skills to level, combat to cooking" },
-      { value: "14", label: "enemies, intern to board member" },
+      { value: "1", label: "map, compiled into browser and server" },
       { value: "64", label: "players fit in one shared world" },
     ],
     story: [
@@ -301,7 +301,7 @@ export const PROJECTS: Project[] = [
     url: "https://www.buybitcoinsmart.com",
     metrics: [
       { value: "~140", label: "Google clicks a day after three months" },
-      { value: "232", label: "countries searched for an official source" },
+      { value: "4.5 GB", label: "cut from a build, every page kept" },
     ],
     story: [
       {
@@ -348,7 +348,7 @@ export const PROJECTS: Project[] = [
     url: "https://www.airdropstop.com",
     metrics: [
       { live: "airdropstop.tracked", label: "airdrops tracked, {airdropstop.live} live now" },
-      { value: "0", label: "databases: the repository is the CMS" },
+      { value: "0.7 MB", label: "for the whole list, was 2.6" },
     ],
     story: [
       {
@@ -380,7 +380,7 @@ export const PROJECTS: Project[] = [
     url: "https://ilusalong24.ee",
     metrics: [
       { live: "ilusalong.salons", label: "salons in {ilusalong.towns} towns" },
-      { value: "9,600", label: "routes prerendered per build" },
+      { value: "~440", label: "facts corrected, each with its source" },
     ],
     story: [
       {
