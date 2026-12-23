@@ -142,6 +142,13 @@
   cursor: pointer;
 }
 
+/* The longest of the names fits. */
+@media (max-width: 24.99rem) {
+  .site-now {
+    font-size: 0.875rem;
+  }
+}
+
 .site-now span {
   overflow: hidden;
   text-overflow: ellipsis;
