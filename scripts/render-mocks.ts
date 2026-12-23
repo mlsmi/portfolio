@@ -50,10 +50,11 @@ async function main() {
     });
     await page.waitForSelector('.world[data-live="full"]');
     await page.waitForTimeout(12000); // the city rises, slowly where WebGL runs in software
-    // Drawn at twice the size, so the small windows come out crisp.
+    // Drawn at twice the size, so the small windows come out crisp, and in
+    // 256 colours of its own: link previews leave out a heavy image.
     const png = path.join(tmp, "og@2x.png");
     await page.screenshot({ path: png });
-    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-vf", "scale=1200:630:flags=lanczos", "public/og.png"]);
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-vf", "scale=1200:630:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a", "public/og.png"]);
     await page.close();
   }
 
