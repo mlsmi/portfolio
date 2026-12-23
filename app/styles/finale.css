@@ -3,7 +3,7 @@
   --title: clamp(6rem, calc((100vw - 2 * var(--gutter)) * 0.415), 17rem);
   --stage: 21svh;
   /* As in scene.css: how much of its way in it makes while the section before still holds. */
-  --lap: 45;
+  --lap: 52;
   --leg: calc(100 - var(--lap));
   position: relative;
   display: grid;
@@ -90,6 +90,9 @@
 .finale-copy {
   display: grid;
   gap: 0.875rem;
+}
+
+.finale-copy p {
   color: #c3cddb;
   font-size: 1.0625rem;
   line-height: 1.55;
@@ -181,6 +184,7 @@
   width: 2.5rem;
   margin-left: auto;
   border-bottom: 1px solid var(--muted);
+  transition: opacity 0.4s;
 }
 
 .form-tower i {
@@ -190,6 +194,10 @@
   transition:
     border-color 0.4s,
     box-shadow 0.4s;
+}
+
+.form:not([data-floors="1"], [data-floors="2"], [data-floors="3"]) .form-tower {
+  opacity: 0;
 }
 
 .form[data-floors="1"] .form-tower i:nth-last-child(-n + 1),
@@ -231,25 +239,30 @@
   color: var(--muted);
 }
 
-/* What a recruiter asks first, in two lines under the words. */
+/* What a recruiter asks first, in two lines under the words, and where else to find me. */
 .finale-facts {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.finale-facts dl {
   color: #c3cddb;
   font-size: 0.9375rem;
   line-height: 1.5;
 }
 
-.finale-facts > div:not(:first-child),
+.finale-facts dl > div:not(:first-child),
 .finale-facts dd {
   display: inline;
 }
 
-.finale-facts > div:first-child {
+.finale-facts dl > div:first-child {
   color: var(--ink);
   font-size: 1.1875rem;
   font-weight: 500;
 }
 
-.finale-facts > div:not(:first-child, :last-child)::after {
+.finale-facts dl > div:not(:first-child, :last-child)::after {
   content: ". ";
 }
 
@@ -259,6 +272,16 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.finale-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.finale-links .button {
+  flex: 1 1 8rem;
 }
 
 .finale-brief {
@@ -272,18 +295,40 @@
 }
 
 .finale-brief > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .finale-brief .button {
-  padding-inline: 0.75rem;
+  flex: 1 1 8rem;
 }
 
-/* The brief takes a row of its own where the others would leave a gap. */
-.finale-brief .button:first-child:nth-last-child(odd) {
-  grid-column: 1 / -1;
+/* Narrow, the form comes before the longer of the two paragraphs. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .finale-copy {
+    display: contents;
+  }
+
+  .finale-copy p {
+    position: relative;
+    z-index: 3;
+  }
+
+  .finale-copy p:first-child {
+    order: 1;
+  }
+
+  .finale-brief {
+    order: 2;
+  }
+}
+
+/* The first field is in the window with the words. */
+@media (max-width: 63.99rem) and (max-height: 45rem) {
+  .finale {
+    --stage: 15svh;
+  }
 }
 
 /* Wide: one window from the city down to the footer. The city takes all
@@ -296,9 +341,10 @@
     min-height: calc(var(--air) * (100svh - 3.75rem));
   }
 
+  /* What is left over of the window goes to the city. */
   .finale-body {
     grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: 1fr repeat(3, auto);
     grid-template-areas:
       "stage stage"
       "copy form"
@@ -316,6 +362,8 @@
 
   .finale-stage {
     width: 66%;
+    height: auto;
+    min-height: calc(var(--air) * var(--stage));
   }
 
   .form {
@@ -356,15 +404,20 @@
   }
 
   .finale-brief > div {
-    display: flex;
     flex: none;
   }
 
   .finale-facts {
+    align-content: start;
+    gap: 0.75rem;
     grid-area: facts;
   }
 
-  .finale-facts > div:nth-child(n) {
+  .finale-links .button {
+    flex: none;
+  }
+
+  .finale-facts dl > div:nth-child(n) {
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: 1rem;
@@ -375,7 +428,7 @@
     font-weight: 400;
   }
 
-  .finale-facts > div:nth-child(n)::after {
+  .finale-facts dl > div:nth-child(n)::after {
     content: none;
   }
 

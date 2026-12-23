@@ -4,7 +4,7 @@ import { longDate, monthYear } from "@/lib/github/calendar";
 import type { ShownProject } from "@/lib/live";
 import { NOTES } from "@/lib/notes";
 
-/** Pieces shared by the stops and the trio. */
+/** What a stop, the brief and the sheets say about a product. */
 
 export function host(url: string): string {
   return new URL(url).host.replace(/^www\./, "");
@@ -45,7 +45,7 @@ export function Story({ project }: { project: ShownProject }) {
   return (
     <dl className="story">
       {project.story.map((row) => (
-        <div key={row.label}>
+        <div key={row.label} data-alone={row.alone}>
           <dt>{row.label}</dt>
           <dd>{row.text}</dd>
         </div>
@@ -54,19 +54,14 @@ export function Story({ project }: { project: ShownProject }) {
   );
 }
 
-/** `short`: where a phone has no room for the address, it reads "Visit site" there. */
-export function Visit({ project, short }: { project: ShownProject; short?: boolean }) {
+export function Visit({ project }: { project: ShownProject }) {
   if (!project.url) return null;
   return (
     <a href={project.url} target="_blank" rel="noopener noreferrer" className="button button-solid">
       {project.visit ?? (
         <span>
-          Visit <span className={short ? "visit-host" : undefined}>{host(project.url)}</span>
-          {short ? (
-            <span aria-hidden className="visit-site">
-              site
-            </span>
-          ) : null}
+          <span className="visit-word">Visit </span>
+          {host(project.url)}
         </span>
       )}
       <Out />
@@ -82,18 +77,12 @@ export function Visit({ project, short }: { project: ShownProject; short?: boole
 export function Details({ project }: { project: ShownProject }) {
   const { decisions, does } = NOTES[project.slug] ?? {};
   return (
-    <Sheet id={`${project.slug}-details`} title={project.name} opener="All details">
+    <Sheet id={`${project.slug}-details`} title={project.name} opener="All details" openerLabel={`All details: ${project.name}`}>
       <dl className="sheet-facts">
         <div>
           <dt>My role</dt>
           <dd>{roleOf(project)}</dd>
         </div>
-        {project.lead ? null : (
-          <div>
-            <dt>In numbers</dt>
-            <dd>{project.metrics.map((metric) => `${metric.value} ${metric.label}`).join("; ")}</dd>
-          </div>
-        )}
         <div>
           <dt>{project.repo ? "The repository" : "My own commits"}</dt>
           <dd>
@@ -111,12 +100,10 @@ export function Details({ project }: { project: ShownProject }) {
           </div>
         ) : null}
       </dl>
-      {project.lead ? (
-        <section className="sheet-part sheet-story">
-          <h4 className="display">The hard part</h4>
-          <Story project={project} />
-        </section>
-      ) : null}
+      <section className="sheet-part sheet-story">
+        <h4 className="display">The story</h4>
+        <Story project={project} />
+      </section>
       {decisions ? (
         <section className="sheet-part">
           <h4 className="display">Decisions along the way</h4>

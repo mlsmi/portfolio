@@ -70,7 +70,7 @@ export function Method() {
             <div data-world-stage className="gate-stage" />
             <div className="gate-stops">
               {CATCHES.map((item) => (
-                <span key={item.claim} data-world-stop>
+                <span key={item.claim} data-world-stop={CHECKS.findIndex((check) => check.product === item.product)}>
                   <i />
                 </span>
               ))}
@@ -101,7 +101,7 @@ export function Method() {
                 <span>tests and checks guard the six products I&nbsp;built solo, one square each</span>
               </h3>
               <div className="checks-open beat-copy">
-                <p>You can look for yourself</p>
+                <p>The products&rsquo; repositories are private. These are&nbsp;open:</p>
                 <ul>
                   {OPEN_TO_ANYONE.map((item) => (
                     <li key={item.url}>

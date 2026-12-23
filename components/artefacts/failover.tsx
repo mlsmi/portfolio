@@ -21,7 +21,7 @@ const line = (way: number[], from: number, to: number) =>
 /**
  * AI Angels: what happens to a reply when its model fails in the middle of
  * a sentence (lib/failover.ts). Two of them stand ready, one writes, and a
- * safety classifier reads every word on its way. The button cuts off
+ * safety classifier reads along. The button cuts off
  * whichever is writing. Server HTML and still pages show how it ends; in
  * the 3D city the same reply lights up a tower (lib/skyline/reply-tower.ts),
  * and only the sentence and the button are left of this.
@@ -97,7 +97,7 @@ export function Failover() {
     <div ref={root} className="artefact failover">
       <div data-world-dry className="artefact-head">
         <p className="artefact-title">
-          When a model fails mid-sentence, the other goes on from the same word. <span className="artefact-aside">A diagram</span>
+          When one model fails, the other takes over the reply. <span className="artefact-aside">A diagram</span>
         </p>
         <button type="button" className="button" onClick={press}>
           Cut it off
@@ -105,7 +105,7 @@ export function Failover() {
       </div>
       <div
         role="img"
-        aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads every word on its way. When the one that writes is cut off, the other goes on from the same word."
+        aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads along. When the one that writes is cut off, the other takes over."
         className="failover-view"
       >
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">

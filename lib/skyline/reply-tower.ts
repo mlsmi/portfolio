@@ -15,6 +15,8 @@ export const PART = { house: 0, wire: 1, word: 2 } as const;
 export const WIRE = { a: 0, b: 2, shared: 4 } as const;
 /** The models themselves, and the classifier. */
 export const POST = { a: 10, b: 11, check: 12 } as const;
+/** The classifier's label stands on a line this long, so that the three go up like stairs. */
+export const LEVEL = 4.7;
 /** The share of a word's way that lies before the classifier. */
 const CHECK = 0.78;
 
@@ -138,7 +140,8 @@ export function replyTower({ count, width, sill, words }: { count: number; width
     {
       a: [posts.a[0], posts.a[1] + 0.22, posts.a[2]],
       b: [posts.b[0], posts.b[1] + 0.22, posts.b[2]],
-      check: [check[0], check[1] + half, check[2]],
+      // Over the first model's label, on a line down to the frame (tower:check in app/styles/scene.css).
+      check: [check[0], check[1] + half + LEVEL, check[2]],
       top: [-wide / 2, tall, face],
     },
   );

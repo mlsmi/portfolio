@@ -195,6 +195,10 @@ export const NOTES: Record<string, Notes> = {
         text: "The one copy left of the 2024 site was a page cache about 615 days old. Its pages were recovered word for word into versioned files. Every change is now a commit and a build.",
       },
       {
+        title: "What a status stands on",
+        text: "Uniswap is listed as ended because its own support page says so: “The UNI token airdrop was held on September 1, 2020, at 12:00 am UTC.” A script looks for each quote, word for word, on the saved page.",
+      },
+      {
         title: "A silent page is not a fact",
         text: "No listing may say that a project has no token only because no page mentions one. Checking 77 listings again changed the token facts on 28.",
       },

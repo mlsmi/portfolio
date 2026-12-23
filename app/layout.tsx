@@ -24,7 +24,7 @@ const archivo = localFont({
 const TITLE = `${SITE.name} | ${SITE.role}`;
 
 /** What the phone's menu lists. */
-const STOPS = PROJECTS.map(({ slug, name, short, lead }) => ({ slug, name: short ?? name, lead: Boolean(lead) }));
+const STOPS = PROJECTS.map(({ slug, name, short }) => ({ slug, name: short ?? name }));
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

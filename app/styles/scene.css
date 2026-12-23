@@ -76,6 +76,18 @@
   display: none;
 }
 
+/* Over the strip that upright windows have (app/styles/strip.css), while it
+   covers words: a tap there is not for them. */
+.world-shield {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--strip, 0px);
+}
+
+.world-shield[data-on="true"] {
+  pointer-events: auto;
+}
+
 .world-view canvas {
   position: absolute;
   inset: 0;
@@ -103,6 +115,8 @@
   --lap: 0;
   --leg: calc(100 - var(--lap));
   --gone: 12;
+  --when: 0.2;
+  --then: max(0.46, var(--when) + 0.08);
   position: relative;
   scroll-margin-top: calc(var(--air) * (-5rem - 1px));
 }
@@ -168,9 +182,9 @@
 }
 
 /* Between two sections there is only the flight, and the name of what
-   comes next, large, on its way to its place (.herald): it shows once the
-   last screens are dark (SCREENS in lib/skyline/route.ts). The other copy
-   comes up where it will stand from the middle of the flight on, and is
+   comes next, on its way to its place (.herald). --when: the share of the
+   flight at which it shows, once nothing it would cover is passing there.
+   The other copy comes up where it will stand after that (--then), and is
    gone soon after the camera sets off again. The page would carry it along
    meanwhile, so the pin takes that much back. Whatever has focus is always
    shown, and scrolls like any page. Ranges are shares of the flight. */
@@ -198,19 +212,19 @@
       copy-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * (0.46 + var(--n, 0) * 0.05)) * 1%) entry
-        calc((var(--lap) + var(--leg) * (0.74 + var(--n, 0) * 0.04)) * 1%),
+      entry calc((var(--lap) + var(--leg) * (var(--then) + var(--n, 0) * 0.045)) * 1%) entry
+        calc((var(--lap) + var(--leg) * min(1, var(--then) + 0.28 + var(--n, 0) * 0.04)) * 1%),
       exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
   }
 
   .world[data-live="full"] .pin .herald {
     transform-origin: 0 var(--from, 50%);
     animation:
-      herald linear both,
+      herald cubic-bezier(0.25, 0.6, 0.4, 1) both,
       copy-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * var(--when, 0.2)) * 1%) entry calc((var(--lap) + var(--leg) * 0.78) * 1%),
+      entry calc((var(--lap) + var(--leg) * var(--when)) * 1%) entry calc((var(--lap) + var(--leg) * max(0.78, var(--when) + 0.3)) * 1%),
       exit 0% exit calc(var(--gone) * 1%);
   }
 
@@ -222,8 +236,7 @@
 }
 
 /* A narrow window has no room beside the words for what comes next, so
-   its flights are short, and its first two sections make way like any page:
-   what they show scrolls off while the next picture comes up under it. */
+   its flights are short. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
   .beat {
     --gone: 9;
@@ -233,15 +246,16 @@
 
 /* What darkens the picture behind the copy comes and goes with it. */
 @supports (animation-timeline: view()) {
-  .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .trio-pin, .gate-pin, .stack-pin, .stack-body)::before,
+  .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .gate-pin, .stack-pin, .stack-body)::before,
   .world[data-live="full"] .ride-pin::after {
     animation:
       shade-in linear both,
       shade-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * 0.3) * 1%) entry calc((var(--lap) + var(--leg) * 0.76) * 1%),
-      exit 0% exit 26%;
+      entry calc((var(--lap) + var(--leg) * max(0.3, var(--when) - 0.04)) * 1%) entry
+        calc((var(--lap) + var(--leg) * max(0.76, var(--when) + 0.26)) * 1%),
+      exit 0% exit 15%;
   }
 }
 
@@ -276,7 +290,7 @@
 @keyframes herald {
   from {
     opacity: 0;
-    transform: scale(var(--far, 1.5));
+    transform: translateX(var(--aside, 0)) scale(var(--far, 1.5));
     pointer-events: none;
   }
   20% {
@@ -437,6 +451,19 @@
   color: var(--error);
 }
 
+/* Under the end of the copy's road, which winds back over itself there. */
+.world-mark[data-world-mark="run:lost"] p {
+  top: 2.75rem;
+  bottom: auto;
+}
+
+.world-mark[data-world-mark="run:lost"]::before {
+  top: 0;
+  bottom: auto;
+  height: 2.75rem;
+  background: linear-gradient(to bottom, var(--mark), transparent);
+}
+
 /* Too many words for a narrow window: the index has the names. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
   .world-mark[data-wide],
@@ -450,6 +477,20 @@
     text-align: center;
   }
 
+  /* Beside the rover: the road goes on upwards from it, and so does the copy's. */
+  .world-mark[data-world-mark="run:refused"] p {
+    bottom: 0;
+    left: 1.75rem;
+    transform: translateY(50%);
+  }
+
+  .world-mark[data-world-mark="run:refused"]::before {
+    left: 0.875rem;
+    width: 0.875rem;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--mark));
+  }
+
   /* Right of its beam, off the screen that stands behind it. */
   .world-mark[data-world-mark="valley:alcatraz"]::before {
     display: none;
@@ -458,13 +499,19 @@
   .world-mark[data-world-mark="valley:alcatraz"] p {
     bottom: -0.5rem;
     left: 0.375rem;
-    transform: none;
+    transform: translateX(min(0px, calc(var(--room, 0px) - 100% - 0.375rem)));
   }
 }
 
 /* On a phone the two names on the map stand close: the pitch under it says who starts there. */
 @media (max-width: 47.99rem) {
   .world-mark[data-world-mark="valley:start"] span {
+    display: none;
+  }
+}
+
+@media (max-width: 23.99rem) {
+  .world-mark[data-world-mark="valley:alcatraz"] span {
     display: none;
   }
 }
@@ -511,6 +558,21 @@
   }
 }
 
+/* Off the building they stand before: the three of them to the left of
+   their lines, like stairs, and the classifier's line runs down to where it
+   is (LEVEL in lib/skyline/reply-tower.ts). */
+.world-mark:is([data-world-mark="tower:a"], [data-world-mark="tower:b"], [data-world-mark="tower:check"]) p {
+  transform: translateX(calc(1px - 100%));
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .world-mark[data-world-mark="tower:check"]::before {
+    bottom: calc(var(--unit, 0px) * -4.7);
+    height: calc(var(--rise) + var(--unit, 0px) * 4.7);
+    opacity: 0.6;
+  }
+}
+
 /* The wheel's three rings, counted in its hub. --unit is one unit of the
    city in pixels, there where the wheel stands. */
 .world-mark[data-world-mark="wheel:hub"]::before {
@@ -547,8 +609,8 @@
 /* On a phone the hub is hardly larger than its words. */
 @media (max-width: 47.99rem) {
   .world-mark[data-world-mark="wheel:hub"] p {
-    gap: 0.0625rem;
-    font-size: max(0.625rem, var(--unit) * 0.26);
+    gap: 0.375rem;
+    font-size: max(0.6875rem, var(--unit) * 0.28);
   }
 
   .world-mark[data-world-mark="wheel:hub"] span {
@@ -556,7 +618,8 @@
   }
 
   .world-mark[data-world-mark="wheel:hub"] b {
-    font-size: 1.9em;
+    font-size: 1.65em;
+    line-height: 0.95;
   }
 }
 

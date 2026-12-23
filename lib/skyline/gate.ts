@@ -54,15 +54,23 @@ export function gateShot(gate: Gate, box: Box, view: { width: number; height: nu
   });
 }
 
-/** The middle of the square nearest to a point, if need be the last one before it. */
-export function squareAt(gate: Gate, [x, , z]: Vec3): Vec3 {
+/** The middle of the square nearest to a point, among those of one product. */
+export function squareOf(gate: Gate, of: number, [x, , z]: Vec3): Vec3 {
   const left = gate.x - (gate.columns * gate.pitch) / 2;
   const back = gate.z - (gate.rows * gate.pitch) / 2;
-  const row = Math.max(0, Math.min(gate.rows - 1, Math.floor((z - back) / gate.pitch)));
-  let column = Math.max(0, Math.min(gate.columns - 1, Math.floor((x - left) / gate.pitch)));
-  const taken = (c: number) => gate.blocks.some((b) => c >= b.column && (c - b.column) * gate.rows + row < b.count);
-  while (column > 0 && !taken(column)) column--;
-  return [left + (column + 0.5) * gate.pitch, gate.y, back + (row + 0.5) * gate.pitch];
+  const { column, count } = gate.blocks[of];
+  const row = Math.max(0, Math.min(gate.rows - 1, count - 1, Math.floor((z - back) / gate.pitch)));
+  // The last column may not reach that row.
+  const last = column + Math.ceil((count - row) / gate.rows) - 1;
+  const at = Math.max(column, Math.min(last, Math.floor((x - left) / gate.pitch)));
+  return [left + (at + 0.5) * gate.pitch, gate.y, back + (row + 0.5) * gate.pitch];
+}
+
+/** A point over one product's squares: 0..1 of the way across them, and toward the front. */
+export function over(gate: Gate, of: number, across: number, front: number): Vec3 {
+  const { column, count } = gate.blocks[of];
+  const left = gate.x - (gate.columns * gate.pitch) / 2;
+  return [left + (column + (across * count) / gate.rows) * gate.pitch, gate.y, gate.z + (front - 0.5) * gate.rows * gate.pitch];
 }
 
 /** The point at height `y` that is seen through a pixel. */

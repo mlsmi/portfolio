@@ -263,13 +263,19 @@
   }
 }
 
+/* A small one has room for two of the four. */
 @media (max-width: 24rem) and (max-height: 46rem) {
   .hero {
-    --under: 23.75rem;
+    --height: clamp(39rem, 100svh, 110rem);
+    --under: 20.25rem;
   }
 
   .hero-proof {
     grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  }
+
+  .hero-proof > :nth-child(even) {
+    display: none;
   }
 }
 
@@ -357,6 +363,23 @@
 
   .hero-proof dd {
     font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  }
+
+  /* Each as wide as its two lines, so that the gaps between them are the same. */
+  @media (min-width: 80rem) {
+    .hero-proof {
+      grid-template-columns: repeat(4, auto);
+      justify-content: space-between;
+    }
+
+    .hero-proof dt {
+      max-width: none;
+    }
+
+    .hero-label > span {
+      display: block;
+      white-space: nowrap;
+    }
   }
 
   .hero-caption {

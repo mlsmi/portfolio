@@ -3,9 +3,10 @@ import { Fragment } from "react";
 import { CronLanes } from "@/components/artefacts/cron-lanes";
 import { Failover } from "@/components/artefacts/failover";
 import { ImportRun } from "@/components/artefacts/import-run";
-import { TaxSources } from "@/components/artefacts/tax-sources";
-import { StatusQuote, TownGrammar } from "@/components/artefacts/trio-parts";
+import { Review } from "@/components/artefacts/review";
+import { TownGrammar } from "@/components/artefacts/town-grammar";
 import { WorldMap } from "@/components/artefacts/world-map";
+import { WorldSources } from "@/components/artefacts/world-sources";
 import { Finale } from "@/components/finale";
 import { GithubActivity } from "@/components/github-activity";
 import { Hero } from "@/components/hero";
@@ -17,7 +18,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { type Mark, Skyline } from "@/components/skyline/skyline";
 import { StackSection } from "@/components/stack-section";
 import { type Look, Stop } from "@/components/stop";
-import { Trio } from "@/components/trio";
+import { COUNTRIES } from "@/lib/cases";
 import { cityFlags } from "@/lib/cases/flags";
 import { packDays } from "@/lib/github/calendar";
 import { getGitHubActivity } from "@/lib/github/fetch";
@@ -29,16 +30,25 @@ import { SITE, siteUrl } from "@/lib/site-config";
 export const revalidate = 86400;
 
 /** No two products next to each other are staged the same way. */
-const LOOKS: Record<string, Look> = { marsrally: "screen", aiangels: "tower", "aiangels-admin": "wheel", aiwizard: "field", agi: "valley" };
+const LOOKS: Record<string, Look> = {
+  marsrally: "screen",
+  aiangels: "tower",
+  "aiangels-admin": "wheel",
+  aiwizard: "field",
+  agi: "valley",
+  buybitcoinsmart: "globe",
+  airdropstop: "rings",
+  ilusalong24: "board",
+};
 
 /** Each product's own data, drawn. */
 const DRAWINGS = {
   aiangels: <Failover />,
   "aiangels-admin": <CronLanes />,
-  aiwizard: <ImportRun />,
+  aiwizard: <ImportRun story={PROJECTS.find((project) => project.slug === "aiwizard")?.story.slice(0, 2)} />,
   agi: <WorldMap />,
-  buybitcoinsmart: <TaxSources />,
-  airdropstop: <StatusQuote />,
+  buybitcoinsmart: <WorldSources />,
+  airdropstop: <Review />,
   ilusalong24: <TownGrammar />,
 } as Record<string, React.ReactNode>;
 
@@ -57,16 +67,18 @@ const MARKS: Mark[] = [
   { at: "run:start", text: "Start" },
   { at: "run:finish", text: "Finish", wide: true },
   { at: "run:refused", strong: "0:31", text: "first check that does not match" },
-  { at: "run:lost", strong: "219 m away", text: "where the copy would have ended", wide: true },
+  { at: "run:lost", strong: "219 m", text: "from the finish", wide: true },
   { at: "tower:a", strong: "Model A", text: "cut off" },
   { at: "tower:b", strong: "Model B", text: "writes" },
-  { at: "tower:check", strong: "Safety classifier", text: "reads every word", wide: true },
+  { at: "tower:check", strong: "Classifier", text: "reads along", wide: true },
   { at: "tower:top", text: "A window for every companion", wide: true },
   { at: "valley:start", strong: "Mission District", text: "where everyone starts" },
   { at: "valley:bridge", text: "Golden Gate Bridge", wide: true },
   { at: "valley:alcatraz", strong: "Alcatraz", text: "two of the three bosses" },
   { at: "valley:loop", strong: "The Infinite Loop", text: "the third", wide: true },
   { at: "valley:data", text: "The Data Center", wide: true },
+  { at: "valley:home", strong: "Mission District", text: "where it lives" },
+  { at: "globe:country", strong: "Estonia", text: COUNTRIES.find((country) => country.name === "Estonia")?.source },
   { at: "plot:foot", strong: "Tomorrow", text: "Nothing stands here yet." },
 ];
 
@@ -102,9 +114,9 @@ export default async function Home() {
         <Ride data={data} />
         <GithubActivity activity={activity} />
         <Overview projects={projects} />
-        {projects
-          .filter((p) => p.lead)
-          .map((project, i) => (
+        {/* In an upright window all of this shares one view of the city, at its top (app/styles/strip.css). */}
+        <div data-world-strip className="strip">
+          {projects.map((project, i) => (
             <Fragment key={project.slug}>
               <Stop project={project} side={i % 2 === 0 ? "right" : "left"} look={LOOKS[project.slug] ?? "screen"}>
                 {DRAWINGS[project.slug]}
@@ -112,9 +124,9 @@ export default async function Home() {
               {project.slug === "marsrally" ? <Run /> : null}
             </Fragment>
           ))}
-        <Trio projects={projects.filter((p) => !p.lead)} from={projects.findIndex((p) => !p.lead)} drawings={DRAWINGS} />
-        <Method />
-        <StackSection />
+          <Method />
+          <StackSection />
+        </div>
         <Finale />
       </main>
       <SiteFooter />

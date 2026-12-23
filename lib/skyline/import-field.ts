@@ -1,5 +1,5 @@
 import type { Vec3 } from "./camera";
-import { type Block, CORAL, CYAN, ICE, type Piece, build } from "./pieces";
+import { type Block, CORAL, ICE, type Piece, build } from "./pieces";
 
 /**
  * One import run of aiwizard on the floor before its screen: a tile for
@@ -15,11 +15,15 @@ export type Outcome = { key: string; count: number };
 export const STEP = 0.27;
 
 const SLATE: Vec3 = [0.44, 0.54, 0.68];
-/** What was published stands up; the rest lies where it fell, and what the run had no room for is only outlined. */
+/**
+ * What was published stands up, white like a page: the accent is for days
+ * and tests. The rest lies where it fell, and what the run had no room for
+ * is only outlined.
+ */
 const LOOK: Record<string, Pick<Block, "ink" | "light" | "solid"> & { up: number }> = {
-  published: { ink: CYAN, light: 0.72, solid: 0.42, up: 0.62 },
+  published: { ink: ICE, light: 0.5, solid: 0.5, up: 0.34 },
   copied: { ink: CORAL, light: 1.1, solid: 1, up: 0.4 },
-  empty: { ink: ICE, light: 0.5, solid: 1, up: 0.12 },
+  empty: { ink: [0.5, 0.68, 0.9], light: 0.62, solid: 1, up: 0.12 },
   known: { ink: SLATE, light: 0.55, solid: 1, up: 0.08 },
   later: { ink: SLATE, light: 0.7, solid: 0, up: 0.08 },
 };

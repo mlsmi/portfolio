@@ -1,5 +1,5 @@
 import { type CalendarCell, shortDate } from "@/lib/github/calendar";
-import { type Shot, type Tower, type Vec3, clamp01, project, toPose, viewProjection } from "@/lib/skyline/camera";
+import { type Panel, type Shot, type Tower, type Vec3, clamp01, panelCorners, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { drops } from "@/lib/skyline/labels";
 import { ramp } from "@/lib/skyline/route";
 
@@ -20,6 +20,8 @@ type Moment = {
   /** What the camera looks at. */
   seen: Shot;
   states: PieceState[];
+  /** The screens as they stand just now, which is beside a set piece where that has the middle. */
+  screens: Panel[];
   /** Product screens to name: how much of each name shows. */
   named: number[];
   /** The day under the pointer, which has its own label, or -1. */
@@ -44,9 +46,10 @@ const put = (el: HTMLElement, shows: number, x = 0, y = 0) => {
  * behind the towers, the last section's words at the end of the city
  * (`stays`: the stylesheet holds them in the window until the page has
  * come up to them), the flags on single days, the ride's ticker, the names
- * at the screens, the marks on the set pieces, and what stands under
- * something in the city: a product's button under its screen, a count under
- * its tiles (data-world-under, a screen's number or a set piece's place).
+ * at the screens, the marks on the set pieces, what stands under something
+ * in the city: a product's button under its screen, a count under its tiles
+ * (data-world-under, a screen's number or a set piece's place), and the
+ * link that lies on a product's screen (.screen-link).
  */
 export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], { still, stays }: { still: boolean; stays: boolean }) {
   const name = find<HTMLElement>(world, "name");
@@ -59,6 +62,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0 }));
   const shelf = find<HTMLElement>(stage, "marks");
   let ends = "";
+  let gutter = 16;
   const labels = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-label]"));
   const under = Array.from(world.querySelectorAll<HTMLElement>("[data-world-under]"), (el) => ({
     el,
@@ -67,6 +71,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     left: 0,
     x: NaN,
   }));
+  const links = Array.from(world.querySelectorAll<HTMLElement>(".screen-link"), (el) => ({ el, scene: el.closest("[data-beat]"), left: 0, top: 0, place: "" }));
   const lengths = labels.map(() => 0);
   /** How far down each name hangs from its place, to stay clear of the others. */
   const down = labels.map(() => 0);
@@ -92,10 +97,18 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         return { right: box.right + 16, top: box.top - pin - 12, bottom: box.bottom - pin + 12, until };
       });
       if (print) printed = { left: print.offsetLeft - 16, right: print.offsetLeft + print.offsetWidth + 16, bottom: print.offsetTop + print.offsetHeight + 14 };
-      for (const mark of marks) mark.half = (mark.el.firstElementChild as HTMLElement).offsetWidth / 2 + 8;
+      // No closer to the window's edge than the page's own words (--gutter in app/globals.css).
+      gutter = Math.min(56, Math.max(16, world.clientWidth * 0.04));
+      for (const mark of marks) mark.half = (mark.el.firstElementChild as HTMLElement).offsetWidth / 2 + gutter;
       if (name && !still) name.style.top = `${(route.name.y - name.offsetHeight).toFixed(1)}px`;
       labels.forEach((el, i) => (lengths[i] = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.offsetWidth));
       for (const item of under) item.left = item.el.parentElement?.getBoundingClientRect().left ?? 0;
+      for (const link of links) {
+        const box = link.el.parentElement!.getBoundingClientRect();
+        const pin = link.el.closest("[data-pin]")!.getBoundingClientRect();
+        // As it stands while its section holds: what is taller than the window ends with it.
+        Object.assign(link, { left: box.left, top: box.top - pin.top + Math.min(0, window.innerHeight - pin.height) });
+      }
     },
 
     /** The ride's counter: -1 before the first day, then a day, or the whole year. */
@@ -107,7 +120,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     },
 
     hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
-      const { here, next, flight, hold, dt, age, seen, states, named, day, floor } = moment;
+      const { here, next, flight, hold, dt, age, seen, states, screens, named, day, floor } = moment;
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         const gone = here.kind === "hero" ? ramp(flight, 0.12, 0.62) : 1;
@@ -133,6 +146,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       const riding = here.kind === "ride" ? 1 : next?.kind === "ride" ? 0 : -1;
       const past = (i: number) => Math.abs(seen.target[0] + 2 - (towers[i]?.x ?? Infinity));
       const nearest = riding === 1 && flags.length ? flags.reduce((best, flag) => (past(flag.i) < past(best.i) ? flag : best), flags[0]) : null;
+      // The day under the pointer has its own label, which no flag stands behind.
+      const told = towers[day] && project(vp, [towers[day].x, towers[day].height, towers[day].z], width, height);
       for (const flag of flags) {
         const tower = towers[flag.i];
         if (!tower) continue;
@@ -141,11 +156,12 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const meets = (from: number) => inHero && from < printed.right && from + flag.wide > printed.left;
         const turned = p.x + flag.wide > width || (meets(p.x) && !meets(p.x - flag.wide));
         const from = p.x - (turned ? flag.wide : 0);
-        const crosses = taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
+        const behind = told && Math.abs(told.x - from - flag.wide / 2) < flag.wide / 2 + 110 && told.y - 50 < p.y && told.y - 10 > p.y + flag.rise;
+        const crosses = behind || taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
         let want = 0;
         if (riding === 1) {
-          want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) : 0;
-        } else if (flag.peak && here.kind === "hero" && width > height && day !== flag.i) {
+          want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) * ramp(width - p.x, 10, 26) : 0;
+        } else if (flag.peak && here.kind === "hero" && width > height && !behind) {
           // The skyline's one label, once the city is up.
           want = ramp(age, 2.2, 3.1) * (1 - ramp(flight, 0, 0.16));
         }
@@ -165,14 +181,18 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           put(el, 0);
           continue;
         }
+        if (mark.names) write(el.querySelector("b"), mark.names);
         if (mark.says) write(el.querySelector("[data-says]"), mark.says);
         const p = project(vp, mark.at, width, height);
+        // What it names has left the window.
+        const shows = mark.shows * ramp(Math.min(p.x, width - p.x), -28, -4);
         // World units to pixels where it stands, for what has to keep its size against the piece.
         el.style.setProperty("--unit", `${(height / (2 * Math.tan((seen.fov * Math.PI) / 360) * Math.max(1, p.w))).toFixed(2)}px`);
         // Its words stay in the window.
         const shift = half * 2 < width ? Math.max(half, Math.min(width - half, p.x)) - p.x : 0;
         el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
-        put(el, mark.shows, p.x, p.y);
+        el.style.setProperty("--room", `${(width - gutter - p.x).toFixed(1)}px`);
+        put(el, shows, p.x, p.y);
       }
 
       if (named.some((shows) => shows > 0.004)) {
@@ -193,11 +213,27 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         item.x = x;
         item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
       }
+
+      const link = flight === 0 && !route.strip ? links.find(({ scene }) => scene === here.el) : undefined;
+      const [on] = here.lit;
+      if (link && on !== undefined) {
+        const corners = panelCorners(screens[on]).map((corner) => project(vp, corner, width, height));
+        const [xs, ys] = [corners.map((p) => p.x), corners.map((p) => p.y)];
+        const [left, top] = [Math.min(...xs), Math.min(...ys)];
+        const px = (n: number) => `${Math.round(n)}px`;
+        const place = `${px(left - link.left)} ${px(top - link.top)} ${px(Math.max(...xs) - left)} ${px(Math.max(...ys) - top)}`;
+        if (place !== link.place) {
+          link.place = place;
+          const [x, y, w, h] = place.split(" ");
+          Object.assign(link.el.style, { inset: `${y} auto auto ${x}`, width: w, height: h });
+        }
+      }
     },
 
     reset() {
       name?.removeAttribute("style");
       sign?.removeAttribute("style");
+      links.forEach(({ el }) => el.removeAttribute("style"));
     },
   };
 }

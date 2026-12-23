@@ -23,6 +23,20 @@ function check(name: string, ok: boolean, detail: unknown = "") {
   if (!ok) failures++;
 }
 
+/** The page's own clock, in milliseconds: see `open`. */
+type Clocked = Window & { clocked?: number };
+
+/** Asks again until the answer is the one hoped for, or time is up: without a graphics card the page takes its time. */
+async function settled<T>(ask: () => Promise<T>, good: (answer: T) => boolean, seconds = 8): Promise<T> {
+  const end = Date.now() + seconds * 1000;
+  let answer = await ask();
+  while (!good(answer) && Date.now() < end) {
+    await new Promise((next) => setTimeout(next, 250));
+    answer = await ask();
+  }
+  return answer;
+}
+
 type Setup = {
   width: number;
   height: number;
@@ -69,6 +83,7 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
         ask((now) => {
           if (now !== last) {
             clock += !last ? 16 : drawn && cost ? cost : pace || Math.min(24, now - last);
+            (window as Clocked).clocked = clock;
             drawn = false;
           }
           last = now;
@@ -86,6 +101,7 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
     });
   }
   await page.goto(`${base}/${hash}`, { waitUntil: "load" });
+  if (plain !== "no-js") await page.waitForSelector(".world:is([data-live], [data-flat])", { state: "attached", timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);
   return { page, errors, close: () => context.close() };
 }
@@ -121,10 +137,7 @@ async function tabThrough(page: Page) {
       if (stops > 0) break;
       continue;
     }
-    if (!at.seen || at.shows < 0.9) {
-      await page.waitForTimeout(900);
-      at = (await focused(page)) ?? at;
-    }
+    at = (await settled(() => focused(page), (now) => !now || (now.seen && now.shows >= 0.9), 4)) ?? at;
     stops++;
     if (!at.seen || at.shows < 0.9) lost.push(`${at.name}: ${at.seen ? `opacity ${at.shows.toFixed(2)}` : `off screen, or a finger meets ${at.met}`}`);
   }
@@ -154,34 +167,79 @@ async function dialogs(page: Page) {
   return { count: ids.length, wrong };
 }
 
-/** Which of the three directories shows, by its tab and by what is to be seen: they take turns, or are a row to swipe on a phone. */
-const directory = (page: Page) =>
-  page.evaluate(() => {
-    const named = Array.from(document.querySelectorAll(".trio-tabs button"), (el) => el.getAttribute("aria-pressed")).indexOf("true");
-    const seen = Array.from(document.querySelectorAll<HTMLElement>(".trio-item")).findIndex((el) => {
-      const box = el.getBoundingClientRect();
-      return Number(getComputedStyle(el).opacity) > 0.9 && box.left >= 0 && box.left < innerWidth / 2 && box.top < innerHeight && box.bottom > 0;
-    });
-    return named === seen ? named : `${seen}, but the tab says ${named}`;
-  });
-
-/** A press on each name, and a link from elsewhere on the page. */
-async function directories(page: Page, touch?: boolean) {
-  const names = page.locator(".trio-tabs button");
+/** Each name in the index leads to its product: to where its name stands clear of the header, and of the strip that a phone shows the city in. */
+async function index(page: Page) {
   const wrong: string[] = [];
-  for (const i of [1, 2, 0]) {
+  const ids = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLAnchorElement>(".index a"), (el) => el.hash));
+  for (const id of ids) {
+    await page.evaluate((id) => document.querySelector<HTMLElement>(`.index a[href="${id}"]`)?.click(), id);
+    const at = await settled(
+      () =>
+        page.evaluate((id) => {
+          const name = document.querySelector<HTMLElement>(`${id} h3`)!;
+          const box = name.getBoundingClientRect();
+          const over = Array.from(document.querySelectorAll('.site-header, [data-world-shield][data-on="true"]'), (el) => el.getBoundingClientRect().bottom);
+          let shows = 1;
+          for (let el: HTMLElement | null = name; el; el = el.parentElement) shows *= Number(getComputedStyle(el).opacity);
+          return { shows, clear: box.top >= Math.max(...over) && box.bottom <= innerHeight };
+        }, id),
+      ({ shows, clear }) => clear && shows > 0.9,
+    );
+    if (!at.clear || at.shows <= 0.9) wrong.push(`${id}: ${at.clear ? `opacity ${at.shows.toFixed(2)}` : "covered"}`);
+  }
+  return { count: ids.length, wrong };
+}
+
+/** The town that is picked is the one on the board. */
+async function towns(page: Page, touch?: boolean) {
+  const names = page.locator(".towns button");
+  const wrong: string[] = [];
+  for (const i of [2, 0, 3]) {
     // Fails by itself where something else would take the press.
     await (touch ? names.nth(i).tap({ timeout: 8000 }) : names.nth(i).click({ timeout: 8000 })).catch(() => {});
-    await page.waitForTimeout(2200);
-    const at = await directory(page);
+    const at = await settled(() => names.evaluateAll((all) => all.map((el) => el.getAttribute("aria-pressed")).indexOf("true")), (at) => at === i, 4);
     if (at !== i) wrong.push(`pressed ${i}, shows ${at}`);
   }
-  await page.evaluate(() => document.querySelector<HTMLElement>('.index a[href="#ilusalong24"]')?.click());
-  await page.waitForTimeout(3000);
-  const at = await directory(page);
-  if (at !== 2) wrong.push(`the link to the third shows ${at}`);
   return wrong;
 }
+
+/** What a finger picks: a tower keeps its day until the page moves on, and a number turns the strip to the piece that it counts. */
+async function taps(page: Page) {
+  const tip = page.locator("[data-world-tip]");
+  const named = async () => ((await tip.getAttribute("data-on")) === "true" ? await tip.textContent() : null);
+  await page.evaluate(() => scrollTo({ top: scrollY + document.querySelector("[data-beat=ride]")!.getBoundingClientRect().top + 150, behavior: "instant" }));
+  // Until the camera has come there no tower answers.
+  let taps = 0;
+  const tap = async () => {
+    await page.touchscreen.tap([110, 195, 280][taps++ % 3], 420);
+    await page.waitForTimeout(400);
+    return named();
+  };
+  const day = await settled(tap, Boolean, 20);
+  await page.waitForTimeout(500);
+  const stays = (await named()) === day;
+  await page.evaluate(() => scrollBy({ top: 40, behavior: "instant" }));
+  const goes = (await settled(named, (text) => !text, 4)) === null;
+  check("phone: a tower that is tapped says its day until the page moves on", /contribution/.test(day ?? "") && stays && goes, { day, stays, goes });
+
+  const none = page.locator("[data-world-pick='globe:0']");
+  await none.evaluate((el) => scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.92, behavior: "instant" }));
+  await page.waitForTimeout(1500);
+  await none.tap();
+  const globe = page.locator("[data-world-mark^='globe']");
+  const says = await settled(() => globe.evaluate((el) => (Number(getComputedStyle(el).opacity) > 0.5 ? el.textContent : "")), (text) => /no official source/.test(text ?? ""), 15);
+  check("phone: a number that is tapped turns the city to what it counts", /no official source/.test(says ?? ""), says);
+}
+
+/** Whether a button that went under the city's strip can still be pressed through it. */
+const pressedThrough = (page: Page) =>
+  page.evaluate(async () => {
+    const button = document.querySelector<HTMLElement>("#aiwizard .stop-actions a")!;
+    scrollTo({ top: scrollY + button.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
+    await new Promise((next) => setTimeout(next, 900));
+    const box = button.getBoundingClientRect();
+    return !document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.matches("[data-world-shield]");
+  });
 
 /** What only a mouse could reach before: a day of the calendar, a tool of the stack, and the button that cuts a model off. */
 async function byKeyboard(page: Page) {
@@ -200,12 +258,13 @@ async function byKeyboard(page: Page) {
   const lit = await page.locator('.stack-products button[data-on="true"]').count();
   check("desktop, by keyboard: a tool says what it is for and lights its products", says.startsWith("PostgreSQL 7 of the 8 ") && lit === 7, `${lit} lit: ${says}`);
 
+  // The reply is written by the page's own clock, which runs slower than this one.
   await page.getByRole("button", { name: "Cut it off" }).focus();
   await page.waitForTimeout(1500);
   await page.keyboard.press("Enter");
   const cut = await page.waitForSelector('.failover-model[data-state="cut"]', { state: "attached", timeout: 4000 }).then(() => true, () => false);
   const whole = await page
-    .waitForFunction(() => new Set(Array.from(document.querySelectorAll(".failover-reply i"), (el) => el.getAttribute("data-by"))).size === 2 && !document.querySelector('.failover-reply i[data-by="none"]'), null, { timeout: 20000 })
+    .waitForFunction(() => new Set(Array.from(document.querySelectorAll(".failover-reply i"), (el) => el.getAttribute("data-by"))).size === 2 && !document.querySelector('.failover-reply i[data-by="none"]'), null, { timeout: 90000 })
     .then(() => true, () => false);
   check("desktop, by keyboard: a model is cut off, and the other ends its sentence", cut && whole, { cut, whole });
 }
@@ -237,24 +296,29 @@ async function flying(browser: Browser, name: string, setup: Setup) {
   check(`${name}: all ${tabs.stops} stops of the Tab key are in view and take a click`, tabs.stops > 40 && tabs.lost.length === 0, tabs);
   const sheets = await dialogs(page);
   check(`${name}: ${sheets.count} dialogs open, hold focus and give it back`, sheets.count >= 8 && sheets.wrong.length === 0, sheets.wrong);
-  const wrong = await directories(page, setup.touch);
-  check(`${name}: each directory's name and link show that directory`, wrong.length === 0, wrong);
-  if (!setup.touch) await byKeyboard(page);
+  const names = await index(page);
+  check(`${name}: each of the ${names.count} names in the index leads to its product`, names.count === 8 && names.wrong.length === 0, names.wrong);
+  const boards = await towns(page, setup.touch);
+  check(`${name}: the board shows the town that is picked`, boards.length === 0, boards);
+  if (setup.touch) {
+    check(`${name}: nothing can be pressed through the city`, !(await pressedThrough(page)));
+    await taps(page);
+  } else await byKeyboard(page);
 
   const gameplay = page.getByRole("link", { name: /Watch gameplay/i }).first();
   await gameplay.focus();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(500);
-  const player = await page.evaluate(() => document.querySelector<HTMLIFrameElement>("dialog[open] iframe")?.src ?? "");
+  const player = await settled(() => page.evaluate(() => document.querySelector<HTMLIFrameElement>("dialog[open] iframe")?.src ?? ""), Boolean);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
-  const after = await page.evaluate(() => document.querySelectorAll("dialog[open], dialog iframe").length);
+  const after = await settled(() => page.evaluate(() => document.querySelectorAll("dialog[open], dialog iframe").length), (left) => left === 0);
   check(`${name}: the gameplay video opens in place and goes away again`, player.startsWith("https://www.youtube-nocookie.com/") && after === 0, { player, after });
 
   await page.locator("form[action='/api/contact'] button[type=submit]").focus();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(300);
-  const form = await page.evaluate(() => ({ bad: document.querySelectorAll('form [aria-invalid="true"]').length, focus: document.activeElement?.getAttribute("name") }));
+  const form = await settled(
+    () => page.evaluate(() => ({ bad: document.querySelectorAll('form [aria-invalid="true"]').length, focus: document.activeElement?.getAttribute("name") })),
+    ({ bad, focus }) => bad === 3 && focus === "name",
+  );
   check(`${name}: an empty form names its three fields and goes to the first`, form.bad === 3 && form.focus === "name", form);
   check(`${name}: no script errors`, errors.length === 0, errors);
   await close();
@@ -270,7 +334,7 @@ async function details(browser: Browser) {
     const days = getComputedStyle(document.querySelector(".calendar-cells")!);
     const landed = new Promise<string>((done) => {
       new MutationObserver(() => world.dataset.landed === "true" && done(`${days.visibility} ${days.opacity}`)).observe(world, { attributeFilter: ["data-landed"] });
-      setTimeout(() => done("never landed"), 15000);
+      setTimeout(() => done("never landed"), 60000);
     });
     scrollTo(0, section.getBoundingClientRect().top + scrollY - 200);
     await new Promise((next) => setTimeout(next, 900));
@@ -282,12 +346,13 @@ async function details(browser: Browser) {
     const wrong: string[] = [];
     for (const link of Array.from(document.querySelectorAll<HTMLElement>(".screen-link"))) {
       link.closest("[data-beat]")?.scrollIntoView({ block: "start" });
-      // Three of them take turns.
-      const turn = link.closest(".trio-item");
-      if (turn) document.querySelectorAll<HTMLElement>(".trio-tabs button")[Array.from(turn.parentElement!.children).indexOf(turn)].click();
-      await new Promise((next) => setTimeout(next, turn ? 900 : 400));
-      const box = link.getBoundingClientRect();
-      if (document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) !== link) wrong.push(link.dataset.host ?? "?");
+      let met = false;
+      for (let i = 0; i < 20 && !met; i++) {
+        await new Promise((next) => setTimeout(next, 150));
+        const box = link.getBoundingClientRect();
+        met = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link;
+      }
+      if (!met) wrong.push(link.dataset.host ?? "?");
     }
     return wrong;
   });
@@ -306,7 +371,7 @@ async function flags(browser: Browser) {
     [1536, 730],
   ]) {
     const { page, close } = await open(browser, { width, height });
-    await page.waitForFunction(() => Array.from(document.querySelectorAll(".world-flag")).some((el) => Number(getComputedStyle(el).opacity) > 0.9), null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => Array.from(document.querySelectorAll(".world-flag")).some((el) => Number(getComputedStyle(el).opacity) > 0.9), null, { timeout: 90000 }).catch(() => {});
     const { up, over } = await page.evaluate(() => {
       const words = Array.from(document.querySelectorAll<HTMLElement>(".hero-caption, .site-header a, .site-header button")).map((el) => ({ el, box: el.getBoundingClientRect() }));
       const flags = Array.from(document.querySelectorAll<HTMLElement>(".world-flag")).filter((el) => Number(getComputedStyle(el).opacity) > 0.1);
@@ -321,17 +386,43 @@ async function flags(browser: Browser) {
   }
 }
 
-/** Scrolls on for a while, as a visitor would, and tells what the page made of the machine. */
+/** Left alone, the replay goes on from the run to its changed copy, up to where that is refused. Whoever takes the switch keeps what they chose. */
+async function replay(browser: Browser) {
+  // A slow display: it takes fewer of this machine's frames to get there.
+  const { page, close } = await open(browser, { width: 1024, height: 700, pace: 80 });
+  await page.evaluate(() => document.querySelector("[data-beat=run]")!.scrollIntoView({ block: "start" }));
+  const refused = await page.waitForSelector('.tape[data-refused="true"]', { state: "attached", timeout: 90000 }).then(() => true, () => false);
+  const own = page.getByRole("button", { name: "As I drove it" });
+  await own.focus();
+  await page.keyboard.press("Enter");
+  // To the end of it, and on: it starts again, and not with the other.
+  const read = (from: string, to: string) =>
+    page.waitForFunction(([from, to]) => { const at = Number(document.querySelector<HTMLInputElement>(".tape input")?.value); return at >= Number(from) && at <= Number(to); }, [from, to], { timeout: 60000 }).then(() => true, () => false);
+  const kept = (await read("0", "60")) && (await read("130", "200")) && (await read("0", "60")) && (await own.getAttribute("aria-pressed")) === "true";
+  check("left alone, the replay goes on to the changed copy, and a choice is kept", refused && kept, { refused, kept });
+  await close();
+}
+
+/** Scrolls on for so many seconds of the page's own clock, as a visitor would, and tells what the page made of the machine. */
 async function carried(browser: Browser, setup: Setup, seconds: number) {
   const { page, close } = await open(browser, setup);
-  for (let i = 0; i < seconds * 10; i++) {
+  const look = () =>
+    page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".world-view canvas");
+      return {
+        clock: (window as Clocked).clocked ?? 0,
+        sharp: canvas ? canvas.width / canvas.clientWidth : 0,
+        flat: document.querySelector<HTMLElement>(".world")?.dataset.flat === "true",
+      };
+    });
+  let now = await look();
+  const end = now.clock + seconds * 1000;
+  for (let i = 0; i < 900 && now.clock < end && !now.flat; i++) {
     await page.mouse.wheel(0, i % 40 < 20 ? 60 : -60);
     await page.waitForTimeout(100);
+    now = await look();
   }
-  const { sharp, flat } = await page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(".world-view canvas");
-    return { sharp: canvas ? canvas.width / canvas.clientWidth : 0, flat: document.querySelector<HTMLElement>(".world")?.dataset.flat === "true" };
-  });
+  const { sharp, flat } = now;
   const words = flat ? await unread(page) : null;
   await close();
   return { sharp, flat, words };
@@ -370,8 +461,9 @@ async function main() {
 
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
+  await replay(browser);
 
-  const [saving, weak] = await Promise.all([carried(browser, { ...wide, pace: 34 }, 9), carried(browser, { ...wide, cost: 110 }, 9)]);
+  const [saving, weak] = await Promise.all([carried(browser, { ...wide, pace: 34 }, 5), carried(browser, { ...wide, cost: 110 }, 20)]);
   check("a display of 30 frames a second: the city stays, at full sharpness", !saving.flat && saving.sharp === 1, saving);
   check("a machine too slow for the city: the plain page takes over, and every word can be read", weak.flat && weak.words?.lost.length === 0, weak);
 
@@ -385,9 +477,9 @@ async function main() {
 
   for (const [name, size] of [["desktop", wide], ["phone", phone]] as const) {
     const there = await open(browser, { ...size, hash: "#contact" });
-    await there.page.waitForTimeout(1200);
-    const top = await there.page.evaluate(() => document.querySelector("#contact h2")!.getBoundingClientRect().top / innerHeight);
-    check(`${name}: /#contact lands on the section`, top > 0 && top < 0.7, top.toFixed(2));
+    const landed = (top: number) => top > 0 && top < 0.7;
+    const top = await settled(() => there.page.evaluate(() => document.querySelector("#contact h2")!.getBoundingClientRect().top / innerHeight), landed);
+    check(`${name}: /#contact lands on the section`, landed(top), top.toFixed(2));
     await there.close();
 
     const calm = await open(browser, { ...size, reduced: true });

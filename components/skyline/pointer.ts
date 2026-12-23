@@ -1,12 +1,15 @@
 import { type CalendarCell, tipText } from "@/lib/github/calendar";
-import { type Pose, type Tower, pick, pickPanel, project, viewProjection } from "@/lib/skyline/camera";
+import { type Pose, type Tower, type Vec3, pick, pickPanel, project, viewProjection } from "@/lib/skyline/camera";
+import { meets } from "@/lib/skyline/globe";
 import { locate } from "@/lib/skyline/route";
 
-import type { Plan } from "./scenes";
+import { GLOBE, PLACE, type Plan, unstood } from "./scenes";
 
 type Look = { pose: Pose; route: Plan; towers: Tower[]; y: number; width: number; height: number };
 
 const TAKEN = "a, button, header, input, textarea, label, dialog, [popover]";
+/** What can be picked among the words, to be shown in the city. */
+const PICKS = "[data-world-pick], [data-world-block], [data-world-catch]";
 
 /**
  * What the pointer is on: a day of the city, whose date and count come up,
@@ -25,8 +28,10 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     day: -1,
     /** Index of the product singled out, or -1. */
     product: -1,
-    /** Index of the product whose own part of the page it is on (data-world-spot, or its screen), or -1. */
+    /** Index of the product whose screen it is on, or -1. */
     spot: -1,
+    /** Where it is on the globe, seen from the middle of that, or null. */
+    globe: null as Vec3 | null,
   };
 
   const single = (product: number) => {
@@ -44,7 +49,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     const place = locate(route.scenes, view.y);
     const kind = route.scenes[place.at].kind;
     const size = { width, height };
-    const usable = at.inside && (kind === "hero" || (kind === "ride" && place.flight < 0.3));
+    const usable = at.inside && (kind === "hero" || (kind === "ride" && place.flight < 0.5));
     const was = state.day;
     state.day = usable ? pick(pose, towers, at, size) : -1;
     if (tip && (state.day !== was || state.day >= 0)) {
@@ -63,6 +68,11 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
       single(screen);
       world.style.cursor = screen >= 0 ? "pointer" : "";
     }
+    const { stands, scenes } = route;
+    const turning = at.inside && place.flight < 0.15 && scenes[place.at].pieces.has(PLACE.globe);
+    const [x, y, z, turn] = stands[PLACE.globe];
+    const met = turning ? meets(pose, at, size, [x, y, z], GLOBE.radius) : null;
+    state.globe = met && unstood(met, turn);
     if (state.day !== was) on.wake();
   };
 
@@ -75,28 +85,31 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     return box;
   };
   const move = (event: PointerEvent) => {
+    // A finger that moves scrolls the page.
+    if (event.pointerType === "touch") return;
     const box = locateIn(event);
-    if (event.pointerType === "touch") at.inside = false;
-    else {
-      state.x = (at.x / box.width) * 2 - 1;
-      state.y = (at.y / box.height) * 2 - 1;
-    }
+    state.x = (at.x / box.width) * 2 - 1;
+    state.y = (at.y / box.height) * 2 - 1;
     const target = event.target as Element | null;
     const link = target?.closest?.<HTMLElement>("[data-world-link]");
     if (link) single(Number(link.dataset.worldLink));
     else if (!world.style.cursor) single(-1);
-    const spot = event.pointerType === "mouse" ? target?.closest?.<HTMLElement>("[data-world-spot], [data-world-screen]") : null;
-    state.spot = !spot ? -1 : spot.dataset.worldSpot ? Number(spot.dataset.worldSpot) : screens.indexOf(spot);
+    const spot = event.pointerType === "mouse" ? target?.closest?.<HTMLElement>("[data-world-screen]") : null;
+    state.spot = spot ? screens.indexOf(spot) : -1;
     on.target(target);
     find();
     on.wake();
   };
-  const down = (event: PointerEvent) => {
+  const up = (event: PointerEvent) => {
+    // A tap: a finger that scrolls is called off before it is lifted. What it has picked stays until it taps somewhere else.
     if (event.pointerType !== "touch") return;
     locateIn(event);
     find();
+    if (!(event.target as Element | null)?.closest?.(PICKS)) on.target(null);
   };
-  const leave = () => {
+  const leave = (event: PointerEvent) => {
+    // A finger is gone as soon as it is lifted.
+    if (event.pointerType === "touch") return;
     state.x = state.y = 0;
     state.spot = -1;
     at.inside = false;
@@ -105,6 +118,13 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     find();
   };
   const click = (event: MouseEvent) => {
+    // A finger or a key has not pointed at it before.
+    const pick = (event.target as Element | null)?.closest?.(PICKS);
+    if (pick) {
+      on.target(pick);
+      on.wake();
+      return;
+    }
     if (!world.style.cursor || state.product < 0 || blocked(event.target)) return;
     world.querySelector<HTMLAnchorElement>(`[data-world-link="${state.product}"]`)?.click();
   };
@@ -114,7 +134,7 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     on.wake();
   };
   world.addEventListener("pointermove", move, { passive: true });
-  world.addEventListener("pointerdown", down, { passive: true });
+  world.addEventListener("pointerup", up, { passive: true });
   world.addEventListener("pointerleave", leave);
   world.addEventListener("click", click);
   world.addEventListener("focusin", focus);
@@ -124,14 +144,14 @@ export function pointing(world: HTMLElement, stage: HTMLElement, cells: Calendar
     state,
     /** The page has moved under it. */
     scrolled() {
-      if (state.day < 0) return;
+      if (state.day < 0 && !state.globe) return;
       at.inside = false;
       find();
     },
     dispose() {
       world.style.cursor = "";
       world.removeEventListener("pointermove", move);
-      world.removeEventListener("pointerdown", down);
+      world.removeEventListener("pointerup", up);
       world.removeEventListener("pointerleave", leave);
       world.removeEventListener("click", click);
       world.removeEventListener("focusin", focus);

@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { FallingDrops } from "@/components/falling-drops";
 import { HeroName } from "@/components/hero-name";
 import { YearSilhouette } from "@/components/year-silhouette";
@@ -18,16 +20,20 @@ export function Hero({ data }: { data: ContributionData }) {
       AI&nbsp;Angels
     </a>
   );
-  // `brief` says the same where a phone's window is too low for the whole of it.
+  // Two lines each; `brief` says the same where a phone's window is too low for the whole of it.
   const proof = [
-    { value: String(PROJECTS.length), label: "products in production, six of them built solo", brief: "products live, six built solo" },
+    { value: String(PROJECTS.length), lines: ["products in production,", "six of them built solo"], brief: "products live, six built solo" },
     {
       value: data.totalLastYear.toLocaleString("en-US"),
-      label: "GitHub contributions in a year, my agents’ included",
+      lines: ["GitHub contributions in a year,", "my agents’ included"],
       brief: "contributions a year, agents included",
     },
-    { value: "130k+", label: <>pages indexed on {angels}, where I&nbsp;lead engineering</>, brief: <>pages indexed on {angels}</> },
-    { value: "~4,000", label: <>clicks from Google a day, on {angels} too</>, brief: <>Google clicks a day, {angels}</> },
+    {
+      value: "130k+",
+      lines: [<Fragment key="on">pages indexed on {angels},</Fragment>, <Fragment key="as">where I&nbsp;lead engineering</Fragment>],
+      brief: <>pages indexed on {angels}</>,
+    },
+    { value: "~4,000", lines: ["clicks from Google a day,", <Fragment key="on">on {angels} too</Fragment>], brief: <>Google clicks a day, {angels}</> },
   ];
 
   return (
@@ -59,7 +65,9 @@ export function Hero({ data }: { data: ContributionData }) {
           {proof.map((fact) => (
             <div key={fact.value}>
               <dt>
-                <span className="hero-label">{fact.label}</span>
+                <span className="hero-label">
+                  <span>{fact.lines[0]}</span> <span>{fact.lines[1]}</span>
+                </span>
                 <span className="hero-brief">{fact.brief}</span>
               </dt>
               <dd className="display">{fact.value}</dd>
@@ -69,7 +77,7 @@ export function Hero({ data }: { data: ContributionData }) {
       </div>
       <p data-world-dry className="hero-caption front">
         The city is my last year on GitHub, one tower per day.{" "}
-        <a href="#activity">
+        <a href="#activity" data-glide="true">
           <span className="if-flying">Scroll to fly through it</span>
           <span className="if-plain">See the year</span>
         </a>

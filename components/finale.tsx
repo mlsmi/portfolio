@@ -23,28 +23,35 @@ export function Finale() {
         <h2 id="contact-heading" data-world-sign className="display finale-title">
           Hire me
         </h2>
-        <dl data-world-dry className="finale-facts front">
-          {OPEN_TO.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>
-                {fact.value}
-                {"clock" in fact ? <LocalTime /> : null}
-              </dd>
-            </div>
-          ))}
-          {SITE.email ? (
-            <div>
-              <dt>Email</dt>
-              <dd>
-                <a href={`mailto:${SITE.email}`} className="link">
-                  {SITE.email}
-                </a>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-        <div data-world-dry className="finale-copy front">
+        <div data-world-dry className="finale-facts front">
+          <dl>
+            {OPEN_TO.map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd>
+                  {fact.value}
+                  {"clock" in fact ? <LocalTime /> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="finale-links">
+            {SITE.email ? (
+              <a href={`mailto:${SITE.email}`} className="button">
+                {SITE.email}
+              </a>
+            ) : null}
+            <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="button">
+              LinkedIn
+              <Out />
+            </a>
+            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="button">
+              GitHub
+              <Out />
+            </a>
+          </div>
+        </div>
+        <div data-world-dry="words" className="finale-copy front">
           <p>
             I take a product from an empty repository to production, and then to the people searching for it. Four of the eight above did not exist
             when 2026 began.
@@ -61,14 +68,6 @@ export function Finale() {
               One-page brief
             </Link>
             <ShareBrief />
-            <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="button">
-              LinkedIn
-              <Out />
-            </a>
-            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="button">
-              GitHub
-              <Out />
-            </a>
           </div>
         </div>
       </div>

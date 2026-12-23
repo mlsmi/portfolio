@@ -19,7 +19,7 @@ const SECTIONS = [
 const PLATE_AFTER = 120;
 const PLATE_SOON = 24;
 
-type Stop = { slug: string; name: string; lead: boolean };
+type Stop = { slug: string; name: string };
 
 /**
  * Resizable Navbar, adapted from Aceternity UI
@@ -28,7 +28,7 @@ type Stop = { slug: string; name: string; lead: boolean };
  * page scrolls (data-scrolled drives the CSS transitions, app/styles/
  * header.css), with a highlight that glides between links and rests on the
  * section being read: whichever started last above the middle of the
- * window. A hairline along the plate fills with scroll progress.
+ * window, or of what the city's strip leaves of it. A hairline along the plate fills with scroll progress.
  *
  * On a phone one button takes the links' place. It says where the visitor
  * is and opens every section and product.
@@ -44,9 +44,8 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
   /** Every place on the page in order: what the phone's button calls it, and the link that stands for it. */
   const places = useMemo(() => {
     const [activity, work, ...later] = SECTIONS.map(({ id, label }) => ({ id, label, link: id }));
-    const leads = stops.filter((s) => s.lead).map((s) => ({ id: s.slug, label: s.name, link: "work" }));
-    const rest = stops.filter((s) => !s.lead).slice(0, 1).map((s) => ({ id: s.slug, label: "Directories", link: "work" }));
-    return [activity, work, ...leads, ...rest, ...later, { id: "contact", label: "Contact", link: "" }];
+    const products = stops.map(({ slug, name }) => ({ id: slug, label: name, link: "work" }));
+    return [activity, work, ...products, ...later, { id: "contact", label: "Contact", link: "" }];
   }, [stops]);
 
   useEffect(() => {
@@ -64,7 +63,8 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
       const name = document.querySelector("[data-world-name]");
       const soon = window.scrollY > PLATE_SOON && name && getComputedStyle(name).position !== "fixed";
       el.dataset.scrolled = String(window.scrollY > PLATE_AFTER || Boolean(soon));
-      const middle = window.innerHeight * 0.5;
+      const strip = document.querySelector<HTMLElement>("[data-world-shield]")?.offsetHeight ?? 0;
+      const middle = strip ? (strip + window.innerHeight) * 0.42 : window.innerHeight * 0.5;
       const at = found.filter(({ section }) => section.getBoundingClientRect().top < middle).pop();
       setNow(at?.label ?? "");
       const next = at?.link ? at.a : null;

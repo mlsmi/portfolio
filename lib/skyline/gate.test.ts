@@ -4,7 +4,7 @@ import test from "node:test";
 import { CHECKS } from "@/lib/cases";
 
 import { fitShot, project, toPose, viewProjection } from "./camera";
-import { SQUARE, castToHeight, field, gateCorners, gateShot, hangGate } from "./gate";
+import { SQUARE, castToHeight, field, gateCorners, gateShot, hangGate, over, squareOf } from "./gate";
 
 const view = { width: 1440, height: 900 };
 
@@ -65,4 +65,36 @@ test("a point cast onto the gate is seen through the pixel it was cast from", ()
     const back = project(viewProjection(pose, view.width / view.height), point, view.width, view.height);
     assert.ok(Math.hypot(back.x - px.x, back.y - px.y) < 0.01);
   }
+});
+
+/** Which of a product's cells a point on the gate lies in: its count from 0, or -1 outside them. */
+function cellAt(gate: ReturnType<typeof hangGate>, of: number, [x, , z]: readonly number[]) {
+  const { column, count } = gate.blocks[of];
+  const at = Math.floor((x - gate.x + (gate.columns * gate.pitch) / 2) / gate.pitch) - column;
+  const row = Math.floor((z - gate.z + (gate.rows * gate.pitch) / 2) / gate.pitch);
+  const nth = at * gate.rows + row;
+  return at < 0 || row < 0 || row >= gate.rows || nth >= count ? -1 : nth;
+}
+
+test("a commit that is stopped falls on a square its product has, however far off it was aimed", () => {
+  const gate = hangGate(field([410, 200, 33], 20), 60, [3, 15, -2]);
+  for (let of = 0; of < 3; of++) {
+    for (const x of [-90, -12, 0, 7.3, 26, 90]) {
+      for (const z of [-40, -9, -1.2, 4, 40]) {
+        const at = squareOf(gate, of, [x, 99, z]);
+        assert.ok(cellAt(gate, of, at) >= 0, `${of} from ${x}, ${z}`);
+        assert.equal(at[1], gate.y);
+      }
+    }
+  }
+  // Aimed at a square of its own it falls on just that one.
+  const own = squareOf(gate, 1, over(gate, 1, 0.42, 0.33));
+  assert.equal(cellAt(gate, 1, own), cellAt(gate, 1, over(gate, 1, 0.42, 0.33)));
+});
+
+test("a place over a product's squares runs from their first column to their last, and from the back to the front", () => {
+  const gate = hangGate(field([400, 200], 20), 60, [3, 15, -2]);
+  assert.equal(cellAt(gate, 1, over(gate, 1, 0.01, 0.01)), 0);
+  assert.equal(cellAt(gate, 1, over(gate, 1, 0.99, 0.99)), 199);
+  assert.equal(cellAt(gate, 1, over(gate, 1, 1.01, 0.5)), -1);
 });

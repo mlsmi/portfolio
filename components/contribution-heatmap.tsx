@@ -109,17 +109,20 @@ export function ContributionHeatmap({ days, products, legend }: { days: Contribu
           </svg>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Contributions by month</caption>
-        <tbody>
-          {[...months].map(([month, count]) => (
-            <tr key={month}>
-              <th scope="row">{month}</th>
-              <td>{count.toLocaleString("en-US")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Firefox would show the caption of a table that is hidden itself. */}
+      <div className="sr-only">
+        <table>
+          <caption>Contributions by month</caption>
+          <tbody>
+            {[...months].map(([month, count]) => (
+              <tr key={month}>
+                <th scope="row">{month}</th>
+                <td>{count.toLocaleString("en-US")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </CalendarReader>
   );
 }

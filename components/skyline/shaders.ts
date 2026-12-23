@@ -312,7 +312,8 @@ void main() {
  * 0 nothing, 1 a run up to uRead, 2 a light going round each ring,
  * 3 the one kind that uRead picks out (-1: all), 4 a reply on its way from
  * one of two models (reply-tower.ts), 5 a heap that is sorted, uRead of it
- * so far (import-field.ts).
+ * so far (import-field.ts), 6 a globe (globe.ts), 7 rings that a light goes
+ * round, uRead times so far (rings.ts).
  */
 export const SOLID_VS = `#version 300 es
 precision highp float;
@@ -325,8 +326,8 @@ layout(location=5) in vec4 iMeta;  // when it goes up, its place, its part, how 
 uniform mat4 uVP;
 uniform vec4 uAt;      // where the piece stands, and its turn
 uniform vec4 uGrown;   // per part: how far it has gone up
-uniform vec4 uSpun;    // per part: how far it has gone round, 0..1; of a reply: who writes it, who was cut off
-uniform vec4 uHead;    // where the third part is, and its turn; of a reply: how far each word on its way is; the kind picked out of a heap
+uniform vec4 uSpun;    // per part: how far it has gone round, 0..1; of a reply: who writes it, who was cut off; of a globe: its spin, and its lean in radians
+uniform vec4 uHead;    // where the third part is, and its turn; of a reply: how far each word on its way is; of a globe: the country and the kind picked out, or -1; else the kind
 uniform uvec2 uWords;  // a bit for each word of a reply: arrived, and written by the second model
 uniform float uMirror, uTime, uRead, uShine;
 uniform int uMode;
@@ -364,7 +365,34 @@ void main() {
     if (iSize.y > .5) light *= 1. + home * .5 * exp(-pow((fract(uTime * .085) * 2.2 - .4 - iMeta.x) * 9., 2.));
     solid = mix(1., solid, home);
   }
+  if (uMode == 7 && part == 0) {
+    // Read once: whatever has a fault falls over. Read again: what was put right is up.
+    float first = uRead - iMeta.x, again = first - 1.;
+    float fault = step(.5, iMeta.y), held = step(1.5, iMeta.y);
+    float down = clamp(first * 13., 0., 1.), mend = clamp(again * 9., 0., 1.);
+    // It speeds up as it goes, and settles; getting up takes longer.
+    float fell = down * down * (1. + .12 * sin(down * 9.4) * (1. - down)) * fault;
+    fell *= 1. - (1. - held) * mend * mend * (3. - 2. * mend);
+    lean = -fell * 1.5;
+    float seen = step(0., first), mended = (1. - held) * mend;
+    vec3 good = mix(vec3(.404, .878, .957), vec3(.86, .97, 1.), 1. - fault);
+    ink = mix(ink, mix(good, vec3(.949, .443, .514), fault * (1. - mended)), seen);
+    light *= mix(.34, mix(mix(.95, .62, fault), .66, fault * (1. - mended)), seen);
+    // The light itself, as it goes by.
+    float since = fract(uRead - iMeta.x);
+    light *= 1. + (uRead >= iMeta.x ? 1.5 * exp(-since * 16.) : 0.);
+    light *= uHead.x < 0. ? 1. : abs(iMeta.y - uHead.x) < .5 ? 1.35 : .2;
+  }
   vec3 size = vec3(iSize.x, tall * up, iSize.z);
+  if (uMode == 6) {
+    // Its cells come in from outside, the south first. The country picked out stands higher.
+    float mine = uHead.x < 0. ? 0. : step(abs(iMeta.y - uHead.x), .5) * step(.5, iMeta.z);
+    size *= vec3(up, 1. + 1.6 * mine, up);
+    at *= 1. + (1. - up) * .45;
+    light *= uHead.y < 0. || part == 0 ? 1. : abs(float(part) - 1. - uHead.y) < .5 ? 1.35 : .3;
+    light = mix(light, 1.1, mine);
+    ink = mix(ink, vec3(.93, .99, 1.), .75 * mine);
+  }
   vec3 p = aPos * size, n = aNormal;
   p.xy = leaned(p.xy, lean);
   n.xy = leaned(n.xy, lean);
@@ -375,10 +403,10 @@ void main() {
       p = turned(p + at, uHead.w);
       n = turned(n, uHead.w);
       at = uHead.xyz;
-    } else if (iMeta.y >= 0.) {
+    } else if (part == 0 && iMeta.y >= 0.) {
       // Read already, being read just now, or still to come.
       float since = uRead - iMeta.y;
-      light *= since >= 0. ? 1. + 2.4 * exp(-since * 110.) : .13;
+      light *= since >= 0. ? 1. + 2.4 * exp(-since * 110.) : .22;
     }
   } else if (uMode == 2) {
     light *= .34 + 1.15 * exp(-fract(uSpun[part] * 2.6 + float(part) * .37 - iMeta.y) * 5.5);
@@ -424,6 +452,16 @@ void main() {
     float gone = -uSpun[part] * 6.2831853;
     p.xy = leaned(p.xy, gone);
     n.xy = leaned(n.xy, gone);
+  } else if (uMode == 6) {
+    float gone = uSpun.x * 6.2831853 + (1. - up) * .9;
+    p = turned(p, gone);
+    n = turned(n, gone);
+    p.zy = leaned(p.zy, -uSpun.y);
+    n.zy = leaned(n.zy, -uSpun.y);
+  } else if (uMode == 7 && part == 1) {
+    float gone = uRead * 6.2831853 - iMeta.y;
+    p = turned(p, gone);
+    n = turned(n, gone);
   }
   p = turned(p, uAt.w) + uAt.xyz;
   n = turned(n, uAt.w);
@@ -447,6 +485,7 @@ flat in float vSolid;
 uniform vec3 uCam, uHaze;
 uniform vec2 uFog;
 uniform float uMirror, uAlpha;
+uniform float uAura;  // how much air it has round it, that glows at its edge
 out vec4 outColor;
 ${LIGHTS}
 void main() {
@@ -468,10 +507,67 @@ void main() {
   }
   float body = mix(.07 + .1 * step(.5, n.y), .5 + .5 * key + .14 * line, vSolid);
   col += vInk.rgb * vInk.a * max(body, line * (1. - vSolid * .5));
+  if (uAura > 0.) col += vec3(.09, .3, .38) * uAura * pow(1. - max(dot(n, normalize(uCam - vec3(vWorld.x, vWorld.y * uMirror, vWorld.z))), 0.), 3.5);
   float fog = smoothstep(uFog.x, uFog.y, distance(uCam, vWorld));
   col = mix(col, vec3(.018, .036, .056) + uHaze * .3, fog * .7);
   float a = uAlpha;
   if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .24) * .66;
+  outColor = vec4(col * a, a);
+}`;
+
+/**
+ * A board of dots that turn over (lib/skyline/dots.ts), on the same quad as a
+ * product's screen. The texture has a texel per dot: what it showed, and what
+ * it is going to: 0 dark, 1 lit, 2 lit as what a language adds.
+ */
+export const DOTS_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec3 vWorld;
+uniform highp usampler2D uDots;
+uniform vec3 uCam, uSize;
+uniform vec4 uAt;
+uniform float uMirror, uPower, uAlpha, uShine, uFlip;
+out vec4 outColor;
+${HASH}
+vec3 inkOf(uint what) {
+  return what == 0u ? vec3(.030, .046, .066) : what == 1u ? vec3(.80, .87, .92) : vec3(.404, .878, .957) * 1.12;
+}
+void main() {
+  if (vWorld.y * uMirror < 0.) discard;
+  vec3 n = vec3(sin(uAt.w), 0., cos(uAt.w));
+  vec2 count = vec2(textureSize(uDots, 0));
+  vec2 past = max(abs(vUv - .5) - .5, 0.) * uSize.xy;
+  float rim = max(past.x, past.y);
+  vec3 col;
+  if (dot(uCam - vWorld, n) < 0.) {
+    col = vec3(.014, .021, .034);
+  } else if (rim > 0.) {
+    float w = fwidth(rim) + 1e-4;
+    col = mix(vec3(.010, .016, .026), vec3(.26, .40, .48), smoothstep(uSize.z * .6 - w, uSize.z * .6 + w, rim) * uShine);
+  } else {
+    vec2 g = vec2(vUv.x, 1. - vUv.y) * count;
+    ivec2 id = clamp(ivec2(floor(g)), ivec2(0), ivec2(count) - 1);
+    uvec2 dot2 = texelFetch(uDots, id, 0).rg;
+    // They turn from the left to the right, never two quite together.
+    float order = float(id.x) / count.x * .72 + hash(vec2(id)) * .1;
+    float t = dot2.r == dot2.g ? 1. : clamp((uFlip - order) / .16, 0., 1.);
+    // Each turns about its own diagonal: narrow half way, and from there on it shows its other side.
+    vec2 f = fract(g) - .5;
+    vec2 across = vec2(f.x + f.y, f.y - f.x) * .7071;
+    float wide = max(abs(cos(t * 3.14159)), .06);
+    float d = length(vec2(across.x / wide, across.y));
+    float px = max(fwidth(g.x), fwidth(g.y));
+    float aa = px * .9 / wide;
+    float disc = 1. - smoothstep(.43 - aa, .43 + aa, d);
+    uint what = t < .5 ? dot2.r : dot2.g;
+    // Never read as flat: a little light from above, and the shade of the hole it sits in.
+    vec3 face = inkOf(what) * (1.04 - .24 * f.y) * (what == 0u ? 1. : uShine * uPower);
+    vec3 hole = vec3(.012, .019, .029);
+    col = mix(hole, face, mix(disc, .66, smoothstep(.5, 1.1, px)));
+  }
+  float a = uAlpha;
+  if (uMirror < 0.) a *= exp(-abs(vWorld.y) * .16) * .6;
   outColor = vec4(col * a, a);
 }`;
 
@@ -680,6 +776,7 @@ uniform sampler2D uScene, uBloom;
 uniform float uGlow, uTime;
 uniform vec3 uHaze;
 uniform vec4 uSky;  // horizon (NDC y), NDC to tangent, strength, camera height over the haze's reach
+uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and whether there is one
 out vec4 outColor;
 ${HASH}
 void main() {
@@ -695,5 +792,14 @@ void main() {
   s.a = mix(s.a, 1., picture);
   // A breath of grain on the city; in the sky just enough to hide banding.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.0055, .012, s.a) * step(.001, uGlow);
+  if (uHole.w > 0.) {
+    // As dark as the page, and as solid, but for where its words are read.
+    // A little of the scene's light falls on those.
+    float y = 1. - vUv.y;
+    c += vec3(5., 7., 13.) / 255. * (1. - s.a);
+    float gap = smoothstep(uHole.x, uHole.x + uHole.z, y) * (1. - smoothstep(uHole.y - uHole.z, uHole.y, y));
+    c = mix(c, uHaze * .3 * exp(-(y - uHole.x) * 9.), gap);
+    s.a = 1. - gap;
+  }
   outColor = vec4(c, s.a);
 }`;

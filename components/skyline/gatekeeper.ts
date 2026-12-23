@@ -18,6 +18,8 @@ type Moment = {
   at: number;
   flight: number;
   dt: number;
+  /** Of the window. */
+  height: number;
   /** No falling: everything is already where it ends. */
   still: boolean;
 };
@@ -38,20 +40,27 @@ export function gatekeeper(world: HTMLElement) {
   const guarded = Array.from(world.querySelectorAll<HTMLElement>("[data-world-block]"));
   const lights = guarded.map((_, i) => shade(i));
   let pointed = -1;
-  /** Seconds since the first of them began to fall, or -1. */
-  let falling = -1;
+  /** For how many seconds each of them has been falling: less than none while it waits for those before it, null before it is its turn at all. */
+  const falling = caught.map((): number | null => null);
 
   return {
     /** Everything it stops, and for how long it has been standing there. */
-    update({ stops }: Plan, { scenes, at, flight, dt, still }: Moment): GateState {
+    update({ stops }: Plan, { scenes, at, flight, dt, height, still }: Moment): GateState {
       const isGate = (scene?: Scene) => scene?.kind === "gate" || scene?.kind === "checks";
       const [here, next] = [scenes[at], scenes[at + 1]];
       const on = isGate(here) ? (isGate(next) ? 1 : 1 - ramp(flight, 0.06, 0.5)) : isGate(next) ? ramp(flight, 0.3, 0.62) : 0;
       // Seen from above, the squares are all there is.
       const above = here.kind === "checks" ? 1 : next?.kind === "checks" ? ramp(flight, 0.2, 0.9) : 0;
       const first = scenes.findIndex(({ kind }) => kind === "gate");
-      if (first >= 0 && at + flight >= first - 0.07) falling = still ? 99 : falling < 0 ? 0 : falling + dt;
-      else if (at + flight < first - 0.4) falling = -1;
+      const near = first >= 0 && at + flight >= first - 0.07;
+      const away = at + flight < first - 0.4;
+      falling.forEach((since, i) => {
+        if (away) falling[i] = null;
+        else if (still && near) falling[i] = 99;
+        else if (since !== null) falling[i] = since + dt;
+        // One after the other; under a strip each as its story comes in.
+        else if (near && (!scenes[first].strip || (caught[i].story?.getBoundingClientRect().top ?? 0) < height * 0.82)) falling[i] = scenes[first].strip ? 0 : -i * EVERY;
+      });
       const leaving = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : here.kind === "checks" ? 0 : 1;
       lights.forEach((light, i) => {
         const want = shade(i) * (pointed >= 0 && pointed !== i ? 0.28 : 1);
@@ -65,7 +74,7 @@ export function gatekeeper(world: HTMLElement) {
         lights,
         shown: leaving,
         stops: stops.map(([x, , z], i) => {
-          const since = falling - i * EVERY - FALL;
+          const since = (falling[i] ?? -9) - FALL;
           return { x, z, fallen: clamp01(1 + since / FALL) ** 1.7, since: Math.max(0, since) };
         }),
       };
@@ -87,12 +96,15 @@ export function gatekeeper(world: HTMLElement) {
       });
     },
 
-    /** Pointing at a product's count leaves the light on its squares alone. */
+    /** Pointing at a product's count, or at a story of its, leaves the light on its squares alone. */
     point(target: Element | null) {
       const block = target?.closest<HTMLElement>("[data-world-block]");
+      const story = target?.closest<HTMLElement>("[data-world-catch]");
+      const told = caught.find((item) => story && item.story === story);
       const was = pointed;
-      pointed = block ? guarded.indexOf(block) : -1;
+      pointed = block ? guarded.indexOf(block) : told ? Number(told.place.dataset.worldStop) : -1;
       if (pointed !== was) guarded.forEach((el, i) => (el.dataset.on = String(i === pointed)));
+      caught.forEach((item) => item.line && (item.line.dataset.dim = String(!!told && item !== told)));
     },
   };
 }

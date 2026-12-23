@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, PROPS, fly, linger, locate, ramp, screenState } from "./route";
+import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -44,11 +44,70 @@ test("fly starts and ends on its shots, whatever way it takes between them", () 
     near(at.pitch, want.pitch);
     near(at.yaw, want.yaw);
   }
-  const middle = fly(a, b, 0.5, way);
+  // Halfway there, which it is a little before half its time.
+  const half = 0.5 ** (1 / 0.82);
+  near(pace(half), 0.5);
+  const middle = fly(a, b, half, way);
   near(middle.distance, 30);
   near(middle.pitch, 16.5);
   near(middle.yaw, 30);
   assert.equal(fly(a, b, 0.5).distance, 20);
+});
+
+test("a flight sets off sooner than it lands, and never turns back", () => {
+  assert.deepEqual([pace(-1), pace(0), pace(1), pace(2)], [0, 0, 1, 1]);
+  let last = 0;
+  for (let t = 0.01; t < 1; t += 0.01) {
+    assert.ok(pace(t) > last, `at ${t}`);
+    last = pace(t);
+  }
+  assert.ok(pace(0.1) > 1 - pace(0.9));
+});
+
+test("after a jump the camera comes in on the last of the flight there, and nowhere else", () => {
+  assert.equal(approach(BEATS, 1000), 900 - 900 * 0.32);
+  assert.equal(approach(BEATS, 3000), 2800 - 900 * 0.32);
+  assert.equal(approach(BEATS, 0), 0, "there is no flight to the first");
+  assert.equal(approach(BEATS, 2000), 2000, "in the middle of a flight it is where it belongs");
+});
+
+const STEPS: Step[] = [
+  { from: 1000, until: 1800, leave: 1200 },
+  { from: 1800, until: 2800, turn: 2300, leave: 2300 },
+];
+
+test("in steps the camera rests on a view, and never in a flight", () => {
+  assert.equal(follow(STEPS, 400), 400);
+  assert.equal(follow(STEPS, 1000), 1000);
+  assert.equal(follow(STEPS, 1800), 1800);
+  assert.equal(follow(STEPS, 2800), 2800, "it goes on from where the steps end");
+  let last = 0;
+  for (let y = 0; y <= 3200; y += 5) {
+    const at = follow(STEPS, y);
+    assert.ok(at >= last, `back at ${y}`);
+    assert.ok(STEPS.every(({ until, leave }) => at <= leave + 1e-9 || at >= until), `in a flight at ${y}`);
+    last = at;
+  }
+  // Two views: it hardly moves on either, and crosses from one to the other where the second's words come in.
+  assert.ok(follow(STEPS, 2299) - follow(STEPS, 1800) <= 500 * 0.12);
+  assert.ok(follow(STEPS, 2799) - follow(STEPS, 2300) <= 500 * 0.12);
+  assert.ok(follow(STEPS, 2300) - follow(STEPS, 2299) > 500 * 0.7);
+});
+
+test("the spring gets there without going past, however long a frame takes", () => {
+  for (const dt of [1 / 120, 1 / 30, 1 / 8]) {
+    let [at, speed] = [0, 0];
+    for (let t = 0; t < 4; t += dt) {
+      const [next, faster] = spring(at, speed, 700, 3.1, dt);
+      assert.ok(next >= at && next <= 700, `${next} after ${at}`);
+      [at, speed] = [next, faster];
+    }
+    assert.ok(700 - at < 1, `still ${700 - at} away`);
+  }
+  const [once] = spring(0, 0, 700, 3.1, 0.1);
+  const [twice] = spring(...spring(0, 0, 700, 3.1, 0.05), 700, 3.1, 0.05);
+  assert.ok(Math.abs(once - twice) < 1e-9);
+  assert.ok(once < 700 * 0.05, "it sets off gently");
 });
 
 test("a flight that looks ahead turns to where it goes before it gets there", () => {

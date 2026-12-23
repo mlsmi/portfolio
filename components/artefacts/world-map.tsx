@@ -44,7 +44,7 @@ export function WorldMap() {
       <div className="enemies">
         <p>
           The game&rsquo;s own map, 128 by 128 tiles, with every building at its height.{" "}
-          <span className="if-flying">Point at an enemy to see where it lives.</span>
+          <span className="if-flying">Pick an enemy to see where it lives. </span>The number is its&nbsp;level.
         </p>
         <ol data-world-dry>
           {ENEMIES.map((enemy, i) => (

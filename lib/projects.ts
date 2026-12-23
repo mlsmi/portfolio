@@ -45,8 +45,8 @@ export type Project = {
   visit?: string;
   /** 2-3 headline metrics, value + short label. */
   metrics: ProjectMetric[];
-  /** The one engineering story worth telling; `{key}` tokens fill in like the metrics'. */
-  story: Array<{ label: string; text: string }>;
+  /** The one engineering story worth telling; `{key}` tokens fill in like the metrics'. On a phone one row stands `alone`, and the rest is with the details. */
+  story: Array<{ label: string; text: string; alone?: true }>;
   /** What it runs on, by its repository's own dependencies. The wall of the stack section ranks by it. */
   stack: string[];
   /** The owner's own commits (default branch) and PRs opened: the snapshot lib/live refreshes. */
@@ -59,8 +59,6 @@ export type Project = {
   since?: string;
   /** Absent for internal systems, which are drawn instead (`scale`). */
   picture?: Picture;
-  /** Lead projects get a stop of their own (components/stop.tsx), the rest share one (components/trio.tsx). */
-  lead?: boolean;
   /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
   scale?: { pages: number; routes: number; crons: number };
   /** Gameplay video, played on click (components/trailer.tsx). */
@@ -100,7 +98,7 @@ export const PROJECTS: Project[] = [
       { value: "8", label: "players in an online race" },
     ],
     story: [
-      { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run." },
+      { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run.", alone: true },
       { label: "Decision", text: "Send the driver’s inputs, not the result. The server drives them again and posts its own time." },
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
@@ -125,7 +123,6 @@ export const PROJECTS: Project[] = [
     contributions: { commits: 2607, prs: 471 },
     repo: "mlsmi/marsrally",
     since: "2026-04",
-    lead: true,
     youtubeId: "jPuZHK-mp8E",
   },
   {
@@ -144,12 +141,15 @@ export const PROJECTS: Project[] = [
     story: [
       { label: "Problem", text: "Any AI provider can fail in the middle of a sentence, and every reply has to be a safe one." },
       { label: "Decision", text: "Models run as A/B arms with failover, while a safety classifier reads along in real time." },
-      { label: "Result", text: "12 languages, an 18+ gate, a permanent lock for minors, and crisis lines for 173 countries." },
+      {
+        label: "Result",
+        text: "A provider can go down and the chat goes on, in 12 languages. Minors are locked out for good, and crisis lines cover 173 countries.",
+        alone: true,
+      },
     ],
     // The chat alone: no side menu, scrollbar or call panel.
-    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.0535, 0.56, 0.314] },
+    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.0535, 0.56, 0.314], tall: [0.1631, 0.0535, 0.303, 0.232] },
     stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "ElevenLabs", "Telegram bots"],
-    lead: true,
     contributions: { commits: 4862, prs: 932 },
   },
   {
@@ -171,10 +171,9 @@ export const PROJECTS: Project[] = [
     story: [
       { label: "Problem", text: "A video takes far longer to make than a photo. In one queue, slow clips would hold up everything behind them." },
       { label: "Decision", text: "Two cron lanes: casting, reference images and photos on one, video on the other." },
-      { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
+      { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing.", alone: true },
     ],
     stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
-    lead: true,
     contributions: { commits: 788, prs: 249 },
   },
   {
@@ -185,14 +184,14 @@ export const PROJECTS: Project[] = [
       "A directory of AI tools. An LLM pipeline researches, writes and checks every listing, and owners verify themselves with a badge.",
     url: "https://www.aiwizard.ai",
     metrics: [
-      { live: "aiwizard.tools", label: "tools, reviewed and sorted" },
-      { live: "aiwizard.categories", label: "categories on two levels" },
-      { live: "aiwizard.pages", label: "pages prerendered per build" },
+      { live: "aiwizard.tools", label: "tools reviewed" },
+      { live: "aiwizard.categories", label: "categories" },
+      { live: "aiwizard.pages", label: "pages per build" },
     ],
     story: [
       { label: "Problem", text: "The model could not say no. A domain for sale and an outage page each got a review." },
       { label: "Decision", text: "Every home page is checked before a model may read it, and every review again before it goes live." },
-      { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
+      { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source.", alone: true },
     ],
     // The front page's search, without the counts and sponsored tools under it.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.29, 0.04, 0.453, 0.315] },
@@ -215,7 +214,6 @@ export const PROJECTS: Project[] = [
       "Vitest",
       "GitHub Actions",
     ],
-    lead: true,
     contributions: { commits: 591, prs: 113 },
     repo: "mlsmi/aiwizard",
     since: "2026-01",
@@ -237,11 +235,10 @@ export const PROJECTS: Project[] = [
     story: [
       { label: "Problem", text: "If the server crashed after a pickup was saved but before the drop was, one sword had two owners." },
       { label: "Decision", text: "A drop leaves its owner’s database record first, and only then appears on the ground." },
-      { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
+      { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick.", alone: true },
     ],
     // The game world without the token strip and the side menu.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], gain: 1.7 },
-    lead: true,
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], tall: [0.25, 0.2, 0.68, 0.64], gain: 1.7 },
     stack: [
       "Next.js",
       "React",
@@ -275,13 +272,19 @@ export const PROJECTS: Project[] = [
       "How to buy bitcoin in every country, in {bbs.languages} languages. A second model tries to refute each translation.",
     url: "https://www.buybitcoinsmart.com",
     metrics: [
-      { live: "bbs.pages", label: "pages, of {bbs.types} types" },
+      // Counted in its repository on 8 December 2026: the site turns automated readers away, so this one cannot be read live.
+      { value: "64,979", label: "pages built, of {bbs.types} types" },
       { value: "~140", label: "Google clicks a day after three months" },
     ],
     story: [
       {
-        label: "No source, no page",
-        text: "83 of 232 countries have a tax guide, each quoting an official source. The rest say that none was found.",
+        label: "No source, no guide",
+        text: "A country gets a tax guide only where an official source can be quoted. Where there is none, its page says so.",
+        alone: true,
+      },
+      {
+        label: "The hard part",
+        text: "An empty list once dropped 4,112 of 5,217 pages from a build that reported success. A check that asks for real pages caught it.",
       },
     ],
     // The headline and what it promises.
@@ -311,7 +314,7 @@ export const PROJECTS: Project[] = [
     name: "AirdropStop",
     kind: "Crypto directory",
     pitch:
-      "Crypto airdrops, rebuilt from a lost database. Every fact is tied to a quote from the project’s own pages.",
+      "A directory of crypto airdrops. Every fact in it is tied to a quote from the project’s own pages.",
     url: "https://www.airdropstop.com",
     metrics: [
       { live: "airdropstop.tracked", label: "airdrops tracked, {airdropstop.live} live now" },
@@ -320,7 +323,12 @@ export const PROJECTS: Project[] = [
     story: [
       {
         label: "A reviewer told only to find faults",
-        text: "Of 483 AI drafts that passed, 370 had a blocking fault fixed first. Another 76 were held back.",
+        text: "It has read every AI draft here. What it blocks is fixed before it goes out, or held back.",
+        alone: true,
+      },
+      {
+        label: "The hard part",
+        text: "The first database was lost. Its pages came back word for word from a cache 615 days old, and every change is now a commit.",
       },
     ],
     // The status board.
@@ -344,10 +352,15 @@ export const PROJECTS: Project[] = [
       {
         label: "Grammar is data",
         text: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+        alone: true,
+      },
+      {
+        label: "The hard part",
+        text: "An empty page must never go live. A data error stops the release, and the last good site stays up.",
       },
     ],
     // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.098, 0.21, 0.48, 0.307] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.09, 0.212, 0.5, 0.185] },
     stack: [
       "Next.js",
       "React",

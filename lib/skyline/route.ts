@@ -35,6 +35,54 @@ export function locate(beats: Beat[], y: number): Place {
   return { at: 0, hold: 0, flight: 0 };
 }
 
+/** The part of a flight that is left to fly when the page has jumped. */
+const LANDS = 0.32;
+
+/** Where on its route the camera comes in when the page has jumped to `goal`: a little before that view, to land on it. */
+export function approach(beats: Beat[], goal: number): number {
+  const { at, flight } = locate(beats, goal);
+  if (at === 0 || flight > 0) return goal;
+  return beats[at].enter - (beats[at].enter - beats[at - 1].leave) * LANDS;
+}
+
+/**
+ * A stretch of the page over which the camera does not go along with the
+ * scroll: it rests on what the words there are about, and goes on by itself
+ * once the next ones come into the window. Upright windows are read like
+ * that (components/skyline/scenes.ts).
+ */
+export type Step = {
+  /** Scroll positions between which it applies; the next one starts where it ends. */
+  from: number;
+  until: number;
+  /** Where the second of its two views takes over, if it has two. */
+  turn?: number;
+  /** Its beat's end: from there to `until` lies the flight to the next one. */
+  leave: number;
+};
+
+/** The share of a beat with two views that each of them has for its slow move. */
+export const VIEW = 0.12;
+
+/** Where on its route the camera belongs, given how far the page has scrolled. It never rests in a flight. */
+export function follow(steps: Step[], scroll: number): number {
+  const step = steps.find(({ from, until }) => scroll >= from && scroll < until);
+  if (!step) return scroll;
+  const { from, until, turn, leave } = step;
+  const all = leave - from;
+  if (turn === undefined) return from + (all * (scroll - from)) / (until - from);
+  if (scroll < turn) return from + (all * VIEW * (scroll - from)) / (turn - from);
+  return leave - (all * VIEW * (until - scroll)) / (until - turn);
+}
+
+/** One frame on the way to `goal`, setting off gently and never past it: where it is then, and how fast. */
+export function spring(at: number, speed: number, goal: number, stiff: number, dt: number): [number, number] {
+  const off = at - goal;
+  const gone = Math.exp(-stiff * dt);
+  const push = (speed + stiff * off) * dt;
+  return [goal + (off + push) * gone, (speed - stiff * push) * gone];
+}
+
 /** How a flight leaves the straight line, at its middle. */
 export type Way = {
   /** Draws back by this much of the distance. */
@@ -45,6 +93,9 @@ export type Way = {
   swing: number;
   /** How much sooner it looks at where it goes than it gets there: 1 is twice as soon. */
   ahead?: number;
+  /** When the screens and set pieces it leaves go, and those it is for come, where not as usual. */
+  screens?: Cue;
+  props?: Cue;
 };
 
 export const STRAIGHT: Way = { back: 0, climb: 0, swing: 0 };
@@ -52,12 +103,15 @@ export const STRAIGHT: Way = { back: 0, climb: 0, swing: 0 };
 /** The lowest the camera goes on a flight, in world units over the floor. */
 const LOWEST = 1;
 
+/** How far along a flight is: it sets off with the scroll, and has time to settle. */
+export const pace = (t: number) => smooth(clamp01(t) ** 0.82);
+
 /** From one view to another in an arc, so a long move reads as a flight. */
 export function fly(from: Shot, to: Shot, t: number, way = STRAIGHT): Shot {
-  const e = smooth(t);
+  const e = pace(t);
   const arc = Math.sin(Math.PI * e);
   const mid = mixShot(from, to, e);
-  if (way.ahead) mid.target = mixShot(from, to, smooth(Math.min(1, t * (1 + way.ahead)))).target;
+  if (way.ahead) mid.target = mixShot(from, to, pace(t * (1 + way.ahead))).target;
   const distance = mid.distance * (1 + arc * way.back);
   const level = (Math.asin(Math.max(-1, Math.min(1, (LOWEST - mid.target[1]) / distance))) * 180) / Math.PI;
   return { ...mid, distance, pitch: Math.max(level, mid.pitch + arc * way.climb), yaw: mid.yaw + arc * way.swing };

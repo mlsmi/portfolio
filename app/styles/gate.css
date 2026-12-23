@@ -1,10 +1,5 @@
 /* Commits fall on the city through a plane of light, one square per test.
    What it stops stands above its story. */
-.gate {
-  --hold: 30svh;
-  --lap: 0;
-}
-
 .gate-pin {
   display: grid;
   grid-template-rows: auto minmax(calc(var(--air) * 15rem), 1fr) auto;
@@ -18,7 +13,7 @@
 }
 
 .gate h2 {
-  --far: 1.35;
+  --far: 1.25;
   --from: 0%;
   margin-left: -0.025em;
   font-size: clamp(2.75rem, 12vw, 4.5rem);
@@ -53,25 +48,6 @@
     rgb(var(--shade) / 0)
   );
   pointer-events: none;
-}
-
-/* No rain through the words. */
-@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
-  .world[data-live="full"] .gate-pin::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: 23rem;
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--shade) / 0),
-      rgb(var(--shade) / 0.86) 5rem,
-      rgb(var(--shade) / 0.8) 15rem,
-      rgb(var(--shade) / 0)
-    );
-    pointer-events: none;
-  }
 }
 
 /* The gate runs past both sides of the window. */
@@ -116,6 +92,10 @@
   opacity: 1;
 }
 
+.gate-stops i[data-dim="true"] {
+  opacity: 0.18;
+}
+
 /* What an agent said, and who stopped it. */
 .catches {
   display: grid;
@@ -133,6 +113,17 @@
 .catches li {
   border-top: 1px solid var(--line-strong);
   padding-top: 0.75rem;
+}
+
+/* The one that is pointed at has its product's squares to itself. */
+@media (hover: hover) {
+  .world[data-live="full"] .catches li {
+    transition: opacity 0.25s;
+  }
+
+  .world[data-live="full"] .catches:has(li:hover) li:not(:hover) {
+    opacity: 0.45;
+  }
 }
 
 .catch-claim {
@@ -225,6 +216,7 @@
   .gate {
     --hold: 44svh;
     --lap: 45;
+    --when: 0.42;
   }
 
   .gate-pin {

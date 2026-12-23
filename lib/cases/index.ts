@@ -1,3 +1,8 @@
+import type { Town } from "@/lib/skyline/dots";
+import type { World } from "@/lib/skyline/globe";
+
+import countries from "./countries.json";
+import globe from "./globe.json";
 import runTape from "./run-tape.json";
 
 /**
@@ -105,6 +110,33 @@ export const MAP = {
     [60, 50, 99, 87, 44],
     [8, 119, 127, 127, 56],
   ],
+  /** What the game calls them, in the same order. */
+  names: [
+    "Famous VC Coffee Shop",
+    "Golden Gate Bridge",
+    "Alcatraz",
+    "Bay Bridge",
+    "The Embarcadero",
+    "The Infinite Loop",
+    "The Data Center",
+    "Big Tech Campus",
+    "Marin Headlands",
+    "The Presidio",
+    "Golden Gate Park",
+    "Ocean Beach",
+    "The Sunset",
+    "SoMa",
+    "Berkeley Labs",
+    "Oakland Docks",
+    "Draper University",
+    "Hooli",
+    "Dolores Park",
+    "Mission District",
+    "Sand Hill Road",
+    "Stanford",
+    "The Baylands",
+    "Los Altos Hills",
+  ],
   /** Where the three bosses stand. */
   bosses: [
     [89, 11],
@@ -115,27 +147,25 @@ export const MAP = {
 } as const;
 
 /**
- * buybitcoinsmart: all 232 countries in the order of countries.json, 1
- * where an official source could be quoted and a tax guide is live
- * (content/taxes), 0 where research found none
+ * buybitcoinsmart: all 232 countries it covers, and the site its tax guide
+ * quotes where research found an official source (content/taxes, first
+ * source of each). The others say that none was found
  * (data/tax-research/coverage.md).
  */
-export const TAX_SOURCES =
-  "1000110011111000111101110110111001111000101000010101100001000010000111000010010100000001011100010010100010010100001110100000001001000000000000010010000101100000100011010111010001101010010110010010001100010000000000001011000000000001";
+export const COUNTRIES: Array<{ name: string; source?: string }> = (countries as string[][]).map(([name, source]) => ({ name, source }));
 
-/** AirdropStop: one published record and the sentence it stands on (data/airdrop-research/uniswap.md). */
-export const QUOTE = {
-  project: "Uniswap",
-  status: "Ended",
-  quote: "The UNI token airdrop was held on September 1, 2020, at 12:00 am UTC.",
-  /** The words of it that carry the status. */
-  because: "was held on September 1, 2020",
-  source: "support.uniswap.org",
-  checked: "2026-10-29",
-};
+/** Their land in cells of two degrees, from Natural Earth's shapes (public domain). Every one of them has at least one. */
+export const WORLD: World = globe;
+
+/**
+ * AirdropStop: what a reviewer that is told only to find faults made of the
+ * drafts another model had written (data/airdrop-pipeline): 483 passed, 370
+ * of them only once a blocking fault was fixed, and 76 were held back.
+ */
+export const REVIEW = { clean: 113, fixed: 370, held: 76 } as const;
 
 /** Ilusalong24: "in this town", as stored by hand (lib/seo-content.ts, lib/i18n/taxonomy), and the names they start from. */
-export const TOWNS: Array<{ name: string; et: string; ruName: string; ru: string; fiName: string; fi: string }> = [
+export const TOWNS: Town[] = [
   { name: "Tallinn", et: "Tallinnas", ruName: "Таллинн", ru: "в Таллинне", fiName: "Tallinna", fi: "Tallinnassa" },
   { name: "Tartu", et: "Tartus", ruName: "Тарту", ru: "в Тарту", fiName: "Tartto", fi: "Tartossa" },
   { name: "Narva", et: "Narvas", ruName: "Нарва", ru: "в Нарве", fiName: "Narva", fi: "Narvassa" },
@@ -145,34 +175,39 @@ export const TOWNS: Array<{ name: string; et: string; ruName: string; ru: string
 /**
  * What agents got wrong, and what caught it. Sources, in order: Mars
  * Rally's public blog post on building with agents and lib/changelog.ts;
- * Ilusalong24's docs/imports/2026-11-11-address-audit.md;
- * buybitcoinsmart's data/tax-research/drafts/G11-LOG.md; Mars Rally's
- * tools/codriver-voice/README.md.
+ * Mars Rally's tools/codriver-voice/README.md; Ilusalong24's
+ * docs/imports/2026-11-11-address-audit.md; buybitcoinsmart's
+ * data/tax-research/drafts/G11-LOG.md. They stand in the order of their
+ * products' squares, so that no line crosses another.
  */
-export const CATCHES: Array<{ said: string; claim: string; caught: string; what: string }> = [
+export const CATCHES: Array<{ product: string; said: string; claim: string; caught: string; what: string }> = [
   {
+    product: "Mars Rally",
     said: "Mars Rally’s agents said",
     claim: "The leaderboard is done.",
     caught: "an audit I asked for",
     what: "None of the agents that built it mentioned that anyone could post a time. Now the server drives every run again before it counts.",
   },
   {
+    product: "Mars Rally",
+    said: "Mars Rally’s voice generator said",
+    claim: "501 voice\u00a0lines, recorded.",
+    caught: "a speech recogniser",
+    what: "It wrote down what it heard. Four takes said something other than the script. The other 497 are in the game.",
+  },
+  {
+    product: "Ilusalong24",
     said: "An agent’s audit of Ilusalong24 said",
     claim: "Unpublish these three branches.",
     caught: "me",
     what: "All three are real. The rule it has followed since: a second address is not a move unless the salon’s own site says so.",
   },
   {
+    product: "buybitcoinsmart",
     said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact checked.",
     caught: "an agent told to refute",
     what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
-  },
-  {
-    said: "Mars Rally’s voice generator said",
-    claim: "501 voice\u00a0lines, recorded.",
-    caught: "a speech recogniser",
-    what: "It wrote down what it heard. Four takes said something other than the script, and were recorded again.",
   },
 ];
 

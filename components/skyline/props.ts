@@ -1,17 +1,26 @@
-import { ENEMIES, IMPORT, MAP, RUN } from "@/lib/cases";
+import { COUNTRIES, ENEMIES, IMPORT, MAP, REVIEW, RUN, TOWNS, WORLD } from "@/lib/cases";
+import { HAUNTS } from "@/lib/cases/haunts";
 import runPath from "@/lib/cases/run-path.json";
 import valley from "@/lib/cases/valley.json";
 import { WORDS } from "@/lib/failover";
 import type { Tower } from "@/lib/skyline/camera";
 import { cablePiece } from "@/lib/skyline/cable";
+import { boardFor, boardPiece, signOf } from "@/lib/skyline/dots";
+import { globePiece } from "@/lib/skyline/globe";
 import { importField } from "@/lib/skyline/import-field";
 import { plotPiece, roadPiece, valleyPiece, wheelPiece } from "@/lib/skyline/pieces";
 import { replyTower } from "@/lib/skyline/reply-tower";
+import { reviewRings } from "@/lib/skyline/rings";
 
-import { type Pieces, footOf, screenAt } from "./scenes";
+import { BOARD, GLOBE, type Pieces, footOf, screenAt } from "./scenes";
 
 /** Metres of the rally stage to one unit of the city, and how much its climbs are raised. */
 const ROAD = { metres: 47.6, lift: 1.6 };
+
+/** The towns' signs, the board they fit on, and how high that is in the city. */
+export const SIGNS = TOWNS.map(signOf);
+export const DOTS = boardFor(SIGNS);
+export const BOARD_HIGH = (BOARD.width * DOTS.rows) / DOTS.columns;
 
 /**
  * The set pieces, built from the products' own data. `wide` lays the run
@@ -38,8 +47,16 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
       valley,
       ENEMIES.map((enemy) => enemy.level),
       MAP.spawn,
+      HAUNTS.map((haunt) => haunt.at),
     ),
     plot: plotPiece(tallest, wide ? tallest : 3),
     cable: cablePiece(footOf(admin), footOf(chat, 0.52), crons),
+    globe: globePiece(
+      WORLD,
+      COUNTRIES.map((country) => !!country.source),
+      GLOBE.radius,
+    ),
+    rings: reviewRings(REVIEW, { rings: 8, inner: 2.2, step: 0.78 }),
+    board: boardPiece(BOARD.width, BOARD_HIGH, BOARD.foot),
   };
 }

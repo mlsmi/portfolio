@@ -6,8 +6,7 @@
   padding-block: calc(var(--air) * 5.75rem) calc(var(--air) * clamp(1.25rem, 3.4svh, 2.25rem));
 }
 
-.scene-title,
-.trio-heading {
+.scene-title {
   --far: 1.35;
   --from: 0%;
 }
@@ -91,7 +90,7 @@
 /* Darkness for the words to stand on. Every one of these runs on past the
    window, above and below, by --past, and fades there: no edge shows as it
    scrolls in. */
-.world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .trio-pin, .stack-pin)::before,
+.world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .stack-pin)::before,
 .world[data-live="full"] .ride-pin::after {
   --past: 40svh;
   content: "";
@@ -106,28 +105,37 @@
 
 /* Where one makes way like any page, what stands under it has its own words, or a picture. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
-  .world[data-live="full"] :is(.overview-pin, .run-pin)::before {
+  .world[data-live="full"] .overview-pin::before {
     --past: 4rem;
+  }
+}
+
+/* Without scroll timelines they cannot come and go with the words, so each keeps to its own section. */
+@supports not (animation-timeline: view()) {
+  .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .stack-pin)::before,
+  .world[data-live="full"] .ride-pin::after {
+    --past: 0svh;
+    mask-image: linear-gradient(to bottom, transparent, #000 10svh, #000 95svh, transparent);
   }
 }
 
 .world[data-live="full"] .ride-pin::before {
   background: linear-gradient(
     to bottom,
-    rgb(var(--shade) / 0.88) 40svh,
-    rgb(var(--shade) / 0.8) calc(40svh + 14rem),
-    rgb(var(--shade) / 0.4) calc(40svh + 17.5rem),
-    rgb(var(--shade) / 0) calc(40svh + 23rem)
+    rgb(var(--shade) / 0.88) var(--past),
+    rgb(var(--shade) / 0.8) calc(var(--past) + 14rem),
+    rgb(var(--shade) / 0.4) calc(var(--past) + 17.5rem),
+    rgb(var(--shade) / 0) calc(var(--past) + 23rem)
   );
 }
 
 .world[data-live="full"] .ride-pin::after {
   background: linear-gradient(
     to top,
-    rgb(var(--shade) / 0.86) 40svh,
-    rgb(var(--shade) / 0.66) 53svh,
-    rgb(var(--shade) / 0.24) 70svh,
-    rgb(var(--shade) / 0) 86svh
+    rgb(var(--shade) / 0.86) var(--past),
+    rgb(var(--shade) / 0.66) calc(var(--past) + 13svh),
+    rgb(var(--shade) / 0.24) calc(var(--past) + 30svh),
+    rgb(var(--shade) / 0) calc(var(--past) + 46svh)
   );
 }
 
@@ -174,12 +182,28 @@
   .world[data-live="full"] .ride-pin::after {
     background:
       radial-gradient(
-        ellipse 62vw 62svh at 0 calc(100% - 40svh),
+        ellipse 62vw 62svh at 0 calc(100% - var(--past)),
         rgb(var(--shade) / 0.9),
         rgb(var(--shade) / 0.72) 38%,
         rgb(var(--shade) / 0.3) 70%,
         rgb(var(--shade) / 0)
       ),
-      linear-gradient(to top, rgb(var(--shade) / 0.66) 40svh, rgb(var(--shade) / 0.3) 56svh, rgb(var(--shade) / 0) 74svh);
+      linear-gradient(
+        to top,
+        rgb(var(--shade) / 0.66) var(--past),
+        rgb(var(--shade) / 0.3) calc(var(--past) + 16svh),
+        rgb(var(--shade) / 0) calc(var(--past) + 34svh)
+      );
+  }
+}
+
+/* A pointer finds that out by itself. */
+.ride-tap {
+  display: none;
+}
+
+@media (hover: none) {
+  .world[data-live="full"] .ride-tap {
+    display: inline;
   }
 }

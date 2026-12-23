@@ -263,7 +263,7 @@
     padding: 0;
   }
 
-  .world:not([data-flat]) :is(.failover-view, .failover-parts, .failover .artefact-aside, .import-squares) {
+  .world:not([data-flat]) :is(.failover-view, .failover-parts, .import-squares) {
     display: none;
   }
 
@@ -301,27 +301,83 @@
     }
   }
 
-  /* What became of the tiles, in two columns; why is on the sheet. */
-  @media (max-width: 47.99rem) {
+  @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+    /* What became of the tiles, a line for each: a thumb on one singles its tiles out. */
     .world:not([data-flat]) .import dl {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.625rem 1.25rem;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
     }
 
     .world:not([data-flat]) .import dl > div {
-      display: flex;
-      flex-direction: row-reverse;
-      align-items: baseline;
-      justify-content: flex-end;
-      gap: 0.5rem;
+      display: grid;
+      min-height: 2.75rem;
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      align-items: center;
+      padding-block: 0.25rem;
     }
 
-    .world:not([data-flat]) .import dt span {
-      display: none;
+    .world:not([data-flat]) .import dd {
+      order: -1;
+      font-size: 1.375rem;
     }
 
-    .world:not([data-flat]) .import dl > [data-part="published"] {
-      grid-column: 1 / -1;
+    .world:not([data-flat]) .import dt b {
+      display: block;
+      font-size: var(--note);
+    }
+
+    /* The whole roster would be a screenful: it runs on to the side, two at a time. */
+    .world:not([data-flat]) .enemies ol {
+      display: grid;
+      grid-template-rows: repeat(2, auto);
+      grid-template-columns: none;
+      grid-auto-columns: max-content;
+      grid-auto-flow: column;
+      gap: 0.375rem;
+      overflow-x: auto;
+      padding-right: 3.5rem;
+      scroll-padding-inline: 0 3.5rem;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
+    }
+
+    .world:not([data-flat]) .enemies button {
+      border: 1px solid var(--line-strong);
+      padding-inline: 0.75rem;
+    }
+
+    .world:not([data-flat]) .enemies button[data-on="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .world:not([data-flat]) .lanes {
+      gap: 0.625rem;
+    }
+
+    .world:not([data-flat]) .lane {
+      gap: 0.25rem;
+      font-size: var(--note);
+    }
+
+    .world:not([data-flat]) .lane p {
+      font-size: inherit;
+    }
+
+    .world:not([data-flat]) .lane-track {
+      height: 1.375rem;
+    }
+
+    .world:not([data-flat]) .lane-track i {
+      margin-block: 0.25rem;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .world:not([data-flat]) .enemies ol {
+      margin-inline: calc(-1 * var(--gutter));
+      padding-left: var(--gutter);
+      scroll-padding-inline: var(--gutter) 3.5rem;
     }
   }
 
@@ -367,10 +423,49 @@
       }
     }
 
+    /* Under them the run's name, and what the counts are the end of. */
+    .world:not([data-flat]) .import {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
+      column-gap: 2rem;
+    }
+
+    .world:not([data-flat]) .import dl:not(.import-story) {
+      grid-column: 1 / -1;
+    }
+
     .world:not([data-flat]) .import .artefact-title {
       order: 1;
+      align-self: end;
       color: var(--muted);
       font-weight: 400;
+    }
+
+    .world:not([data-flat]) .import dl.import-story {
+      display: grid;
+      height: auto;
+      order: 1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem;
+      font-size: var(--note);
+      line-height: 1.45;
+    }
+
+    .world:not([data-flat]) .import dl.import-story > div {
+      position: static;
+      display: block;
+      width: auto;
+      font-size: inherit;
+      line-height: inherit;
+      transform: none;
+    }
+
+    .world:not([data-flat]) .import dl.import-story :is(dt, dd) {
+      font-size: inherit;
+      line-height: inherit;
+    }
+
+    .world:not([data-flat]) .import dl.import-story dt {
+      color: var(--ink);
     }
   }
 }
@@ -456,7 +551,7 @@
 }
 
 .import [data-part="published"] {
-  --part: var(--accent);
+  --part: #dbf7ff;
 }
 
 .import [data-part="copied"] {
@@ -464,7 +559,7 @@
 }
 
 .import [data-part="empty"] {
-  --part: #dbe4ef;
+  --part: #7fa8dc;
 }
 
 .import [data-part="known"] {
@@ -475,9 +570,16 @@
   --part: rgb(148 163 184 / 0.18);
 }
 
-.import path {
+.import rect {
   fill: var(--part);
+}
+
+.import path {
   transition: opacity 0.25s;
+}
+
+.import dl.import-story {
+  display: none;
 }
 
 .import dl {
@@ -631,6 +733,7 @@
 /* The game's world: flat here, a model in the city. */
 .worldmap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -654,6 +757,7 @@
   color: #b3bfcf;
   font-size: 0.9375rem;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .enemies ol {
@@ -763,68 +867,66 @@
   }
 }
 
-/* 232 squares, and the one that is pointed at by name. */
-.sources svg {
-  display: block;
-  width: 100%;
-  cursor: crosshair;
-}
-
-.sources p {
-  text-wrap: balance;
-  margin-top: 0.625rem;
-  color: var(--muted);
-  font-size: var(--small);
-}
-
-.sources b {
-  margin-right: 0.25rem;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* A sentence, and the status it carries. */
-.quote {
+/* What the parts of a set piece stand for, and how many there are of each.
+   Pointing at one singles its parts out in the city. */
+.kinds {
   display: grid;
-  gap: 0.875rem;
+  gap: 1rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 
-.quote p {
+.kinds > div {
+  --part: var(--accent);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 1.0625rem;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  border-top: 2px solid var(--part);
+  padding-top: 0.625rem;
+  transition: opacity 0.25s;
 }
 
-.quote p b {
-  font-weight: 600;
+.kinds [data-kind="clean"] {
+  --part: #dbe4ef;
 }
 
-.quote p span {
-  border: 1px solid var(--accent);
-  padding: 0.125rem 0.625rem;
-  color: var(--accent);
-  font-size: var(--note);
+.kinds [data-kind="held"] {
+  --part: var(--error);
 }
 
-.quote blockquote {
+.kinds [data-kind="dark"] {
+  --part: rgb(148 163 184 / 0.44);
+}
+
+.kinds dt {
   color: #b3bfcf;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-
-.quote mark {
-  background: var(--accent-soft);
-  color: var(--ink);
-  box-shadow: 0 1px 0 var(--accent);
-}
-
-.quote figcaption {
-  color: var(--muted);
   font-size: var(--small);
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
-.grammar {
+.kinds dd {
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+}
+
+.world[data-live="full"] :is(.kinds, .import dl):has([data-on="true"]) > :not([data-on="true"]) {
+  opacity: 0.45;
+}
+
+/* The world laid flat, for the page without the globe. */
+.sources {
+  display: grid;
+  gap: 1rem;
+}
+
+.sources img {
+  width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+
+.grammar table {
   width: 100%;
   font-size: 0.9375rem;
   line-height: 1.3;
@@ -840,8 +942,7 @@
   font-size: var(--small);
 }
 
-.grammar th,
-.grammar td {
+.grammar :is(th, td) {
   padding: 0.3125rem 0.5rem 0.3125rem 0;
 }
 
@@ -855,7 +956,79 @@
 }
 
 @media (max-width: 90rem) {
-  .grammar {
+  .grammar table {
     font-size: var(--note);
+  }
+}
+
+/* Which town the board shows. */
+.towns {
+  display: none;
+  gap: 0.625rem;
+}
+
+.towns p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: #b3bfcf;
+  font-size: var(--small);
+}
+
+.towns i {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.towns > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.towns button {
+  min-height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  margin-left: -1px;
+  background: rgb(var(--shade) / 0.6);
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.towns button:first-child {
+  margin-left: 0;
+}
+
+.towns button:hover {
+  color: var(--ink);
+}
+
+.towns button[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* In the city the board has the words: the table stays for whoever cannot see it. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+  .world:not([data-flat]) .grammar table {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .world:not([data-flat]) .towns {
+    display: grid;
   }
 }

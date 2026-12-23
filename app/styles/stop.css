@@ -1,16 +1,15 @@
-.stop,
-.trio {
-  --hold: 0svh;
-  --lap: 0;
-}
-
-.run {
-  --hold: 22svh;
-  --lap: 0;
-}
-
 .stop-pin {
   padding: 5rem var(--gutter) 3rem;
+}
+
+.stop-screen {
+  position: relative;
+}
+
+/* Where what is built stands: all of it, unless its screen has a place of its own beside it. */
+.stop-room {
+  position: absolute;
+  inset: 0;
 }
 
 .stop-copy {
@@ -119,157 +118,6 @@
   margin-top: 2rem;
 }
 
-/* On phones the screen holds at the top and the copy slides over it. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-width: 63.99rem),
-  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-aspect-ratio: 1/1) {
-  .world:not([data-flat]) .stop-pin,
-  .world:not([data-flat]) .trio-pin {
-    position: relative;
-    top: 0;
-    min-height: 0;
-  }
-
-  .world:not([data-flat]) .stop-pin {
-    padding: 5.25rem 0 0;
-    z-index: auto;
-  }
-
-  .world:not([data-flat]) .stop-screen {
-    position: sticky;
-    top: 5.25rem;
-    z-index: 3;
-    padding-inline: var(--gutter);
-  }
-
-  /* What is built gets more room than a picture. */
-  .world:not([data-flat]) .stop:not([data-look="screen"]) .stop-screen {
-    height: 42svh;
-    padding: 0;
-  }
-
-  .world:not([data-flat]) .stop:not([data-look="field"]) .stop-copy {
-    padding-bottom: 3.5rem;
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--shade) / 0),
-      rgb(var(--shade) / 0.94) 3.5rem,
-      rgb(var(--shade) / 0.94) calc(100% - 3.5rem),
-      rgb(var(--shade) / 0)
-    );
-  }
-
-  /* This one's story starts here, and the run after it tells the rest. */
-  .world:not([data-flat]) .stop[data-look="screen"] {
-    --sheet-story: grid;
-  }
-
-  .world:not([data-flat]) .stop[data-look="screen"] .stop-copy > .story > :not(:first-child) {
-    display: none;
-  }
-
-  /* One drawing each: these set pieces need none beside them. */
-  .world:not([data-flat]) :is([data-look="wheel"], [data-look="valley"]) .stop-artefact {
-    display: none;
-  }
-
-  .world:not([data-flat]) .stop-copy {
-    padding: 4rem var(--gutter) 1.5rem;
-    background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 3.5rem);
-  }
-
-  .world:not([data-flat]) .stop-artefact {
-    margin-top: 0;
-    padding: 0 var(--gutter) 3rem;
-    background: linear-gradient(to top, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 3rem);
-  }
-
-  /* The caption stands on the floor in front of the tower, and the words under it follow at once. */
-  .world:not([data-flat]) .stop[data-look="tower"] .stop-artefact {
-    margin-top: -2.25rem;
-    padding-block: 2.5rem 0;
-    background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 2.5rem);
-  }
-
-  .world:not([data-flat]) .stop[data-look="tower"] .stop-copy {
-    padding-top: 1.75rem;
-    background: linear-gradient(to bottom, rgb(var(--shade) / 0.94) calc(100% - 3.5rem), rgb(var(--shade) / 0));
-  }
-
-  /* An upright tablet has room for all of it. */
-  @media (min-width: 48rem) {
-    .world:not([data-flat]) .stop-pin {
-      min-height: 100svh;
-    }
-
-    .world:not([data-flat]) .stop[data-look="screen"] {
-      --sheet-story: none;
-    }
-
-    .world:not([data-flat]) .stop[data-look="screen"] .stop-copy > .story > :not(:first-child) {
-      display: block;
-    }
-  }
-
-  /* The sheet is taller than the window: it scrolls, and does not fade. */
-  .world[data-live="full"] .stop-pin,
-  .world[data-live="full"] .trio-pin,
-  .world[data-live="full"] .stop .cascade > *,
-  .world[data-live="full"] .stop .beat-copy,
-  .world[data-live="full"] .trio .cascade > *,
-  .world[data-live="full"] .trio .beat-copy,
-  .world[data-live="full"] .trio .herald,
-  .world[data-live="full"] .trio .screen-note {
-    animation: none;
-  }
-
-  /* The gate holds, but after something that does not: there is nothing to
-     fly away from, so it comes in like any page. */
-  .world[data-live="full"] .trio + .gate .pin {
-    animation: stay-out linear;
-    animation-timeline: --beat;
-    animation-range: exit 0% exit 30%;
-  }
-
-  .world[data-live="full"] .trio + .gate :is(.beat-copy:not(.cascade), .cascade > *) {
-    animation: copy-out linear forwards;
-    animation-timeline: --beat;
-    animation-range: exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
-  }
-
-  /* The index leaves like one, with the first product coming up under it.
-     The run does both (scenes.ts has the same: `comes` and `goes`). */
-  .world[data-live="full"] .overview .pin {
-    animation: stay-in linear;
-    animation-timeline: --beat;
-    animation-range: entry calc((var(--lap) + var(--leg) * 0.2) * 1%) entry 100%;
-  }
-
-  .world[data-live="full"] .overview .overview-pin::before {
-    animation: shade-in linear both;
-    animation-timeline: --beat;
-  }
-
-  .world[data-live="full"] .overview :is(.beat-copy:not(.cascade), .cascade > *) {
-    animation-name: copy-in;
-  }
-
-  .world[data-live="full"] .overview .pin .herald {
-    animation-name: herald;
-  }
-
-  .world[data-live="full"] .stop + .run :is(.pin, .beat-copy, .cascade > *),
-  .world[data-live="full"] .stop + .run .run-pin::before {
-    animation: none;
-  }
-
-  /* Gone with the screen it belongs to, once the copy has covered that. */
-  .world[data-live="full"] .stop .screen-note {
-    animation-range:
-      entry 78% entry 96%,
-      contain 2% contain 14%;
-  }
-}
-
 /* A phone held sideways: the whole picture, and the words beside it. */
 @media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 29.99rem) {
   .stop-pin {
@@ -305,8 +153,7 @@
      down from their first line, clear of the header, and wait where the
      words before them stood on the same side. */
   .stop,
-  .run,
-  .trio {
+  .run {
     --hold: 56svh;
     --lap: 45;
     --from: 0%;
@@ -323,24 +170,62 @@
     --when: 0.34;
   }
 
+  /* Copy on the right: what the flight is for crosses the window to its
+     place on the left, and the name follows it in. */
+  .stop[data-side="left"] {
+    --when: 0.5;
+    --aside: 24vw;
+    --far: 1;
+  }
+
+  /* From here it is only a step to the next. */
   .stop[data-look="tower"] {
     --hold: 62svh;
+    --gone: 8;
   }
 
   .stop[data-look="wheel"] {
     --hold: 48svh;
     --lap: 60;
+    --when: 0.3;
+    --far: 1.25;
+  }
+
+  .stop[data-look="field"] {
     --when: 0.4;
+    --then: 0.58;
+  }
+
+  .stop[data-look="valley"] {
+    --when: 0.5;
+    --far: 1.25;
+  }
+
+  /* Its map goes by where they stand. */
+  .stop[data-look="valley"] .stop-artefact {
+    --then: 0.7;
+  }
+
+  /* As wide as its place. */
+  .stop[data-look="globe"] {
+    --aside: 3vw;
+  }
+
+  /* Three alike in what they are, so they go by quicker than the five before. */
+  .stop:is([data-look="globe"], [data-look="rings"], [data-look="board"]) {
+    --hold: 46svh;
+  }
+
+  /* The globe leaves on this side, the rings where the next name stands. */
+  .stop:is([data-look="rings"], [data-look="board"]) {
+    --when: 0.54;
+    --aside: 0rem;
+    --far: 1.25;
   }
 
   /* The counts wait until the tiles they are under are near their places. */
   .stop[data-look="field"] .stop-artefact {
     --n: 5;
-  }
-
-  .trio {
-    --lap: 40;
-    --when: 0.3;
   }
 
   .stop-pin {
@@ -417,6 +302,101 @@
     .world:not([data-flat]) .stop[data-look="field"] {
       --story: none;
       --sheet-story: grid;
+    }
+  }
+
+  /* The last three stand free, and the product's own picture is a small
+     screen on the floor beside them. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-flat]) .stop[data-look="globe"] .stop-screen {
+      align-content: end;
+      justify-content: end;
+    }
+
+    .world:not([data-flat]) .stop[data-look="globe"] .stop-room {
+      inset: 0 5cqw 20cqh 0;
+    }
+
+    .world:not([data-flat]) .stop[data-look="globe"] .screen-figure {
+      width: min(52cqw, 27rem);
+      margin-bottom: 3cqh;
+    }
+
+    .world:not([data-flat]) .stop[data-look="rings"] .stop-screen {
+      align-content: start;
+      justify-content: center;
+    }
+
+    .world:not([data-flat]) .stop[data-look="rings"] .stop-room {
+      inset: 24cqh 1cqw 0;
+    }
+
+    .world:not([data-flat]) .stop[data-look="rings"] .screen-figure {
+      width: min(42cqw, 22rem);
+      margin-top: 4cqh;
+    }
+
+    /* A board across the window, and the words under it in two columns. */
+    .world:not([data-flat]) .stop[data-look="board"] .stop-pin {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28%);
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "screen screen"
+        "copy copy";
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-screen {
+      align-content: end;
+      justify-content: end;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-room {
+      inset: 0 32cqw 0 0;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .screen-figure {
+      width: 25cqw;
+      margin-right: 1.5cqw;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-artefact {
+      grid-row: 1;
+      grid-column: 2;
+      align-self: start;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .towns > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .towns button {
+      min-height: clamp(2.25rem, 5svh, 2.75rem);
+      margin: -1px 0 0;
+      padding-inline: 0.875rem;
+      text-align: left;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-copy {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      column-gap: clamp(2.5rem, 4.5vw, 5rem);
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > :is(.metrics, .story) {
+      grid-column: 2;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > h3 {
+      align-self: end;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > .metrics {
+      grid-row: 1;
+      align-self: end;
+    }
+
+    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > .story {
+      grid-row: 2 / span 2;
+      align-content: start;
     }
   }
 
@@ -518,6 +498,16 @@
     background:
       radial-gradient(var(--dark, 48% 56% at 84% 24%), rgb(var(--shade) / 0.92) 34%, rgb(var(--shade) / 0)),
       linear-gradient(to top, rgb(var(--shade) / 0.9) 6%, rgb(var(--shade) / 0) 20%);
+  }
+
+  .world[data-live="full"] .stop[data-look="board"] .stop-pin::before {
+    background: linear-gradient(
+      to top,
+      rgb(var(--shade) / 0.94) 36%,
+      rgb(var(--shade) / 0.8) 38.5%,
+      rgb(var(--shade) / 0.3) 41%,
+      rgb(var(--shade) / 0) 43.5%
+    );
   }
 
   /* In a low window the copy comes down to where the tiles begin. */

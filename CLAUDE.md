@@ -72,7 +72,9 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
   (`lib/skyline/pieces.ts`) are built from the products' own data.
   One tower per calendar day, always the real counts; the city and the SVG
   calendar share `lib/github/calendar.ts`. The hero name sits behind the
-  canvas, so nothing around it may open a stacking context. After touching
+  canvas, so nothing around it may open a stacking context. In upright
+  windows the products, the method and the stack share a strip of city along
+  the top (`app/styles/strip.css`, `Plan.steps` in `scenes.ts`). After touching
   any of it, check 1440, 1280x720 and 390 wide (also 390x664, an iPhone with
   Safari's bars out, 844x390, one on its side, and a tablet such as
   1180x820), reduced motion, no WebGL, no JS, and that `/#contact` still

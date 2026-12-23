@@ -17,7 +17,7 @@ export function Ride({ data }: { data: ContributionData }) {
             Every tower is one day.
           </h2>
           <p data-world-dry className="scene-text">
-            As tall as what shipped on it, by me and the agents I direct.
+            As tall as what shipped on it, by me and the agents I direct. <span className="ride-tap">Tap one for its&nbsp;day.</span>
           </p>
           <p>
             <a href="#work" className="link ride-skip">

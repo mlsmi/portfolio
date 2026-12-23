@@ -5,6 +5,7 @@ import { type Piece, STRIDE } from "@/lib/skyline/pieces";
 
 import {
   COMPOSITE_FS,
+  DOTS_FS,
   DOWN_FS,
   DROP_FS,
   DROP_VS,
@@ -76,8 +77,12 @@ export type Frame = {
   risen?: number[];
   /** Per product screen: how bright its picture is, 1 as it is. */
   shine?: number[];
+  /** Where the screens stand right now, if not where setPanels had them. */
+  panels?: Panel[];
   /** The set pieces that show. */
   pieces?: PieceState[];
+  /** The board of dots: where, how far it is up, and how far its dots have turned (showDots), all 0..1. */
+  board?: { at: Panel; up: number; flip: number; shine: number };
   /** 0..1: how far the air takes the colour of the screens that are on. */
   tint?: number;
   /** 0..1: how much light is in the air at all. */
@@ -89,6 +94,8 @@ export type Frame = {
   floor?: { more: number; rim: number };
   /** Where small print stands on the picture, four places at most, and 0..1 how far the rain and the floor's lights keep off it. */
   dry?: Array<{ box: Box; much: number }>;
+  /** The picture is solid but for this much of the window, in pixels from its top: there the page's words are read. */
+  hole?: { top: number; bottom: number; soft: number };
 };
 
 /** The gate over the city (lib/skyline/gate.ts), all from 0 to 1. */
@@ -109,8 +116,8 @@ export type GateState = {
   stops: Array<{ x: number; z: number; fallen: number; since: number }>;
 };
 
-/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted. */
-export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5 } as const;
+/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted, a globe turning, a review going round. */
+export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5, globe: 6, review: 7 } as const;
 
 /** One set piece (lib/skyline/pieces.ts) as it stands right now. */
 export type PieceState = {
@@ -121,14 +128,16 @@ export type PieceState = {
   at: [number, number, number, number];
   /** Per part, 0..1: how far it has gone up. */
   grown: [number, number, number, number];
-  /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). */
+  /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). Of a globe: its spin, and its lean in radians. */
   spun?: [number, number, number, number];
-  /** How far a run has been read or a heap sorted (0..1), or the kind that is picked out (-1: all). */
+  /** How far a run has been read or a heap sorted (0..1), how many rounds a review has made, or the kind that is picked out (-1: all). */
   read?: number;
-  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of a heap: the kind picked out (-1: all). */
+  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of the others: the kind picked out (-1: all). */
   head?: [number, number, number, number];
   /** A bit for each word of a reply: arrived, and written by the second model. */
   words?: [number, number];
+  /** How much air it has round it, that glows at its edge. */
+  aura?: number;
   shine: number;
 };
 
@@ -225,9 +234,10 @@ export class SkylineRenderer {
   private gl: WebGL2RenderingContext;
   private heat = heatColors();
   private vaos: Record<"tower" | "ground" | "drop" | "ping" | "screen", WebGLVertexArrayObject>;
-  private programs: Record<"tower" | "ground" | "solid" | "drop" | "gate" | "ping" | "panel" | "down" | "up" | "composite", Program>;
+  private programs: Record<"tower" | "ground" | "solid" | "drop" | "gate" | "ping" | "panel" | "dots" | "down" | "up" | "composite", Program>;
   private slabs: Slab[] = [];
   private pieces: Array<Boxes & { count: number }> = [];
+  private dots: WebGLTexture | null = null;
   /** The unit box every tower and block is an instance of. */
   private box: { vertices: WebGLBuffer; indices: WebGLBuffer; count: number };
   private eye = document.createElement("canvas");
@@ -277,6 +287,7 @@ export class SkylineRenderer {
       gate: this.program(GATE_VS, GATE_FS),
       ping: this.program(PING_VS, PING_FS),
       panel: this.program(PANEL_VS, PANEL_FS),
+      dots: this.program(PANEL_VS, DOTS_FS),
       down: this.program(SCREEN_VS, DOWN_FS),
       up: this.program(SCREEN_VS, UP_FS),
       composite: this.program(SCREEN_VS, COMPOSITE_FS),
@@ -384,6 +395,20 @@ export class SkylineRenderer {
       this.sampling();
       return { at, tex, look, crop: [1, 1, 0, 0], aspect: at.w / at.h, hue: [0.2, 0.5, 0.6], painted: false };
     });
+  }
+
+  /** What the board of dots showed, and what it turns to: a number per dot (lib/skyline/dots.ts), from the top left. */
+  showDots(was: Uint8Array, now: Uint8Array, columns: number) {
+    const { gl } = this;
+    const both = new Uint8Array(now.length * 2);
+    now.forEach((what, i) => both.set([was[i] ?? 0, what], i * 2));
+    this.dots ??= gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.dots);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8UI, columns, now.length / columns, 0, gl.RG_INTEGER, gl.UNSIGNED_BYTE, both);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   }
 
   /** Puts a picture, or the current frame of a video, on a screen. */
@@ -621,13 +646,21 @@ export class SkylineRenderer {
     this.slabs.forEach((slab, i) => {
       const on = (frame.power?.[i] ?? 0) * (frame.shine?.[i] ?? 1) * tall;
       if (on < 0.004 || lights >= MAX_LIGHTS) return;
-      const { at, hue } = slab;
+      const { hue } = slab;
+      const at = frame.panels?.[i] ?? slab.at;
       this.lightAt.set([at.x, at.z, at.turn * RAD, at.w / 2], lights * 4);
       this.lightHue.set([hue[0] * on, hue[1] * on, hue[2] * on, at.h], lights * 4);
       for (let c = 0; c < 3; c++) lit[c] += hue[c] * on;
       most += on;
       lights++;
     });
+    if (frame.board && lights < MAX_LIGHTS) {
+      const { at, up, shine } = frame.board;
+      const on = up * shine * tall * 0.4;
+      this.lightAt.set([at.x, at.z, at.turn * RAD, at.w / 2], lights * 4);
+      this.lightHue.set([0.55 * on, 0.8 * on, 0.9 * on, at.h], lights * 4);
+      lights++;
+    }
     const tint = (frame.tint ?? 0) * Math.min(1, most);
     const haze = AIR.map((v, c) => (v + ((lit[c] / Math.max(1, most)) * 0.42 - v) * tint) * (frame.air ?? 1)) as Hue;
     const lamps = (p: Program) => {
@@ -681,6 +714,7 @@ export class SkylineRenderer {
       gl.uniform1f(t.at("uMirror"), -1);
       gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, this.towers.length);
       this.drawPanels(frame, vp, haze, -1);
+      this.drawBoard(frame, vp, -1);
       this.drawPieces(frame, vp, haze, lamps, -1);
 
       const g = programs.ground;
@@ -715,6 +749,7 @@ export class SkylineRenderer {
 
     if (night) {
       this.drawPanels(frame, vp, haze, 1);
+      this.drawBoard(frame, vp, 1);
       this.drawPieces(frame, vp, haze, lamps, 1);
     }
 
@@ -761,6 +796,9 @@ export class SkylineRenderer {
     const lens = Math.tan(pose.fov / 2);
     gl.uniform4f(c.at("uSky"), Math.tan(pose.pitch) / lens + pose.sy, lens, night ? tall * build : 0, pose.y / REACH);
     gl.uniform3f(c.at("uHaze"), haze[0], haze[1], haze[2]);
+    const { hole } = frame;
+    const high = this.height / this.ratio;
+    gl.uniform4f(c.at("uHole"), (hole?.top ?? 0) / high, (hole?.bottom ?? 0) / high, (hole?.soft ?? 0) / high, hole ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -858,10 +896,9 @@ export class SkylineRenderer {
     gl.uniform3f(p.at("uHaze"), haze[0], haze[1], haze[2]);
     gl.uniform2f(p.at("uFog"), focus * 1.1, focus * 1.7 + 20);
     gl.uniform1f(p.at("uMirror"), mirror);
-    gl.uniform1f(p.at("uAlpha"), alpha);
     gl.uniform1f(p.at("uTime"), time);
     lamps(p);
-    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], shine } of pieces) {
+    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], aura = 0, shine } of pieces) {
       const made = this.pieces[piece];
       if (!made || !grown.some((g) => g > 0.002)) continue;
       gl.bindVertexArray(made.vao);
@@ -873,11 +910,37 @@ export class SkylineRenderer {
       gl.uniform2ui(p.at("uWords"), words[0], words[1]);
       gl.uniform1f(p.at("uRead"), read);
       gl.uniform1f(p.at("uShine"), shine);
+      gl.uniform1f(p.at("uAura"), aura * shine);
+      // A road in the air, and the whole of it again under the floor, would read as two.
+      gl.uniform1f(p.at("uAlpha"), alpha * (mirror < 0 && mode === READS.run ? 0.3 : 1));
       gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, made.count);
     }
   }
 
-  private drawPanels({ power, risen, shine, pose, land }: Frame, vp: Float32Array, haze: Hue, mirror: 1 | -1) {
+  private drawBoard({ board, pose, land }: Frame, vp: Float32Array, mirror: 1 | -1) {
+    const alpha = Math.max(0, 1 - land * 2.5);
+    if (!board || !this.dots || board.up <= 0 || alpha === 0) return;
+    const { gl } = this;
+    const p = this.programs.dots;
+    const { at, up, flip, shine } = board;
+    gl.useProgram(p.id);
+    gl.bindVertexArray(this.vaos.screen);
+    gl.uniformMatrix4fv(p.at("uVP"), false, vp);
+    gl.uniform3f(p.at("uCam"), pose.x, pose.y, pose.z);
+    gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 0.5), at.z, at.turn * RAD);
+    gl.uniform3f(p.at("uSize"), at.w, at.h, BEZEL * 1.6);
+    gl.uniform1f(p.at("uMirror"), mirror);
+    gl.uniform1f(p.at("uAlpha"), alpha);
+    gl.uniform1f(p.at("uPower"), up);
+    gl.uniform1f(p.at("uShine"), shine);
+    gl.uniform1f(p.at("uFlip"), flip);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.dots);
+    gl.uniform1i(p.at("uDots"), 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private drawPanels({ power, risen, shine, pose, land, panels }: Frame, vp: Float32Array, haze: Hue, mirror: 1 | -1) {
     if (!power || this.slabs.length === 0) return;
     const { gl } = this;
     const p = this.programs.panel;
@@ -892,7 +955,8 @@ export class SkylineRenderer {
     // Opaque: the picture's alpha is a mark for the bloom (shaders.ts).
     if (mirror > 0 && alpha > 0.99) gl.disable(gl.BLEND);
     this.slabs.forEach((slab, i) => {
-      const { at, hue, crop, look } = slab;
+      const { hue, crop, look } = slab;
+      const at = panels?.[i] ?? slab.at;
       const up = risen?.[i] ?? 1;
       if (up <= 0 || !look) return;
       gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 1), at.z, at.turn * RAD);

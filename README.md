@@ -24,11 +24,11 @@ npm run behave     # the built page in a real browser, about 3 min: npx tsx scri
 
 `npm run behave` uses the Chrome on the machine, or the browser that
 `CHROMIUM` points at. It walks the page with the Tab key on a phone and a
-desktop, opens every dialog, follows the links into the three directories,
-reads the calendar and the stack by keyboard, and looks at the page before
-its script runs, on a 30 Hz display, on a machine too slow for the city, on
-a phone held sideways, without motion, without WebGL and without
-JavaScript. Then it prints the brief.
+desktop, opens every dialog, follows the index to each product, reads the
+calendar and the stack by keyboard, watches the replay play by itself, and
+looks at the page before its script runs, on a 30 Hz display, on a machine
+too slow for the city, on a phone held sideways, without motion, without
+WebGL and without JavaScript. Then it prints the brief.
 
 ## GitHub activity data
 
@@ -186,8 +186,11 @@ tomorrow that goes up as the form is filled in.
   pages, routes and pipelines as a wheel with its sixteen lines running to
   that tower (`cable.ts`), an import run as a field of tiles that sorts
   itself (`import-field.ts`), a game's map with every building at its
-  height, and tomorrow's plot. `lib/skyline/gate.ts` is the plane of 4,020
-  checks. All pure and tested.
+  height, a globe with the countries lit whose tax guide quotes an official
+  source (`globe.ts`), every AI draft a reviewer has read as a ring of
+  squares it goes round (`rings.ts`), a board of dots that spells what four
+  languages do to a town's name (`dots.ts`), and tomorrow's plot.
+  `lib/skyline/gate.ts` is the plane of 4,020 checks. All pure and tested.
 - `lib/skyline/labels.ts`: names at things that stand close together step
   out of each other's way. The marks on a set piece (`MARKS` in
   `app/page.tsx`) end where the page's own words come up over them.
@@ -226,13 +229,19 @@ come up where they belong once the camera is almost there and are gone
 (`--gone`) before it sets off, so nothing slides across the pictures. That
 is scroll-driven CSS on `.pin` and `.beat-copy`; where a browser has none of
 it, the pictures travel with the words instead (`stays` in `skyline.tsx`).
-The three directories share one hold and take turns in it (`--steps` in
-`trio.css`); a link to one of them, or its name above them, goes to its
-turn (`components/trio-tabs.tsx`). On phones a product's copy is a sheet
-that slides over its screen, and the next screen comes up from below
-together with its title (`hung` in `scenes.ts`); there the directories are
-cards to swipe. No two flights between the products go the same way
-(`WAYS`, `WAYS_TALL`).
+No two flights between the products go the same way (`WAYS`, `WAYS_TALL`),
+and each says when what it leaves goes down and what it is for comes up
+(`Cue` in `route.ts`). A link that leads further than two windows does not
+drag the page through all of them: it jumps, and the camera comes in on the
+last of the flight (`approach`).
+
+**Upright windows** have no room for a picture beside its words. There a
+strip along the top shows the city from the first product to the stack, and
+the words pass under it (`app/styles/strip.css`). The camera does not follow
+the scroll then: it takes a step when the next words come into the window,
+from one product to the next, or from a product's own picture to its set
+piece (`Plan.steps`, `follow` and `spring` in `route.ts`). At its end the
+strip opens on the whole window again for "Hire me".
 
 Everything readable is server HTML in all four, the details behind each
 product included: those are native dialogs (`components/sheet.tsx`), which
@@ -249,14 +258,19 @@ made from that product's own data (`lib/cases/`, which says where each
 figure comes from; the components are in `components/artefacts/`): a real
 run as the Mars Rally server receives it, which the rover drives in the
 city as the tape plays (`lib/run-clock.ts`), an import run of aiwizard tool
-by tool, the Alien Goats world, the 232 countries of buybitcoinsmart. Where
-the city runs, the import and the map stand in it, and the page adds the
-counts under them. What happens at AI Angels when a model fails mid-sentence
-is a diagram and says so (`lib/failover.ts`, `lib/reply.ts`). The method
-section's four catches and the 4,020 tests and checks come from `lib/cases/`
-too. All of it is read by hand from private repositories, so it carries a
-date and does not refresh by itself; neither do the per-product weeks under
-the calendar (`lib/github/product-days.json`).
+by tool, the Alien Goats world and where its enemies live, the 232 countries
+of buybitcoinsmart, the drafts AirdropStop's reviewer passed or held back,
+the town names of Ilusalong24. Where the city runs, these stand in it, and
+the page adds the counts under them. What happens at AI Angels when a model
+fails is a diagram and says so (`lib/failover.ts`, `lib/reply.ts`). The
+method section's four catches and the 4,020 tests and checks come from
+`lib/cases/` too. All of it is read by hand from private repositories, so it
+carries a date and does not refresh by itself; neither do the per-product
+weeks under the calendar (`lib/github/product-days.json`).
+
+The countries on the globe (`lib/cases/globe.json`, a grid of two degrees)
+are drawn from Natural Earth, which is in the public domain. The page
+without the city shows the same grid laid flat (`app/drawings/world.svg`).
 
 The display face is Archivo (OFL, `app/fonts/`), one weight, subset to a
 20 KB file with its width axis, which the hero name uses: letters widen near

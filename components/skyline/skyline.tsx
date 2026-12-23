@@ -11,14 +11,14 @@ import { onRunClock } from "@/lib/run-clock";
 import { type Shot, cellToWorld, clamp01, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { castToHeight } from "@/lib/skyline/gate";
 import { fresh, govern } from "@/lib/skyline/governor";
-import { STRAIGHT, fly, locate, ramp, screenState } from "@/lib/skyline/route";
+import { STRAIGHT, approach, fly, follow, locate, ramp, screenState, spring } from "@/lib/skyline/route";
 
 import { gatekeeper } from "./gatekeeper";
 import { pictures } from "./pictures";
 import { pointing } from "./pointer";
-import { buildPieces } from "./props";
+import { BOARD_HIGH, DOTS, buildPieces } from "./props";
 import { type Frame, SkylineRenderer } from "./renderer";
-import { type City, PIECES, PLACE, type Pieces, type Plan, type Scene, isWide, plan, underBar } from "./scenes";
+import { BOARD, type City, PIECES, PLACE, type Pieces, type Plan, type Scene, isWide, plan, underBar } from "./scenes";
 import { stagehand } from "./stagehand";
 import { words } from "./words";
 
@@ -35,8 +35,16 @@ const STILL = ["(prefers-reduced-motion: reduce)", "(max-height: 29.99rem)"];
 /** A screen that is singled out, and the others meanwhile: still legible, so they do not look broken. */
 const CHOSEN = 1.15;
 const OTHERS = 0.45;
-/** Those that wait for their turn, behind the words of the one that has it. */
-const WAITING = 0.12;
+/**
+ * Where the camera steps from one product to the next by itself (lib/skyline/route.ts spring): how fast, and
+ * by how much faster when it is more than a window behind, as after a flick.
+ */
+const STEPS = 3.1;
+const HURRIES = 2.6;
+/** Further than this, in windows, the page jumps instead of gliding, and the camera with it. */
+const FAR = 2.2;
+/** How softly the picture there gives way to the words, in pixels. */
+const SOFT = 56;
 
 /** Words that hang on a place of a set piece (lib/skyline/pieces.ts has the places): a line, or figures and what they count. */
 export type Mark = {
@@ -125,6 +133,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     let stirred = 0;
     /** The canvas is to change its size. It is empty after that, so only just before it is drawn on. */
     let due = false;
+    /** Which of the board's texts the renderer has. */
+    let shown = 0;
 
     const wake = () => {
       idle = 0;
@@ -138,13 +148,29 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const crew = stagehand(world);
     const copy = words(world, stage, cells, { still, stays });
     const scrolled = () => -world.getBoundingClientRect().top;
+    const shield = stage.querySelector<HTMLElement>("[data-world-shield]");
     let y = still ? 0 : scrolled();
+    let speed = 0;
+    /** Where the page has jumped to, until the camera is there too. */
+    let landing = NaN;
+    /** Whose set piece something was picked in, and where the page was then. */
+    let picked: { beat: Element | null; y: number } | null = null;
+    /** What the camera goes by along the strip: something that was picked in a set piece turns it to that, before the words on it are all in. */
+    const reading = ({ steps, scenes }: Plan) => {
+      const at = scrolled();
+      if (picked && Math.abs(at - picked.y) > height * 0.25) picked = null;
+      const step = picked && steps.find(({ from, until }) => at >= from && at < until);
+      if (!step?.turn || scenes.find(({ enter }) => enter === step.from)?.el !== picked?.beat) return at;
+      return Math.max(at, step.turn);
+    };
     const look = () => (frame && route ? { pose: frame.pose, route, towers, y, width, height } : null);
     const pointer = pointing(world, stage, cells, look, {
       wake,
       target: (el) => {
         keeper.point(el);
         crew.point(el);
+        const pick = el?.closest("[data-world-pick]");
+        picked = pick ? { beat: pick.closest("[data-beat]"), y: scrolled() } : null;
       },
     });
     const drift = { x: 0, y: 0 };
@@ -178,7 +204,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const gap = last ? Math.max(0, now - last) / 1000 : 0;
       const dt = last ? Math.min(0.1, gap) : 1 / 60;
       const paused = motionPaused();
-      const goal = still ? 0 : scrolled();
+      const goal = still ? 0 : follow(route.steps, reading(route));
       const moving = Math.abs(goal - y) > 0.3 || Math.abs(pointer.state.x - drift.x) + Math.abs(pointer.state.y - drift.y) > 0.01;
       if (moving || !stirred) stirred = now;
       // At rest only the ambient life moves: half the frames will do, or fewer.
@@ -207,9 +233,18 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const calm = still || paused;
       const age = calm ? Infinity : (now - started) / 1000;
       const ease = (rate: number) => (calm ? 1 : 1 - Math.exp(-dt * rate));
-      // A long jump (a link to a section) cuts instead of racing there.
-      y = Math.abs(goal - y) > height * 2.2 ? goal : y + (goal - y) * (1 - Math.exp(-dt * 11));
-      if (Math.abs(goal - y) < 0.4) y = goal;
+      // A long jump (a link to a section) cuts instead of racing there, and lands.
+      const was = y;
+      const { steps } = route;
+      const cuts = Math.abs(goal - y) > height * FAR;
+      if (cuts) landing = goal;
+      else if (goal !== landing) landing = NaN;
+      if (!cuts && steps.length > 0 && y >= steps[0].from && y <= steps[steps.length - 1].until) [y, speed] = spring(y, speed, goal, STEPS + HURRIES * clamp01(Math.abs(goal - y) / height - 1), dt);
+      else {
+        y = cuts ? (calm ? goal : approach(route.scenes, goal)) : y + (goal - y) * (1 - Math.exp(-dt * (goal === landing ? 5 : 11)));
+        speed = cuts ? 0 : (y - was) / dt;
+      }
+      if (Math.abs(goal - y) < 0.4) [y, speed] = [goal, 0];
       drift.x += (pointer.state.x - drift.x) * (1 - Math.exp(-dt * 3.2));
       drift.y += (pointer.state.y - drift.y) * (1 - Math.exp(-dt * 3.2));
 
@@ -221,10 +256,12 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const lead = crew.lead(route, pieces, calm ? 0 : dt);
       const led = (s: Shot, { kind, lit }: Scene, amount: number): Shot => {
         if (kind !== "run") return s;
+        // The strip ends right under the road: less of it there.
+        if (route!.strip) amount *= 0.45;
         const near = lead
           ? { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] }
           : s;
-        return lit.size > 0 ? underBar(near, panels[0], { width, height }) : near;
+        return lit.size > 0 && !route!.strip ? underBar(near, panels[0], { width, height }) : near;
       };
       const from = led(here.shot(hold), here, 1 - ramp(flight, 0, 0.5));
       const sway = calm ? 0 : 1;
@@ -245,7 +282,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const hang = (s: Shot, { hung }: Scene): Shot => {
         if (!hung) return s;
         const off = hung.el.getBoundingClientRect().top - hung.rest;
-        const slid = off > 0 ? (hung.comes || !stays ? off : 0) : hung.goes || !stays ? off : Math.max(-hung.over, off);
+        const slid = off > 0 ? (stays ? 0 : off) : hung.goes || !stays ? off : Math.max(-hung.over, off);
         return slid ? { ...s, sy: s.sy - (slid / height) * 2 } : s;
       };
       // Straight down on the calendar nothing may sway off its square.
@@ -253,16 +290,33 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const goingTo = next && led(next.shot(0), next, ramp(flight, 0.6, 1));
       const end = next && goingTo && hang(arriving ? goingTo : swayed(goingTo, leaving || 1), next);
       const over = end && flight > 0 ? fly(start, end, flight, leaving ? STRAIGHT : next.way) : start;
-      const floor = (flight < 0.5 ? here : next)?.floor?.getBoundingClientRect().top;
+      // In an upright window the products' words pass under their strip.
+      const { strip } = route;
+      let hole: Frame["hole"];
+      if (strip) {
+        const band = strip.el.getBoundingClientRect();
+        // At its end it opens on all of the window again.
+        const [first, past] = [scenes.findIndex((scene) => scene.strip), scenes.findLastIndex((scene) => scene.strip)];
+        const opens = at > past ? 1 : at === past ? ramp(flight, 0, 0.4) : 0;
+        strip.el.dataset.past = String(opens === 1);
+        strip.el.dataset.on = String(at >= first || (at === first - 1 && flight > 0.2));
+        if (band.top < height && opens < 1) {
+          const top = Math.max(band.top, strip.foot);
+          hole = { top: top + (height + SOFT - top) * opens, bottom: height + 2 * SOFT, soft: SOFT };
+        }
+        if (shield) {
+          shield.dataset.on = String(band.top < strip.foot && band.bottom > 0);
+          shield.style.transform = `translateY(${Math.min(0, band.bottom - strip.foot).toFixed(1)}px)`;
+        }
+      }
+      const floor = hole ? hole.top + SOFT / 2 : (flight < 0.5 ? here : next)?.floor?.getBoundingClientRect().top;
       // Words that scroll like any page are there all the way.
       const dry = [
         { scene: here, much: here.hung?.goes ? 1 : 1 - ramp(flight, 0, 0.3) },
-        { scene: next, much: flight <= 0 ? 0 : next?.hung?.comes ? 1 : ramp(flight, 0.5, 0.85) },
+        { scene: next, much: flight <= 0 ? 0 : ramp(flight, 0.5, 0.85) },
       ].flatMap(({ scene, much }) => (scene && much > 0 ? scene.dry.map(({ on, box }) => ({ box: { ...box, top: box.top + on.getBoundingClientRect().top }, much })) : []));
-      // Between two of a phone's stops the first one's copy still covers the
-      // top of the window: the flight is seen in the gap that opens under it.
-      // And what a long section has scrolled off comes back into view first.
-      const far = here.hung && ((here.hung.goes && next?.hung?.comes) || here.hung.over > height * 0.2);
+      // What a long section has scrolled off comes back into view first.
+      const far = here.hung && here.hung.over > height * 0.2;
       if (end && flight > 0 && far) over.sy = start.sy + (end.sy - start.sy) * ramp(flight, 0, 0.3);
       const pose = toPose(over);
       const land = onCalendar ? 1 : arriving ? ramp(arriving, 0.46, 0.97) : leaving ? 1 - ramp(leaving, 0.03, 0.5) : 0;
@@ -272,21 +326,27 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       world.dataset.landed = String(landed);
 
       // ---- the screens and the set pieces ----
-      const lit = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight);
+      const lit = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight, next?.way.screens);
       const { product, spot } = pointer.state;
       const only = here.kind === "stack" || next?.kind === "stack" ? wall?.dataset.worldOnly : "";
-      const taking = flight > 0.3 && next?.turns ? { order: next.turns.order, at: 0 } : here.turns && { order: here.turns.order, at: here.turns.at(hold) };
-      const single = taking ? taking.order[Math.round(taking.at)] : here.kind === "overview" ? product : here.lit.has(spot) ? spot : -1;
-      // One that has had its turn makes room for the words of the next.
-      taking?.order.forEach((i, turn) => (lit.risen[i] *= 1 - ramp(taking.at, turn + 0.3, turn + 0.95)));
+      const single = here.kind === "overview" ? product : here.lit.has(spot) ? spot : -1;
       const chosen = only ? new Set(only.split(",").map(Number)) : single >= 0 ? new Set([single]) : null;
       shine.forEach((was, i) => {
-        const want = !chosen ? 1 : chosen.has(i) ? (taking ? 1 : CHOSEN) : taking ? WAITING : OTHERS;
+        const want = !chosen ? 1 : chosen.has(i) ? CHOSEN : OTHERS;
         shine[i] = was + (want - was) * ease(9);
       });
+      // Some stand elsewhere than in the row while their own section holds. Under the floor in between, they may change places.
+      const signs = [here.sign, flight > 0 && next?.sign].filter((sign) => !!sign);
+      const standing = signs.length ? panels.map((panel, i) => signs.findLast((sign) => sign.of === i)?.at ?? panel) : panels;
       if (at >= 1 || flight > 0.6) pics.load();
       pics.show(lit.power, clock);
-      const states = crew.update(route, pieces, { here, next, flight, clock, dt, calm, lit: { ...lit, shine } });
+      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, calm, lit: { ...lit, shine }, globe: pointer.state.globe });
+      const { board } = crew;
+      if (board.version !== shown) {
+        shown = board.version;
+        renderer.showDots(board.was, board.now, DOTS.columns);
+      }
+      const posts = states.find((state) => state.piece === PLACE.board);
       const tint = here.tint + ((next?.tint ?? here.tint) - here.tint) * ramp(flight, 0.2, 0.85);
 
       // ---- the ride's day ----
@@ -295,7 +355,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       if (here.kind === "hero") copy.count(-1);
       else if (here.kind === "ride" || onCalendar) copy.count(today >= 0 ? today : cells.length - 1);
 
-      const gate = keeper.update(route, { scenes, at, flight, dt, still: calm });
+      const gate = keeper.update(route, { scenes, at, flight, dt, height, still: calm });
       const seen = next && goingTo && flight > 0 ? fly(from, goingTo, flight, next.way) : from;
       const [plotX, , plotZ] = route.stands[PLACE.plot];
       const ending = here.kind === "finale" ? 1 : next?.kind === "finale" ? flight : 0;
@@ -320,7 +380,15 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         power: lit.power,
         risen: lit.risen,
         shine,
+        panels: standing,
         pieces: states,
+        board: posts && {
+          at: { x: posts.at[0], y: posts.at[1] + BOARD.foot, z: posts.at[2], turn: posts.at[3], w: BOARD.width, h: BOARD_HIGH },
+          // Together with its posts, which the shader eases.
+          up: 1 - (1 - clamp01(posts.grown[0] * 1.5)) ** 3,
+          flip: board.turned,
+          shine: posts.shine,
+        },
         tint,
         // Two products' light at once is a muddy sky: less of it, then.
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
@@ -328,6 +396,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         gather: { x: plotX, z: plotZ, much: ramp(ending, 0.1, 0.95) },
         floor: ground,
         dry,
+        hole,
       };
       if (!landed) renderer.render(frame);
 
@@ -335,7 +404,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       keeper.hang(route.gate, gate, vp, width, height);
       const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
       const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
-      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named, day, floor });
+      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, screens: standing, named, day, floor });
 
       if (gap && !still) {
         const { next: verdict, change } = govern(governor, gap, moving);
@@ -353,6 +422,13 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       }
     };
 
+    /** Its memory goes at once, not when the page does. */
+    let over = false;
+    const release = () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      if (!over) renderer.dispose();
+      over = true;
+    };
     const reset = () => {
       cancelAnimationFrame(raf);
       visible = false;
@@ -368,6 +444,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const sections = Array.from(world.querySelectorAll<HTMLElement>("[data-beat]"));
       const reading = sections.filter((el) => el.getBoundingClientRect().top < height * 0.5).at(-1);
       reset();
+      release();
       world.dataset.flat = "true";
       if (reading && reading !== sections[0]) reading.scrollIntoView({ block: "start", behavior: "instant" });
     };
@@ -380,6 +457,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const restart = () => setTurn((n) => n + 1);
     queries.forEach((query) => query.addEventListener("change", restart));
     const relayout = () => {
+      if (over) return;
       layout();
       if (!visible || !started) return wake();
       cancelAnimationFrame(raf);
@@ -417,15 +495,27 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         if (!scene || !pin?.contains(el) || !el.matches(":focus-visible")) return;
         const at = scrolled();
         const low = el.getBoundingClientRect().bottom - pin.getBoundingClientRect().top + 24 - height;
-        let goal = Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
-        // Where screens take turns, to the turn of its own.
-        const spot = Number(el.closest<HTMLElement>("[data-world-spot]")?.dataset.worldSpot ?? -1);
-        const holds = scene.leave - scene.enter;
-        const { turns } = scene;
-        const turn = turns ? turns.order.indexOf(spot) : -1;
-        if (turns && turn >= 0 && Math.round(turns.at((goal - scene.enter) / holds)) !== turn) goal = scene.enter + (holds * (turn + 0.5)) / turns.order.length;
+        const goal = Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
         if (Math.abs(goal - at) > 1) window.scrollTo({ top: window.scrollY + goal - at, behavior: "instant" });
       });
+    // A link to somewhere far off does not glide through all that lies between
+    // (scroll-behavior in app/globals.css), but for the one that says so. And
+    // one that is followed while the page still glides to another place is
+    // lost on browsers: so it is asked for once more.
+    const root = document.documentElement;
+    const onLink = ({ target, button, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent) => {
+      const link = (target as Element | null)?.closest?.<HTMLAnchorElement>("a[href^='#']");
+      const to = link && document.getElementById(link.hash.slice(1));
+      if (!to || button || metaKey || ctrlKey || shiftKey || altKey) return;
+      if (!link.dataset.glide && Math.abs(to.getBoundingClientRect().top) > window.innerHeight * FAR) root.style.scrollBehavior = "auto";
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          to.scrollIntoView();
+          root.style.removeProperty("scroll-behavior");
+        }),
+      );
+    };
+    document.addEventListener("click", onLink, true);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onShown);
     if (!still) world.addEventListener("focusin", onFocus);
@@ -439,11 +529,11 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onShown);
       world.removeEventListener("focusin", onFocus);
-      canvas.removeEventListener("webglcontextlost", onLost);
+      document.removeEventListener("click", onLink, true);
       pics.dispose();
       pointer.dispose();
       reset();
-      renderer.dispose();
+      release();
     };
   }, [packed, turn]);
 
@@ -478,6 +568,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         </div>
       ))}
       <div data-world-tip className="world-tip" />
+      {/* Over the products' strip: the words that have gone under it are not to be tapped. */}
+      <div data-world-shield className="world-shield" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { DIAL, DIAL_RINGS, type Scale, block, ringPath } from "@/lib/dial";
+import { DIAL, DIAL_RINGS, type Scale } from "@/lib/dial";
 
 /** What the admin runs, as short names for the dial's index. */
 const ADMIN_PARTS = [
@@ -13,6 +13,9 @@ const ADMIN_PARTS = [
   "SEO audit",
   "Analytics",
 ];
+
+/** The pipelines that are drawn at work. */
+const RUNNING = [1, 6, 11];
 
 /**
  * The AI Angels admin at its real size, one block per API route, page and
@@ -29,17 +32,20 @@ export function AdminDial({ scale }: { scale: Scale }) {
       aria-label={`The admin drawn to count: ${scale.routes} API routes, ${scale.pages} pages and ${scale.crons} cron pipelines, running ${ADMIN_PARTS.join(", ")}`}
       className="absolute inset-0 size-full bg-[#050912]"
     >
-      {DIAL_RINGS.map((ring) =>
-        ring.key === "crons" ? (
-          <g key={ring.key} fill="var(--accent)">
-            {Array.from({ length: scale.crons }, (_, i) => (
-              <path key={i} d={block(i, scale.crons, ring.inner, ring.outer, ring.fill)} opacity={i % 5 === 1 ? 1 : 0.28} />
-            ))}
-          </g>
-        ) : (
-          <path key={ring.key} d={ringPath(scale[ring.key], ring.inner, ring.outer, ring.fill)} fill="var(--accent)" opacity={ring.key === "routes" ? 0.62 : 0.34} />
-        ),
-      )}
+      {/* A ring is one dashed circle, a dash for each of them, from the top on. */}
+      <g fill="none" stroke="var(--accent)" transform={`rotate(-90 ${DIAL.x} ${DIAL.y})`}>
+        {DIAL_RINGS.map(({ key, inner, outer, fill, light }) => {
+          const ring = { cx: DIAL.x, cy: DIAL.y, r: (inner + outer) / 2, strokeWidth: outer - inner, pathLength: scale[key] };
+          return (
+            <g key={key}>
+              <circle {...ring} strokeDasharray={`${fill} ${(1 - fill).toFixed(2)}`} opacity={light} />
+              {key === "crons"
+                ? RUNNING.map((i) => <circle key={i} {...ring} strokeDasharray={`${fill} ${scale[key] - fill}`} strokeDashoffset={-i} />)
+                : null}
+            </g>
+          );
+        })}
+      </g>
       {DIAL_RINGS.map((ring, i) => (
         <g key={ring.key}>
           <text x={DIAL.x - 22} y={DIAL.y - 66 + i * 84} textAnchor="end" className="dial-figure" fontSize="78" fill="var(--ink)">

@@ -248,7 +248,7 @@ const BEAM = 19;
  * the game, and a light for every enemy, brighter the stronger it is. The
  * three bosses send up a beam.
  */
-export function valleyPiece(map: Valley, levels: number[], spawn: readonly number[]): Piece {
+export function valleyPiece(map: Valley, levels: number[], spawn: readonly number[], homes: ReadonlyArray<readonly [number, number]> = []): Piece {
   const half = map.size / 2;
   const top = Math.max(...levels);
   const blocks: Block[] = [];
@@ -291,6 +291,7 @@ export function valleyPiece(map: Valley, levels: number[], spawn: readonly numbe
       soma: spot(58, 31, GROUND + 7),
       data: spot(20.5, 104, GROUND + 5),
       stanford: spot(42, 72, GROUND + 5),
+      ...Object.fromEntries(homes.map(([x, y], kind) => [`home${kind}`, spot(x + 0.5, y + 0.5, GROUND + 3)])),
     },
   );
 }

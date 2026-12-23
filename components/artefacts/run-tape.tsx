@@ -20,9 +20,11 @@ const REFUSED_AT = 31;
 /** The changed copy is picked up shortly before that, and read more slowly. */
 const COPY_FROM = 24;
 /** Seconds of the run read in one second, as driven and changed. */
-const SPEED = { driven: 11, changed: 3.2 };
+const SPEED = { driven: 19, changed: 3.2 };
 /** How long a run that was read stays before it starts again, and a scrubbed one before it goes on. */
 const HOLD_SECONDS = 3;
+/** Nobody has touched it: how long the one stays before it goes on to the other, and back. */
+const NEXT = { driven: 1.4, changed: 6 };
 /** How long the road takes to show where the changed copy would have ended. */
 const GHOST_SECONDS = 3.4;
 
@@ -32,10 +34,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
 /**
  * A real run as the leaderboard server receives it: the inputs, read back
  * from the recording, with one checksum of the physics a second. The city
- * reads the same run along on a road of light (lib/run-clock.ts). Drag
- * along the tape to go through it; switch to the changed copy, and the
- * reading stops where the game's tests say it does. Without JS or motion
- * the whole tape is simply read.
+ * reads the same run along on a road of light (lib/run-clock.ts). It goes
+ * from the run as driven to the copy with one byte changed, whose reading
+ * stops where the game's tests say it does, and back, until somebody takes
+ * the switch or drags along the tape. Without JS or motion the whole tape
+ * is simply read.
  */
 export function RunTape() {
   const root = useRef<HTMLDivElement>(null);
@@ -43,7 +46,9 @@ export function RunTape() {
   const range = useRef<HTMLInputElement>(null);
   const [changed, setChanged] = useState(false);
   const [refused, setRefused] = useState(false);
-  const run = useRef({ at: SECONDS, held: 0, ghost: 0 });
+  /** Whoever has touched it goes on alone. */
+  const [taken, setTaken] = useState(false);
+  const run = useRef({ at: SECONDS, held: 0, ghost: 0, own: false });
 
   const show = useCallback((copy: boolean) => {
     const { at, ghost } = run.current;
@@ -53,6 +58,12 @@ export function RunTape() {
     if (range.current && document.activeElement !== range.current) range.current.value = String(at);
     setRunClock({ share: at / SECONDS, refused: over ? 1 : -1, ghost: over ? ghost : 0 });
     setRefused(over);
+  }, []);
+
+  const read = useCallback((copy: boolean) => {
+    Object.assign(run.current, { at: copy ? COPY_FROM : 0, held: 0, ghost: 0 });
+    setChanged(copy);
+    setRefused(false);
   }, []);
 
   useEffect(() => {
@@ -73,11 +84,14 @@ export function RunTape() {
       if (state.held > 0) state.held -= dt;
       else if (state.at < stop) {
         state.at = Math.min(stop, state.at + dt * (changed ? SPEED.changed : SPEED.driven));
-        if (state.at >= stop && !changed) state.held = HOLD_SECONDS;
-      } else if (changed) state.ghost = Math.min(1, state.ghost + dt / GHOST_SECONDS);
+        if (state.at >= stop && !changed) state.held = state.own ? HOLD_SECONDS : NEXT.driven;
+      } else if (changed && state.ghost < 1) {
+        state.ghost = Math.min(1, state.ghost + dt / GHOST_SECONDS);
+        if (state.ghost >= 1 && !state.own) state.held = NEXT.changed;
+      } else if (!state.own) return read(!changed);
       else state.at = 0;
       show(changed);
-      if (visible && !(changed && state.ghost >= 1)) raf = requestAnimationFrame(tick);
+      if (visible && !(state.own && changed && state.ghost >= 1)) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
       cancelAnimationFrame(raf);
@@ -88,12 +102,18 @@ export function RunTape() {
         show(changed);
       } else if (visible) raf = requestAnimationFrame(tick);
     };
-    const seen = new IntersectionObserver(([entry]) => {
-      // Each time it is come to, it begins at the beginning.
-      if (entry.isIntersecting && !visible && !still.matches && !motionPaused()) Object.assign(state, { at: changed ? COPY_FROM : 0, held: 0.5, ghost: 0 });
-      visible = entry.isIntersecting;
-      wake();
-    });
+    // It begins once the camera is there: with the pin at the top of the window, or its words well in.
+    const pin = section.firstElementChild;
+    const pinned = pin && getComputedStyle(pin).position === "sticky";
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        // Each time it is come to, at the beginning.
+        if (entry.isIntersecting && !visible && !still.matches && !motionPaused()) Object.assign(state, { at: changed ? COPY_FROM : 0, held: 0.7, ghost: 0 });
+        visible = entry.isIntersecting;
+        wake();
+      },
+      { rootMargin: `0px 0px ${pinned ? -88 : -36}% 0px` },
+    );
     seen.observe(section);
     const off = onMotionChange(wake);
     const scrubbed = () => {
@@ -112,14 +132,18 @@ export function RunTape() {
       off();
       el.removeEventListener("scrubbed", scrubbed);
     };
-  }, [changed, show]);
+  }, [changed, read, show]);
 
-  const read = (copy: boolean) => {
-    Object.assign(run.current, { at: copy ? COPY_FROM : 0, held: 0, ghost: 0 });
-    setChanged(copy);
-    setRefused(false);
+  const take = () => {
+    run.current.own = true;
+    setTaken(true);
+  };
+  const pick = (copy: boolean) => {
+    take();
+    read(copy);
   };
   const scrub = (event: React.FormEvent<HTMLInputElement>) => {
+    take();
     run.current.at = Math.min(Number(event.currentTarget.value), changed ? REFUSED_AT : SECONDS);
     root.current?.dispatchEvent(new Event("scrubbed"));
   };
@@ -128,14 +152,14 @@ export function RunTape() {
     <div ref={root} className="tape" data-changed={changed} data-refused={refused} style={{ "--at": 1 } as CSSProperties}>
       <div className="tape-say">
         <div role="group" aria-label="Which copy the server reads" className="switch">
-          <button type="button" aria-pressed={!changed} onClick={() => read(false)}>
+          <button type="button" aria-pressed={!changed} onClick={() => pick(false)}>
             As I drove it
           </button>
-          <button type="button" aria-pressed={changed} onClick={() => read(true)}>
+          <button type="button" aria-pressed={changed} onClick={() => pick(true)}>
             One byte changed
           </button>
         </div>
-        <p className="tape-note" aria-live="polite">
+        <p className="tape-note" aria-live={taken ? "polite" : "off"}>
           {!changed ? (
             <>
               <b>2:12.516, posted.</b> {RUN.ticks.toLocaleString("en-US")} ticks in {RUN.bytes.toLocaleString("en-US")} bytes, and all{" "}

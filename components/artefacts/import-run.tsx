@@ -1,17 +1,16 @@
 import { IMPORT } from "@/lib/cases";
+import type { Project } from "@/lib/projects";
+import { squares } from "@/lib/squares";
 
 /** 63 x 19 is exactly 1,197. */
 const COLUMNS = 63;
-const PITCH = 10;
-const CELL = 7.6;
+const SQUARE = 0.76;
 const ROWS = Math.ceil(IMPORT.found / COLUMNS);
 
 /** Its squares column by column, so each outcome is a block with a clean edge. */
 const PARTS = IMPORT.parts.map((part, p) => {
   const from = IMPORT.parts.slice(0, p).reduce((n, q) => n + q.count, 0);
-  let d = "";
-  for (let i = from; i < from + part.count; i++) d += `M${Math.floor(i / ROWS) * PITCH} ${(i % ROWS) * PITCH}h${CELL}v${CELL}h-${CELL}z`;
-  return { ...part, d };
+  return { ...part, d: squares(from, part.count, ROWS) };
 });
 
 /**
@@ -19,14 +18,21 @@ const PARTS = IMPORT.parts.map((part, p) => {
  * what became of it. Pointing at an outcome singles its squares out. In the
  * 3D city they are tiles on the floor that sort themselves
  * (lib/skyline/import-field.ts), and each count stands under its own.
+ * There is no room beside the tiles for the product's `story`, so there
+ * it stands next to the run's name.
  */
-export function ImportRun() {
+export function ImportRun({ story = [] }: { story?: Project["story"] }) {
   return (
     <div className="artefact import">
       <p className="artefact-title">One import run, 21&nbsp;October&nbsp;2026: 1,197&nbsp;tools&nbsp;found</p>
-      <svg viewBox={`0 0 ${COLUMNS * PITCH - (PITCH - CELL)} ${ROWS * PITCH - (PITCH - CELL)}`} aria-hidden className="import-squares">
+      <svg viewBox={`0 0 ${COLUMNS - (1 - SQUARE)} ${ROWS - (1 - SQUARE)}`} aria-hidden className="import-squares">
         {PARTS.map((part) => (
-          <path key={part.key} d={part.d} data-part={part.key} />
+          <pattern key={part.key} id={`import-${part.key}`} data-part={part.key} width="1" height="1" patternUnits="userSpaceOnUse">
+            <rect width={SQUARE} height={SQUARE} />
+          </pattern>
+        ))}
+        {PARTS.map((part) => (
+          <path key={part.key} d={part.d} data-part={part.key} fill={`url(#import-${part.key})`} />
         ))}
       </svg>
       <dl data-world-dry>
@@ -36,6 +42,14 @@ export function ImportRun() {
               <b>{part.label}</b> <span>{part.why}</span>
             </dt>
             <dd className="display">{part.count}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="import-story story">
+        {story.map((row) => (
+          <div key={row.label}>
+            <dt>{row.label}</dt>
+            <dd>{row.text}</dd>
           </div>
         ))}
       </dl>

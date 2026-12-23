@@ -1,11 +1,16 @@
+import { COUNTRIES } from "@/lib/cases";
+import { HAUNTS } from "@/lib/cases/haunts";
 import { WORDS, underway } from "@/lib/failover";
 import { plot } from "@/lib/plot";
 import { reply } from "@/lib/reply";
 import { runClock } from "@/lib/run-clock";
 import { type Vec3, clamp01 } from "@/lib/skyline/camera";
+import { dots } from "@/lib/skyline/dots";
+import { type Stance, towards, untold } from "@/lib/skyline/globe";
 import type { RoadPiece } from "@/lib/skyline/pieces";
 import { PROPS, ramp, screenState } from "@/lib/skyline/route";
 
+import { DOTS, SIGNS } from "./props";
 import { type PieceState, READS } from "./renderer";
 import { PIECES, PLACE, type PieceName, type Pieces, type Plan, type Scene, stood } from "./scenes";
 
@@ -13,10 +18,24 @@ import { PIECES, PLACE, type PieceName, type Pieces, type Plan, type Scene, stoo
 const SPEEDS = [0.008, -0.013, 0.021] as const;
 /** How long the heap takes to sort itself, in seconds. */
 const SORTING = 2.8;
+/** The globe goes round once in about a minute, from Europe and Africa on, its north pole leaning this far to the camera (radians). */
+const SPIN = 0.017;
+const FIRST = -12 / 360;
+const LEANS = 0.32;
+/** How long it names a country, in seconds. */
+const NAMED = 2.9;
+/** The light of the review goes round twice to judge, then slowly for as long as anybody looks. Settled, it stands here. */
+const JUDGING = 1 / 3.4;
+const RESTING = 1 / 16;
+const JUDGED = 2.12;
+/** How long the board shows a town, and takes to turn to the next, in seconds. */
+const SHOWN = 4.6;
+const TURNING = 1.5;
 
 type Moment = {
   here: Scene;
   next: Scene | undefined;
+  hold: number;
   flight: number;
   clock: number;
   dt: number;
@@ -24,6 +43,8 @@ type Moment = {
   calm: boolean;
   /** Of the product screens, one of which the wheel stands in for. */
   lit: { risen: number[]; power: number[]; shine: number[] };
+  /** Where the pointer is on the globe, seen from its middle, if it is on it. */
+  globe: Vec3 | null;
 };
 
 /** What the tower says about its two models. */
@@ -49,22 +70,62 @@ export function stagehand(world: HTMLElement) {
   let close = PIECES.map(() => 0);
   /** How far the valley's place names have made way for an enemy that is picked, 0..1. */
   let aside = 0;
+  /** The one that was picked last. */
+  let lives = -1;
+  /** The globe: how it stands, the country it names, for how long it has, those it named before, and whether a pointer asked for it. */
+  const stance: Stance = { spun: FIRST, leans: LEANS };
+  let told = { at: -1, since: Infinity, asked: false };
+  let recent: number[] = [];
+  /** How many times the light of the review has gone round. */
+  let rounds = 0;
+  /** The board: the town it shows, how far its dots have turned to it, and for how long it has. */
+  const board = { town: 0, was: dots(SIGNS[0], DOTS), now: dots(SIGNS[0], DOTS), turned: 1, since: 0, version: 1 };
+  const show = (town: number) => {
+    if (town === board.town) return;
+    board.was = board.now;
+    board.now = dots(SIGNS[town], DOTS);
+    Object.assign(board, { town, turned: 0, since: 0, version: board.version + 1 });
+    picks.forEach((el) => {
+      const [of, kind] = (el.dataset.worldPick ?? "").split(":");
+      if (of === "board") el.setAttribute("aria-pressed", String(Number(kind) === town));
+    });
+  };
+  /** The country, with a source or without, that comes nearest to the middle of what is seen of the globe, and has not had its turn lately. */
+  const nextCountry = (middles: Vec3[], quoted: boolean) => {
+    let [best, most] = [-1, 0];
+    middles.forEach((middle, i) => {
+      if (!COUNTRIES[i].source === quoted || recent.includes(i)) return;
+      const [x, y, z] = towards(middle, stance);
+      // On its way to the front rather than past it, and clear of the edge.
+      const good = z - 0.5 * Math.abs(x + 0.2) - 0.4 * Math.abs(y - 0.25);
+      if (good > most) [best, most] = [i, good];
+    });
+    return best;
+  };
 
   return {
-    update(route: Plan, pieces: Pieces, { here, next, flight, clock, dt, calm, lit }: Moment): PieceState[] {
-      const { risen, power } = screenState(PIECES.length, here.pieces, next?.pieces ?? here.pieces, flight, PROPS);
+    update(route: Plan, pieces: Pieces, { here, next, hold, flight, clock, dt, calm, lit, globe }: Moment): PieceState[] {
+      const { risen, power } = screenState(PIECES.length, here.pieces, next?.pieces ?? here.pieces, flight, next?.way.props ?? PROPS);
+      // Some only go up once the camera turns to them.
+      const turned = here.turns ? ramp(hold, 0.16, 0.8) : 1;
+      if (here.later >= 0) [risen[here.later], power[here.later]] = [risen[here.later] * turned, power[here.later] * turned];
+      if (next && next.later >= 0) risen[next.later] = power[next.later] = 0;
       const states: PieceState[] = [];
       const screen = route.wheel;
       close = PIECES.map((name, i) => {
         // The wheel goes with its product's screen.
         const its = (scene?: Scene) => (name === "wheel" ? scene?.kind === "stop" && scene.lit.has(screen) : scene?.pieces.has(i));
-        return its(here) ? 1 - ramp(flight, 0, 0.16) : its(next) ? ramp(flight, 0.8, 1) : 0;
+        if (its(here)) return (1 - ramp(flight, 0, 0.16)) * (here.turns ? ramp(hold, 0.62, 0.86) : 1);
+        return its(next) && !next?.turns ? ramp(flight, 0.8, 1) : 0;
       });
-      /** Those that are up: how far, and what is particular to each. The shader eases how they go up; going down they may not stay behind. */
+      /** Those that are up: how far, and what is particular to each. They are built as the camera comes, and go down whole, through the floor. */
       const add = (name: PieceName, state: (up: number) => Omit<PieceState, "piece" | "at" | "shine">, up = risen[PLACE[name]], shine = power[PLACE[name]]) => {
+        if (up <= 0.002) return;
         const stands = (scene: Scene) => (name === "wheel" ? scene.lit.has(screen) : scene.pieces.has(PLACE[name]));
         const going = flight > 0 && stands(here) && next && !stands(next);
-        if (up > 0.002) states.push({ piece: PLACE[name], at: route.stands[PLACE[name]], shine, ...state(going ? up * up : up) });
+        const [x, y, z, turn] = route.stands[PLACE[name]];
+        const sunk = going ? (1 - up) * route.depths[PLACE[name]] : 0;
+        states.push({ piece: PLACE[name], at: [x, y - sunk, z, turn], shine, ...state(going ? 1 : up) });
       };
 
       add("run", (up) => ({
@@ -105,17 +166,51 @@ export function stagehand(world: HTMLElement) {
         head: [(clock * 0.11) % 1, -9, -9, -9],
       }));
       const enemy = kindOf("valley");
+      if (enemy >= 0) lives = enemy;
       aside += ((enemy >= 0 ? 1 : 0) - aside) * (calm ? 1 : 1 - Math.exp(-dt * 14));
       add("valley", (up) => {
         const alive = clamp01(up * 2 - 1);
         return { mode: READS.kind, grown: [up, alive, alive, 0], read: enemy };
       });
+
+      // It holds still under a pointer, and says what that is on.
+      const on = globe ? pieces.globe.countryAt(untold(globe, stance)) : -1;
+      const quoted = kindOf("globe") !== 0;
+      const other = told.at >= 0 && !COUNTRIES[told.at].source === quoted;
+      if (calm) stance.spun = FIRST;
+      else if (!globe && risen[PLACE.globe] > 0) stance.spun += dt * SPIN;
+      if (globe) told = { at: on, since: 0, asked: true };
+      else if (told.asked || told.since > NAMED || other) {
+        recent = [...recent, told.at].slice(-14);
+        told = { at: nextCountry(pieces.globe.middles, quoted), since: 0, asked: false };
+      } else told.since = calm ? NAMED / 2 : told.since + dt;
+      add("globe", (up) => ({
+        mode: READS.globe,
+        grown: [up, up, clamp01(up * 1.35 - 0.35), 0],
+        spun: [stance.spun, stance.leans, 0, 0],
+        head: [told.at, kindOf("globe"), 0, 0],
+        aura: 1,
+      }));
+
+      if (risen[PLACE.rings] <= 0.002) rounds = 0;
+      else if (calm) rounds = JUDGED;
+      else if (close[PLACE.rings] > 0.3 || rounds > 0) rounds += dt * (rounds < 2 ? JUDGING : RESTING);
+      add("rings", (up) => ({ mode: READS.review, grown: [up, clamp01(up * 2 - 1), up, 0], read: rounds, head: [kindOf("rings"), 0, 0, 0] }));
+
+      const town = kindOf("board");
+      if (town >= 0) show(town);
+      else if (!calm && close[PLACE.board] > 0.3 && (board.since += dt) > SHOWN) show((board.town + 1) % SIGNS.length);
+      board.turned = calm ? 1 : Math.min(1, board.turned + dt / TURNING);
+      add("board", (up) => ({ mode: READS.nothing, grown: [up, 0, 0, 0] }));
+
       const goal = plot.sent ? 1 : (plot.floors / plot.of) * 0.42;
       high = calm ? goal : high + (goal - high) * (1 - Math.exp(-dt * (plot.sent ? 1.6 : 5)));
       // The shader eases how things go up; this one has to stop at its floors.
       add("plot", (up) => ({ mode: READS.nothing, grown: [up, (up * (1 - Math.cbrt(1 - high))) / 1.5, 0, 0] }));
       return states;
     },
+
+    board,
 
     /** The rover's place in the world, smoothed over the way back to the start; null while nothing moves. */
     lead(route: Plan, pieces: Pieces, dt: number): Vec3 | null {
@@ -135,15 +230,27 @@ export function stagehand(world: HTMLElement) {
     },
 
     /** Where a mark stands, how much of it shows, and what it says by now if that changes. */
-    mark(route: Plan, pieces: Pieces, name: string, states: PieceState[]): { at: Vec3; shows: number; says?: string } | null {
+    mark(route: Plan, pieces: Pieces, name: string, states: PieceState[]): { at: Vec3; shows: number; names?: string; says?: string } | null {
       const [which, key] = name.split(":") as [PieceName, string];
       const state = states.find((s) => s.piece === PLACE[which]);
-      const at = this.place(route, pieces, name);
+      if (which === "globe") {
+        const country = COUNTRIES[told.at];
+        if (!state || !country) return null;
+        const { radius, middles } = pieces.globe;
+        const [x, y, z] = towards(middles[told.at], stance);
+        const at = stood([x, y, z].map((v) => v * (radius + 0.3)) as Vec3, route.stands[PLACE.globe]);
+        const fades = told.asked ? 1 : clamp01(Math.min(told.since, NAMED - told.since) * 5);
+        const shows = close[PLACE.globe] * clamp01(z * 4 - 0.4) * fades;
+        return { at, shows, names: country.name, says: country.source ?? "no official source found" };
+      }
+      const home = name === "valley:home" ? HAUNTS[lives] : undefined;
+      const at = this.place(route, pieces, home ? `valley:home${lives}` : name);
       if (!state || !at) return null;
       let shows = clamp01(state.grown[0] * 5 - 4) * clamp01(state.shine) * close[PLACE[which]];
       if (name === "run:refused" && runClock.refused < 0) shows = 0;
       if (name === "run:lost") shows *= clamp01(runClock.ghost * 12 - 11);
-      if (which === "valley") shows *= 1 - aside;
+      if (which === "valley") shows *= home ? aside : 1 - aside;
+      if (home) return { at, shows, names: home.name, says: home.here === home.all ? `all ${home.all} live here` : `${home.here} of ${home.all} live here` };
       let says: string | undefined;
       if (which === "plot") says = plot.sent ? "This one is yours." : plot.floors > 0 ? "Going up as you write." : "Nothing stands here yet.";
       else if (which === "tower" && (key === "a" || key === "b")) says = stateOf(key === "a" ? 0 : 1);

@@ -50,8 +50,8 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
           height={picture.height}
           sizes={`(max-width: 1023px) ${Math.round(100 / phone)}vw, ${Math.round((share * 100) / wide)}vw`}
         />
-        {url ? <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" /> : null}
       </div>
+      {url ? <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" /> : null}
       {picture.dated ? <figcaption className="screen-note">As of {FORMAT.format(new Date(picture.taken))}</figcaption> : null}
     </figure>
   );

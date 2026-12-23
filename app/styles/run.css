@@ -34,19 +34,6 @@
   justify-self: start;
 }
 
-/* The road starts behind the copy and ends above the tape. */
-.world[data-live="full"] .run-pin::before {
-  background: linear-gradient(
-    to bottom,
-    rgb(var(--shade) / 0.92) var(--past),
-    rgb(var(--shade) / 0.86) calc(var(--past) + 14rem),
-    rgb(var(--shade) / 0.62) calc(var(--past) + 16.5rem),
-    rgb(var(--shade) / 0) calc(var(--past) + 21rem),
-    rgb(var(--shade) / 0) calc(100% - var(--past) - 23rem),
-    rgb(var(--shade) / 0.92) calc(100% - var(--past) - 17.5rem)
-  );
-}
-
 /* Always as tall as its longest text, so nothing under it moves. */
 .tape-note {
   min-height: 4.5em;
@@ -205,6 +192,7 @@
     height: clamp(0.75rem, 1.9svh, 1.125rem);
   }
 
+  /* The road starts behind the copy and ends above the tape. */
   .world[data-live="full"] .run-pin::before {
     background:
       linear-gradient(to top, rgb(var(--shade) / 0.92) 12%, rgb(var(--shade) / 0.7) 24%, rgb(var(--shade) / 0) 38%),

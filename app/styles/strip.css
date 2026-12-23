@@ -1,0 +1,210 @@
+/* An upright window has no room for a picture beside its words, and under
+   words a picture is lost. So from the first product to the stack a strip
+   along its top shows the city, and the words pass under that: the camera
+   goes from a product to the next, and from its picture to its set piece, as
+   their words come in (Plan.strip and Plan.steps in components/skyline/scenes.ts;
+   COMES and STRIP there go with the measures here). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-width: 63.99rem),
+  (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-aspect-ratio: 1/1) {
+  .world:not([data-flat]) {
+    --strip: 48svh;
+  }
+
+  /* The index is gone before the first name comes up. */
+  .world:not([data-flat]) .strip {
+    padding-top: 10svh;
+  }
+
+  .world:not([data-flat]) .strip .beat {
+    --sheet-story: grid;
+    /* A link to one stops with its name right under the strip. */
+    scroll-margin-top: calc(var(--strip) + 7svh - 5rem);
+  }
+
+  /* Under the city, which is solid there but for the room the words have. */
+  .world:not([data-flat]) .strip .pin {
+    position: relative;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 1.125rem;
+    padding: 0 var(--gutter) 9svh;
+  }
+
+  .world:not([data-flat]) .strip .pin::before,
+  .world:not([data-flat]) .strip .run-stage {
+    display: none;
+  }
+
+  .world[data-live="full"] .strip .pin,
+  .world[data-live="full"] .strip .pin .herald,
+  .world[data-live="full"] .strip .pin .beat-copy,
+  .world[data-live="full"] .strip .pin .cascade > :not(.screen-figure) {
+    animation: none;
+  }
+
+  /* Where the strip has opened again at its end, nothing that went under it shows through. */
+  .world[data-live="full"] .strip[data-past="true"] .pin {
+    opacity: 0;
+  }
+
+  /* Without scroll timelines the words before it do not go by themselves: they do as the camera leaves for the first product. */
+  @supports not (animation-timeline: view()) {
+    .world[data-live="full"] .overview-pin {
+      transition: opacity 0.35s;
+    }
+
+    .world[data-live="full"]:has(.strip[data-on="true"]) .overview-pin {
+      opacity: 0;
+    }
+  }
+
+  /* What has the focus comes to rest under the strip, not behind it. */
+  .world:not([data-flat]) .strip :is(a, button, input) {
+    scroll-margin-block: calc(var(--strip) - 1.5rem) 1.5rem;
+  }
+
+  /* Only the shape of its picture counts here: that stands in the strip. */
+  .world:not([data-flat]) .strip .stop-screen {
+    position: absolute;
+    inset: 0 var(--gutter) auto;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .world[data-live="full"] .strip .screen-link {
+    pointer-events: none;
+  }
+
+  .world:not([data-flat]) .strip .stop-copy {
+    --gap: 1.125rem;
+    display: contents;
+  }
+
+  .world:not([data-flat]) .strip .stop-copy h3 {
+    font-size: clamp(2.75rem, 13vw, 4.5rem);
+  }
+
+  .world:not([data-flat]) .strip .stop-artefact {
+    order: 1;
+    margin: 0.5rem 0 0;
+  }
+
+  .world:not([data-flat]) .strip .metrics {
+    order: 2;
+  }
+
+  .world:not([data-flat]) .strip .stop-copy > .story {
+    order: 3;
+  }
+
+  .world:not([data-flat]) .strip .visit-word {
+    display: none;
+  }
+
+  /* One line of its story, and the rest with the details. */
+  @media (max-width: 47.99rem) {
+    .world:not([data-flat]) .strip .stop-copy > .story > :not([data-alone]),
+    .world:not([data-flat]) .strip .stop-copy > .story:has(> :nth-child(3)) dt {
+      display: none;
+    }
+  }
+
+  /* A tablet has two columns for them. */
+  @media (min-width: 48rem) {
+    .world:not([data-flat]) .strip .beat {
+      --sheet-story: none;
+    }
+
+    .world:not([data-flat]) .strip .stop-pin {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "name name"
+        "pitch key"
+        "act key"
+        "figures story";
+      gap: 1.25rem 2.5rem;
+      align-items: start;
+    }
+
+    .world:not([data-flat]) .strip .stop[data-look="screen"] .stop-pin {
+      grid-template-areas:
+        "name name"
+        "pitch figures"
+        "act story";
+    }
+
+    .world:not([data-flat]) .strip .stop-copy > h3 {
+      grid-area: name;
+    }
+
+    .world:not([data-flat]) .strip .stop-copy > h3 + div {
+      grid-area: pitch;
+    }
+
+    .world:not([data-flat]) .strip .stop-actions {
+      grid-area: act;
+    }
+
+    .world:not([data-flat]) .strip .stop-artefact {
+      grid-area: key;
+    }
+
+    .world:not([data-flat]) .strip .metrics {
+      grid-area: figures;
+    }
+
+    .world:not([data-flat]) .strip .stop-copy > .story {
+      grid-area: story;
+    }
+  }
+
+  /* What guards them goes on in the same way. */
+  .world:not([data-flat]) .strip .pin > .wrap {
+    width: 100%;
+  }
+
+  .world:not([data-flat]) .strip .gate-view {
+    display: none;
+  }
+
+  .world:not([data-flat]) .strip .catches {
+    margin-top: 0.5rem;
+    padding: 0;
+  }
+
+  .world:not([data-flat]) .strip .checks-ribbon {
+    position: absolute;
+    inset: 0 var(--gutter) auto;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* What they run on, under the row of them: a tool lights its products up there. */
+  .world:not([data-flat]) .strip .stack-pin {
+    padding-bottom: 6svh;
+  }
+
+  .world:not([data-flat]) .strip .stack-body {
+    grid-template-rows: none;
+  }
+
+  .world:not([data-flat]) .strip .stack-stage {
+    display: none;
+  }
+
+  /* After it the strip opens on all of the window again, and the words stand
+     where the camera sets off to, not where the page comes up with them. */
+  .world:not([data-flat]) .strip + .finale {
+    margin-top: 0;
+  }
+
+  .world[data-live="full"] .strip + .finale .finale-title {
+    animation-range:
+      entry calc(var(--lap) * 1svh) entry 100svh,
+      entry calc((var(--lap) + var(--leg) * 0.42) * 1svh) entry calc((var(--lap) + var(--leg) * 0.62) * 1svh);
+  }
+}
