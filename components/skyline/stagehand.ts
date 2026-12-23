@@ -217,13 +217,17 @@ export function stagehand(world: HTMLElement) {
         recent = [...recent, told.at].slice(-14);
         told = { at: nextCountry(pieces.globe.middles, quoted), since: 0, asked: false };
       } else told.since = calm ? NAMED / 2 : told.since + on;
-      add("globe", (up) => ({
-        mode: READS.globe,
-        grown: [up, up, clamp01(up * 1.35 - 0.35), 0],
-        spun: [stance.spun, stance.leans, 0, 0],
-        head: [told.at, kindOf("globe"), 0, 0],
-        aura: 1,
-      }));
+      add("globe", (up) => {
+        // It comes apart from the pole down as it sinks, or its cap would lie on the floor at the end like something spilt.
+        const whole = up < 1 ? up : clamp01((risen[PLACE.globe] - 0.15) / 0.4);
+        return {
+          mode: READS.globe,
+          grown: [whole, whole, clamp01(whole * 1.35 - 0.35), 0],
+          spun: [stance.spun, stance.leans, 0, 0],
+          head: [told.at, kindOf("globe"), 0, 0],
+          aura: 1,
+        };
+      });
 
       if (risen[PLACE.rings] <= 0.002) rounds = 0;
       else if (calm) rounds = JUDGED;
