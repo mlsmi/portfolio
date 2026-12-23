@@ -94,9 +94,10 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
   and is never captured: don't add it back to the capture list.
   `scripts/render-mocks.ts` renders the OG image from a running build.
   Review every capture by eye before committing.
-- A project takes an optional `youtubeId` in `lib/projects.ts`: the player
-  opens in a dialog on click (`components/trailer.tsx`); the CSP's
-  `frame-src` allows only youtube-nocookie.com.
+- A project takes an optional `youtubeId` in `lib/projects.ts`: its button
+  and the product's own screen in the city both open the player in a dialog
+  (`components/trailer.tsx`); the CSP's `frame-src` allows only
+  youtube-nocookie.com.
 - Contact form sends only when `RESEND_API_KEY` + `CONTACT_TO_EMAIL` are
   set on Vercel; without them it answers 503 by design. Never make it
   fake success.
