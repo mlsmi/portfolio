@@ -1,6 +1,5 @@
 import type { Vec3 } from "./camera";
-import { shuffled } from "./import-field";
-import { type Block, ICE, type Piece, build } from "./pieces";
+import { type Block, ICE, type Piece, build, shuffled } from "./pieces";
 
 /**
  * AirdropStop's review: a slab for every draft an AI wrote, standing in

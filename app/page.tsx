@@ -36,7 +36,7 @@ const LOOKS: Record<string, Look> = {
   marsrally: "screen",
   aiangels: "tower",
   "aiangels-admin": "wheel",
-  aiwizard: "field",
+  aiwizard: "stacks",
   agi: "valley",
   buybitcoinsmart: "globe",
   airdropstop: "rings",
@@ -47,7 +47,7 @@ const LOOKS: Record<string, Look> = {
 const DRAWINGS = {
   aiangels: <Failover />,
   "aiangels-admin": <CronLanes />,
-  aiwizard: <ImportRun story={PROJECTS.find((project) => project.slug === "aiwizard")?.story} />,
+  aiwizard: <ImportRun />,
   agi: <WorldMap />,
   buybitcoinsmart: <WorldSources />,
   airdropstop: <Review />,

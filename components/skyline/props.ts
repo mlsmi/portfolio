@@ -6,11 +6,11 @@ import { WORDS } from "@/lib/failover";
 import type { Tower } from "@/lib/skyline/camera";
 import { boardFor, boardPiece, signOf } from "@/lib/skyline/dots";
 import { globePiece } from "@/lib/skyline/globe";
-import { importField } from "@/lib/skyline/import-field";
 import { lanesPiece } from "@/lib/skyline/lanes";
 import { plotPiece, roadPiece, valleyPiece, wheelPiece } from "@/lib/skyline/pieces";
 import { replyTower } from "@/lib/skyline/reply-tower";
 import { reviewRings } from "@/lib/skyline/rings";
+import { importStacks } from "@/lib/skyline/stacks";
 
 import { BOARD, GLOBE, type Pieces, lanesBetween, screenAt } from "./scenes";
 
@@ -41,7 +41,7 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
   return {
     run: roadPiece(runPath, RUN.ms / 1000, { ...ROAD, upright: !wide }),
     tower: replyTower({ count, words: WORDS, ...screenAt(chat, across ? up / across : 0.4) }),
-    field: importField(IMPORT.parts, wide ? { rows: 20, room: 2 } : { rows: 40, room: 0.7 }),
+    stacks: importStacks(IMPORT.parts),
     wheel: wheelPiece({ pages, routes, crons }),
     valley: valleyPiece(
       valley,

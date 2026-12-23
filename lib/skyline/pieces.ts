@@ -3,8 +3,8 @@ import type { Vec3 } from "./camera";
 /**
  * The set pieces: a product's own data built out of blocks of light and
  * standing in the city next to its screen. Pure and unit tested;
- * components/skyline/renderer.ts draws them, scenes.ts frames them. Two
- * more are in reply-tower.ts and import-field.ts.
+ * components/skyline/renderer.ts draws them, scenes.ts frames them. Most
+ * have a file of their own beside this one.
  */
 
 /** One block. It stands on its foot, and grows from there. */
@@ -59,6 +59,18 @@ export function build(blocks: Block[], reach: Vec3[], marks: Record<string, Vec3
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const between = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+/** The same order every time: a shuffle of 0 to n - 1. */
+export function shuffled(n: number, seed = 7): number[] {
+  const list = Array.from({ length: n }, (_, i) => i);
+  let s = seed;
+  for (let i = n - 1; i > 0; i--) {
+    s = (s * 48271) % 2147483647;
+    const j = s % (i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
 /** In fours, fives or threes, as the data files keep them. */
 export function groups(list: number[], size: number): number[][] {
   return Array.from({ length: Math.floor(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));

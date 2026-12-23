@@ -49,7 +49,7 @@ export const IMPORT = {
   parts: [
     { key: "published", count: 495, label: "Published", why: "written and checked" },
     { key: "copied", count: 5, label: "Copied", why: "ten words in a row from a source" },
-    { key: "empty", count: 46, label: "Turned away unread", why: "dead, near empty, or never names the tool" },
+    { key: "empty", count: 46, label: "Not read", why: "dead, near empty, or never names the tool" },
     { key: "known", count: 382, label: "Not new", why: "listed already, a duplicate, or no site of its own" },
     { key: "later", count: 269, label: "Over the limit", why: "a run writes 500 at most" },
   ],

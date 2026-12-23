@@ -8,19 +8,19 @@ import type { ShownProject } from "@/lib/live";
 /**
  * How a product is staged: its picture on one large screen, or built out of
  * its own data (lib/skyline/) with that beside it. A tower over its screen
- * with a window for every companion, the wheel of an admin's parts, a floor
- * of tiles that sort themselves, the model of a game's world, a globe of
+ * with a window for every companion, the wheel of an admin's parts, a heap
+ * of tiles that is sorted into stacks, the model of a game's world, a globe of
  * official sources, a review going round its drafts, or a board of dots
  * that bends the names of towns.
  */
-export type Look = "screen" | "tower" | "wheel" | "field" | "valley" | "globe" | "rings" | "board";
+export type Look = "screen" | "tower" | "wheel" | "stacks" | "valley" | "globe" | "rings" | "board";
 
 /** What stands there, in a few words (data-world-caption in components/skyline/words.ts). */
 const SHOWS: Record<Look, string> = {
   screen: "",
   tower: "A window for every companion",
   wheel: "One part for each of them",
-  field: "One import run, sorted",
+  stacks: "One import run, sorted",
   valley: "The map it is played on",
   globe: "A light for every official source",
   rings: "A slab for every AI draft",

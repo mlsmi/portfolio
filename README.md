@@ -190,10 +190,9 @@ tomorrow that goes up as the form is filled in.
   its climbs, AI Angels as a tower with a window for every companion and
   the reply being written on its face (`reply-tower.ts`), the admin's
   pages, routes and pipelines as a wheel, and in front of it the two lanes
-  its jobs take to that tower (`lanes.ts`), an import run as a field of
-  tiles that sorts
-  itself (`import-field.ts`), a game's map with every building at its
-  height, a globe with the countries lit whose tax guide quotes an official
+  its jobs take to that tower (`lanes.ts`), an import run as a heap of
+  tiles that is sorted into stacks (`stacks.ts`), a game's map with every
+  building at its height, a globe with the countries lit whose tax guide quotes an official
   source (`globe.ts`), every AI draft a reviewer has read as a ring of
   squares it goes round (`rings.ts`), a board of dots that spells what four
   languages do to a town's name (`dots.ts`), and tomorrow's plot.

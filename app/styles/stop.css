@@ -291,11 +291,6 @@
     --far: 1.25;
   }
 
-  .stop[data-look="field"] {
-    --when: 0.4;
-    --then: 0.58;
-  }
-
   .stop[data-look="valley"] {
     --when: 0.5;
     --far: 1.25;
@@ -338,11 +333,6 @@
     --when: 0.44;
     --aside: 0rem;
     --far: 1.25;
-  }
-
-  /* The counts wait until the tiles they are under are near their places. */
-  .stop[data-look="field"] .stop-artefact {
-    --n: 5;
   }
 
   .stop-pin {
@@ -390,30 +380,6 @@
     --show: minmax(0, 8fr);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: "copy screen";
-  }
-
-  /* Its screen stands behind the tiles, which take the whole width; the words have the corner beside it. */
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
-    .world:not([data-flat]) .stop[data-look="field"] .stop-pin {
-      grid-template-rows: minmax(0, 1fr) auto;
-      grid-template-areas:
-        "screen copy"
-        "artefact artefact";
-    }
-
-    .world:not([data-flat]) .stop[data-look="field"] .stop-screen {
-      grid-column: 1 / -1;
-      align-content: start;
-      justify-content: start;
-    }
-
-    .world:not([data-flat]) .stop[data-look="field"] .stop-screen .screen-figure {
-      width: 52cqw;
-    }
-
-    .world:not([data-flat]) .stop[data-look="field"] .stop-copy {
-      align-content: start;
-    }
   }
 
   /* The last three stand free, and the product's own picture is a small
@@ -636,17 +602,25 @@
     background: linear-gradient(to left, var(--shadow));
   }
 
-  /* Its counts stand where the floor gives back its screen. */
-  .world[data-live="full"] .stop[data-look="globe"] .stop-pin::before {
+  /* Their counts stand where the floor gives back what is over them. */
+  .world[data-live="full"] .stop:is([data-look="globe"], [data-look="stacks"]) .stop-pin::before {
     background:
-      linear-gradient(to top, rgb(var(--shade) / 0.94) calc(var(--past) + 5rem), rgb(var(--shade) / 0) calc(var(--past) + 7.75rem)),
+      linear-gradient(
+        to top,
+        rgb(var(--shade) / 0.94) calc(var(--past) + var(--quiet, 5rem)),
+        rgb(var(--shade) / 0) calc(var(--past) + var(--quiet, 5rem) + 2.75rem)
+      ),
       linear-gradient(to left, var(--shadow));
   }
 
-  .world[data-live="full"] .stop[data-look="field"] .stop-pin::before {
-    background:
-      radial-gradient(var(--dark, 48% 56% at 84% 24%), rgb(var(--shade) / 0.92) 34%, rgb(var(--shade) / 0)),
-      linear-gradient(to top, rgb(var(--shade) / 0.9) 6%, rgb(var(--shade) / 0) 20%);
+  .stop[data-look="stacks"] {
+    --quiet: 8.75rem;
+  }
+
+  @media (max-width: 79.99rem), (max-height: 50rem) {
+    .stop[data-look="stacks"] {
+      --quiet: 5rem;
+    }
   }
 
   .world[data-live="full"] .stop[data-look="board"] .stop-pin::before {
@@ -657,13 +631,6 @@
       rgb(var(--shade) / 0.3) 41%,
       rgb(var(--shade) / 0) 43.5%
     );
-  }
-
-  /* In a low window the copy comes down to where the tiles begin. */
-  @media (max-height: 50rem) {
-    .stop[data-look="field"] .stop-pin {
-      --dark: 46% 54% at 84% 34%;
-    }
   }
 
   .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {

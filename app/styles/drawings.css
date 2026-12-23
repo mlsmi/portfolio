@@ -394,11 +394,11 @@
   }
 
   @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
-    /* Each count under its own tiles (components/skyline/words.ts sets --x). */
+    /* Each count under its own stack (components/skyline/words.ts sets --x). */
     .world:not([data-flat]) .import dl {
       position: relative;
       display: block;
-      height: 5.5rem;
+      height: 7.25rem;
       font-size: min(var(--small), 0.875rem);
     }
 
@@ -406,28 +406,16 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 8.5rem;
+      width: calc(20% - 1rem);
       border: 0;
       padding: 0;
       transform: translateX(var(--x, 0));
     }
 
-    .world:not([data-flat]) .import dl > div:is([data-part="published"], [data-part="known"]) {
-      width: 16rem;
-    }
-
-    .world:not([data-flat]) .import dl > [data-part="empty"] {
-      width: 9.75rem;
-    }
-
     /* Too close together for more than their names. */
-    @media (max-width: 79.99rem) {
+    @media (max-width: 79.99rem), (max-height: 50rem) {
       .world:not([data-flat]) .import dl {
-        height: 4.5rem;
-      }
-
-      .world:not([data-flat]) .import dl > [data-part="empty"] {
-        width: 6.5rem;
+        height: 3.5rem;
       }
 
       .world:not([data-flat]) .import dt span {
@@ -435,45 +423,8 @@
       }
     }
 
-    /* It waits for the first of them to land. */
-    .world[data-live="full"] .import dl > div {
-      transition: opacity 0.35s;
-    }
-
-    .world[data-live="full"] .import dl > [data-in="false"]:not(:focus-within) {
-      opacity: 0;
-    }
-
     .world:not([data-flat]) .import {
       gap: clamp(0.5rem, 1.4svh, 0.875rem);
-    }
-
-    /* Under them what they are the end of, in three equal columns. */
-    .world:not([data-flat]) .import dl.import-story {
-      display: grid;
-      height: auto;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 2rem;
-      font-size: var(--note);
-      line-height: 1.45;
-    }
-
-    .world:not([data-flat]) .import dl.import-story > div {
-      position: static;
-      display: block;
-      width: auto;
-      font-size: inherit;
-      line-height: inherit;
-      transform: none;
-    }
-
-    .world:not([data-flat]) .import dl.import-story :is(dt, dd) {
-      font-size: inherit;
-      line-height: inherit;
-    }
-
-    .world:not([data-flat]) .import dl.import-story dt {
-      color: var(--ink);
     }
   }
 }
@@ -584,10 +535,6 @@
 
 .import path {
   transition: opacity 0.25s;
-}
-
-.import dl.import-story {
-  display: none;
 }
 
 .import dl {

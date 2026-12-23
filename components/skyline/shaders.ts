@@ -1,4 +1,4 @@
-import { SPREAD } from "@/lib/skyline/import-field";
+import { SPREAD } from "@/lib/skyline/stacks";
 
 /**
  * GLSL for the contribution skyline (components/skyline/renderer.ts).
@@ -314,7 +314,7 @@ void main() {
  * 0 nothing, 1 a run up to uRead, 2 a light going round each ring,
  * 3 the one kind that uRead picks out (-1: all), 4 a reply on its way from
  * one of two models (reply-tower.ts), 5 a heap that is sorted, uRead of it
- * so far (import-field.ts), 6 a globe (globe.ts), 7 rings that a light goes
+ * so far (stacks.ts), 6 a globe (globe.ts), 7 rings that a light goes
  * round, uRead times so far (rings.ts).
  */
 export const SOLID_VS = `#version 300 es
@@ -354,17 +354,19 @@ void main() {
   vec3 ink = iInk.rgb;
   float light = iInk.a;
   if (uMode == 5) {
-    // Each lies where it came in, and hops home in its turn.
+    // Each lies where it came in, and flies to its stack in its turn: up first, then over, and down on what is there.
     float s = clamp(uRead * ${(1 + SPREAD).toFixed(2)} - iMeta.x * ${SPREAD.toFixed(2)}, 0., 1.);
-    float went = s * s * (3. - 2. * s), home = smoothstep(.62, 1., s);
-    at += vec3(turn, 0., lean) * (1. - went);
-    at.y += sin(went * 3.1416) * (.5 + .9 * fract(iAt.x * 7.3 + iAt.z * 3.1));
-    turn = lean = 0.;
-    tall = mix(.08, tall, home);
+    float went = smoothstep(.1, .94, s), home = smoothstep(.6, .94, s), lot = fract(iAt.x * 7.3 + iAt.y * 1.7 + iAt.z * 3.1);
+    at.xz += vec2(turn, lean) * (1. - went);
+    at.y = at.y * smoothstep(0., .66, s) + sin(s * 3.1416) * (.4 + .6 * lot);
+    turn = lot * 6.28 * (1. - went);
+    lean = 0.;
+    tall = mix(.09, tall, home);
     ink = mix(vec3(.55, .68, .8), ink, home);
     light = mix(.42, light, home) * (uHead.x < 0. ? 1. : abs(iMeta.y - uHead.x) < .5 ? 1.35 : .24);
-    // Now and then a check goes over what stands.
-    if (iSize.y > .5) light *= 1. + home * .5 * exp(-pow((fract(uTime * .085) * 2.2 - .4 - iMeta.x) * 9., 2.));
+    light *= 1. + sin(s * 3.1416);
+    // What was published keeps being looked at: now and then a check goes up it.
+    if (iMeta.y < .5) light *= 1. + home * .4 * exp(-pow((fract(uTime * .085) * 2.2 - .4 - iMeta.x) * 7., 2.));
     solid = mix(1., solid, home);
   }
   if (uMode == 7 && part == 0) {

@@ -1,6 +1,5 @@
 import { Pick } from "@/components/pick";
 import { IMPORT } from "@/lib/cases";
-import type { Project } from "@/lib/projects";
 import { squares } from "@/lib/squares";
 
 /** 63 x 19 is exactly 1,197. */
@@ -17,12 +16,10 @@ const PARTS = IMPORT.parts.map((part, p) => {
 /**
  * One real import run of aiwizard: a square for every tool it found, by
  * what became of it. Pointing at an outcome singles its squares out. In the
- * 3D city they are tiles on the floor that sort themselves
- * (lib/skyline/import-field.ts), and each count stands under its own.
- * There is no room beside the tiles for the product's `story`, so there
- * it stands under the counts.
+ * 3D city they are tiles that pile up in a stack for each
+ * (lib/skyline/stacks.ts), and its count stands under that.
  */
-export function ImportRun({ story = [] }: { story?: Project["story"] }) {
+export function ImportRun() {
   return (
     <div className="artefact import">
       <p className="artefact-title">
@@ -40,21 +37,13 @@ export function ImportRun({ story = [] }: { story?: Project["story"] }) {
       </svg>
       <dl data-world-dry>
         {PARTS.map((part, i) => (
-          <div key={part.key} data-part={part.key} data-world-pick={`field:${i}`} data-world-under={`field:${part.key}`}>
+          <div key={part.key} data-part={part.key} data-world-pick={`stacks:${i}`} data-world-under={`stacks:${part.key}`}>
             <dt>
               <Pick>
                 <b>{part.label}</b> <span>{part.why}</span>
               </Pick>
             </dt>
             <dd className="display">{part.count}</dd>
-          </div>
-        ))}
-      </dl>
-      <dl className="import-story story">
-        {story.map((row) => (
-          <div key={row.label}>
-            <dt>{row.label}</dt>
-            <dd>{row.text}</dd>
           </div>
         ))}
       </dl>

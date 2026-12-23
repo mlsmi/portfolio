@@ -7,10 +7,10 @@ import { runClock } from "@/lib/run-clock";
 import { type Vec3, clamp01 } from "@/lib/skyline/camera";
 import { dots } from "@/lib/skyline/dots";
 import { type Stance, towards, untold } from "@/lib/skyline/globe";
-import { landed } from "@/lib/skyline/import-field";
 import type { RoadPiece } from "@/lib/skyline/pieces";
 import { TALL } from "@/lib/skyline/rings";
 import { PROPS, ramp, screenState } from "@/lib/skyline/route";
+import { landed } from "@/lib/skyline/stacks";
 
 import { single } from "./pointer";
 import { DOTS, SIGNS } from "./props";
@@ -20,7 +20,7 @@ import { PIECES, PLACE, type PieceName, type Pieces, type Plan, type Scene, stoo
 /** Turns a second of the wheel's three rings, the routes', the pages' and the crons'. */
 const SPEEDS = [0.008, -0.013, 0.021] as const;
 /** How long the heap takes to sort itself, in seconds. */
-const SORTING = 2.8;
+const SORTING = 3.4;
 /** The globe goes round once in about a minute, from Europe and Africa on, its north pole leaning this far to the camera (radians). */
 const SPIN = 0.017;
 const FIRST = -12 / 360;
@@ -167,10 +167,10 @@ export function stagehand(world: HTMLElement) {
         );
       }
       // Once somebody has seen it sorted it stays so, whichever way they come back.
-      if (risen[PLACE.field] <= 0.002) sorted = Math.floor(sorted);
+      if (risen[PLACE.stacks] <= 0.002) sorted = Math.floor(sorted);
       else if (calm) sorted = 1;
-      else if (close[PLACE.field] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + on / SORTING);
-      add("field", (up) => ({ mode: READS.sorting, grown: [up, 0, 0, 0], read: sorted, head: [kindOf("field"), 0, 0, 0] }));
+      else if (close[PLACE.stacks] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + on / SORTING);
+      add("stacks", (up) => ({ mode: READS.sorting, grown: [up, 0, 0, 0], read: sorted, head: [kindOf("stacks"), 0, 0, 0] }));
       add("lanes", (up) => ({
         mode: READS.lanes,
         grown: [up, clamp01(up * 2 - 1), clamp01(up * 2 - 1), 0],
@@ -237,21 +237,15 @@ export function stagehand(world: HTMLElement) {
       return (lead = was.map((v, c) => v + (goal[c] - v) * by) as Vec3);
     },
 
-    /** Where a named place of a piece is in the world: "field:known". */
+    /** Where a named place of a piece is in the world: "stacks:known". */
     place(route: Plan, pieces: Pieces, name: string): Vec3 | null {
       const [which, key] = name.split(":") as [PieceName, string];
       const point = pieces[which]?.marks[key];
       return point ? stood(point, route.stands[PLACE[which]]) : null;
     },
 
-    /** How much of a pile of the heap is home, 0..1; below 0 none of it is: "field:known". */
-    piled(pieces: Pieces, name: string): number {
-      const { marks } = pieces.field;
-      const key = name.slice(name.indexOf(":") + 1);
-      const [left, right] = [marks.published[0], marks["later-end"][0]];
-      const along = (mark: string) => (marks[mark][0] - left) / (right - left);
-      return landed(sorted, along(key), along(`${key}-end`));
-    },
+    /** The share of every stack that is home. */
+    stacked: () => landed(sorted),
 
     /** Where a mark stands, how much of it shows, and what it says by now if that changes. */
     mark(route: Plan, pieces: Pieces, name: string, states: PieceState[]): { at: Vec3; shows: number; names?: string; says?: string } | null {

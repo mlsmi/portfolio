@@ -213,7 +213,7 @@ export const PROJECTS: Project[] = [
       then: "It reviewed a domain that was for sale. Now every home page is checked before a model may read it, and every review again before it goes live.",
     },
     // The front page's search, without the counts and sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.29, 0.04, 0.453, 0.315] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.2975, 0.105, 0.44, 0.25], wordmark: true },
     stack: [
       "Next.js",
       "React",

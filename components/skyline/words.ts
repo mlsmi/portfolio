@@ -214,10 +214,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       for (const item of under) {
         if (item.scene !== here.el && item.scene !== next?.el) continue;
         if (item.count) {
-          // It comes in with the first tile of its pile, and counts them as they land.
-          const home = route.strip ? 1 : crew.piled(pieces, item.what);
-          item.el.dataset.in = String(home > 0);
-          write(item.count, String(Math.round(item.all * clamp01(home))));
+          // It counts the tiles of its stack as they land.
+          write(item.count, String(Math.round(item.all * (route.strip ? 1 : crew.stacked()))));
         }
         const panel = route.panels[Number(item.what)];
         const place: Vec3 | null = panel ? [panel.x, 0, panel.z] : crew.place(route, pieces, item.what);
