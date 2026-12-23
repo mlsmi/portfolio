@@ -61,9 +61,9 @@ const STEPPING: Pick<Way, "screens" | "props"> = {
   screens: { rises: [0, 0.3], lights: [0.02, 0.32], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
   props: { rises: [0, 0.4], lights: [0.02, 0.34], sinks: [0.2, 0.42], dims: [0.34, 0.44] },
 };
-/** The same as PASSING where what it leaves stands in the way of the next title: gone a little sooner. */
+/** The same as PASSING where what it leaves stands in the way of the next title: gone a little sooner, and the screen dark before the floor cuts it. */
 const CLEARING: Pick<Way, "screens" | "props"> = {
-  screens: { ...PASSING.screens!, sinks: [0.34, 0.52], dims: [0.46, 0.54] },
+  screens: { ...PASSING.screens!, sinks: [0.34, 0.52], dims: [0.26, 0.4] },
   props: { ...PASSING.props!, sinks: [0.34, 0.52], dims: [0.4, 0.54] },
 };
 /** No two flights between the products are the same. In an upright window they stay close and turn: from far off all of it would be sky. */

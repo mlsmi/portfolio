@@ -33,8 +33,9 @@ function reached(section: HTMLElement, strip: number): boolean {
   const words = section.closest("[data-world-strip]") ? section : last;
   if (strip && words) return words.getBoundingClientRect().top < lowest(window.innerHeight, strip) * (last ? OPENS : COMES);
   const style = getComputedStyle(section);
-  const lap = Number(style.getPropertyValue("--air")) * Number(style.getPropertyValue("--lap"));
-  return section.getBoundingClientRect().top < (window.innerHeight * (100 - lap)) / 200;
+  const [air, lap, when] = ["--air", "--lap", "--when"].map((name) => Number(style.getPropertyValue(name)));
+  const way = window.innerHeight * (1 - (air * lap) / 100);
+  return section.getBoundingClientRect().top < way * (1 - (air ? when + 0.06 : 0.5));
 }
 
 /**

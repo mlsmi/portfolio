@@ -72,7 +72,7 @@
     animation-timeline: --finale, --finale;
     animation-range:
       entry calc(var(--lap) * 1svh) entry 100svh,
-      entry calc((var(--lap) + var(--leg) * 0.05) * 1svh) entry calc((var(--lap) + var(--leg) * 0.26) * 1svh);
+      entry calc((var(--lap) + var(--leg) * 0.18) * 1svh) entry calc((var(--lap) + var(--leg) * 0.36) * 1svh);
   }
 }
 

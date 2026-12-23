@@ -469,6 +469,11 @@
       padding-block: 4.875rem 1rem;
     }
 
+    /* There is nothing beside it but the dark, and all it stands on needs the line. */
+    .stop[data-look="valley"] .stop-copy h3 {
+      white-space: nowrap;
+    }
+
     .story > div {
       font-size: var(--note);
       line-height: 1.45;
@@ -500,6 +505,13 @@
 
   .world[data-live="full"] .stop[data-side="left"] .stop-pin::before {
     background: linear-gradient(to left, var(--shadow));
+  }
+
+  /* Its counts stand where the floor gives back its screen. */
+  .world[data-live="full"] .stop[data-look="globe"] .stop-pin::before {
+    background:
+      linear-gradient(to top, rgb(var(--shade) / 0.94) calc(var(--past) + 5rem), rgb(var(--shade) / 0) calc(var(--past) + 7.75rem)),
+      linear-gradient(to left, var(--shadow));
   }
 
   .world[data-live="full"] .stop[data-look="field"] .stop-pin::before {

@@ -51,7 +51,7 @@ export function gatekeeper(world: HTMLElement) {
     update({ stops, steps }: Plan, { scenes, at, flight, dt, read, still }: Moment): GateState {
       const isGate = (scene?: Scene) => scene?.kind === "gate" || scene?.kind === "checks";
       const [here, next] = [scenes[at], scenes[at + 1]];
-      const on = isGate(here) ? (isGate(next) ? 1 : 1 - ramp(flight, 0.06, 0.5)) : isGate(next) ? ramp(flight, 0.3, 0.62) : 0;
+      const on = isGate(here) ? (isGate(next) ? 1 : 1 - ramp(flight, 0.06, 0.5)) : isGate(next) ? ramp(flight, 0.16, 0.42) : 0;
       // Seen from above, the squares are all there is.
       const above = here.kind === "checks" ? 1 : next?.kind === "checks" ? ramp(flight, 0.2, 0.9) : 0;
       const first = scenes.findIndex(({ kind }) => kind === "gate");
@@ -76,7 +76,7 @@ export function gatekeeper(world: HTMLElement) {
         on,
         level: LEVEL.gate + (LEVEL.checks - LEVEL.gate) * above,
         hush: on * above,
-        built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.34, 0.98),
+        built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.16, 0.86),
         lights,
         shown,
         stops: stops.map(([x, , z], i) => {
