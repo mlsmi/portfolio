@@ -1,5 +1,5 @@
-import { type CalendarCell, weekCount } from "@/lib/github/calendar";
-import { type Pose, type Tower, WORLD_PITCH, cellToWorld, viewProjection } from "@/lib/skyline/camera";
+import { type CalendarCell, calendarHalves, weekCount } from "@/lib/github/calendar";
+import { type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, viewProjection } from "@/lib/skyline/camera";
 
 import {
   COMPOSITE_FS,
@@ -8,6 +8,9 @@ import {
   DROP_VS,
   GROUND_FS,
   GROUND_VS,
+  MAX_LIGHTS,
+  PANEL_FS,
+  PANEL_VS,
   SCREEN_VS,
   TOWER_FS,
   TOWER_VS,
@@ -20,6 +23,12 @@ const HEIGHT = 0.032;
 const FLOOR = 4;
 const DROPS = 34;
 const BLOOM_LEVELS = 4;
+/** Width of the frame round a product's screen, in world units. */
+const BEZEL = 0.09;
+/** How far you see before the haze is about two thirds of the picture. */
+const REACH = 110;
+/** The city's own light in the air over the horizon. */
+const AIR = [0.1, 0.27, 0.36] as const;
 
 export type Frame = {
   pose: Pose;
@@ -31,12 +40,43 @@ export type Frame = {
   land: number;
   /** Index of the tower under the pointer, or -1. */
   hover: number;
-  /** Visible band in CSS px (the calendar's own scroll container). */
-  clip: { left: number; right: number };
+  /** Where the second half of the year moves to as it lands (calendarShot). */
+  fold: [number, number];
+  /** Distance to whatever the camera looks at; the haze starts past it. */
+  focus: number;
+  /** 0..1 per product screen: off to fully on. Left out, there are none. */
+  power?: number[];
+  /** 0..1 per product screen: under the floor to standing on it. */
+  risen?: number[];
+  /** 0..1: how far the air takes the colour of the screens that are on. */
+  tint?: number;
+  /** 0..1: how much light is in the air at all. */
+  air?: number;
 };
+
+type Hue = [number, number, number];
+
+/** A part of a picture, as fractions of it from its top left: x, y, width, height. */
+export type Region = [number, number, number, number];
+
+/** A product's screen and the picture on it. */
+type Slab = { at: Panel; tex: WebGLTexture; region: Region; crop: Region; aspect: number; hue: Hue; painted: boolean };
 
 type Program = { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
+
+const RAD = Math.PI / 180;
+
+/**
+ * object-fit: cover for a part of a picture, held at its top edge, as a
+ * scale and an offset into the texture (whose y points up).
+ */
+function cover(picture: number, frame: number, [x, y, w, h]: Region): Region {
+  const part = (picture * w) / h;
+  const sx = Math.min(1, frame / part);
+  const sy = Math.min(1, part / frame);
+  return [sx * w, sy * h, x + ((1 - sx) / 2) * w, 1 - y - sy * h];
+}
 
 /** Unit box, y from 0 to 1, no underside. Position and normal interleaved. */
 function boxMesh(): { vertices: Float32Array; indices: Uint16Array } {
@@ -94,10 +134,15 @@ function heatColors(): Float32Array {
 export class SkylineRenderer {
   readonly towers: Tower[];
   readonly weeks: number;
+  private foldAt: number;
   private gl: WebGL2RenderingContext;
   private heat = heatColors();
   private vaos: Record<"tower" | "ground" | "drop" | "screen", WebGLVertexArrayObject>;
-  private programs: Record<"tower" | "ground" | "drop" | "down" | "up" | "composite", Program>;
+  private programs: Record<"tower" | "ground" | "drop" | "panel" | "down" | "up" | "composite", Program>;
+  private slabs: Slab[] = [];
+  private eye = document.createElement("canvas");
+  private lightAt = new Float32Array(MAX_LIGHTS * 4);
+  private lightHue = new Float32Array(MAX_LIGHTS * 4);
   private spill: WebGLTexture;
   private indexCount: number;
   private drops: number;
@@ -107,7 +152,6 @@ export class SkylineRenderer {
   private upChain: Target[] = [];
   private width = 0;
   private height = 0;
-  private ratio = 1;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -123,6 +167,7 @@ export class SkylineRenderer {
     if (!gl) throw new Error("WebGL2 unavailable");
     this.gl = gl;
     this.weeks = weekCount(cells);
+    this.foldAt = cellToWorld(calendarHalves(this.weeks)[1].first, 0, this.weeks).x - 0.5;
     this.towers = cells.map((cell) => ({
       ...cellToWorld(cell.week, cell.row, this.weeks),
       height: Math.max(0.1, cell.count * HEIGHT),
@@ -132,6 +177,7 @@ export class SkylineRenderer {
       tower: this.program(TOWER_VS, TOWER_FS),
       ground: this.program(GROUND_VS, GROUND_FS),
       drop: this.program(DROP_VS, DROP_FS),
+      panel: this.program(PANEL_VS, PANEL_FS),
       down: this.program(SCREEN_VS, DOWN_FS),
       up: this.program(SCREEN_VS, UP_FS),
       composite: this.program(SCREEN_VS, COMPOSITE_FS),
@@ -191,6 +237,78 @@ export class SkylineRenderer {
     gl.bindVertexArray(null);
     this.vaos = { tower, ground, drop, screen };
     this.spill = this.spillTexture(cells);
+  }
+
+  /** Stands the product screens in the city, dark until painted and lit. */
+  setPanels(panels: Panel[], regions: Region[]) {
+    const { gl } = this;
+    this.slabs = panels.map((at, i) => {
+      const old = this.slabs[i];
+      const region = regions[i];
+      if (old) return { ...old, at, region, crop: cover(old.aspect, at.w / at.h, region) };
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 9, 16, 255]));
+      this.sampling();
+      return { at, tex, region, crop: [1, 1, 0, 0], aspect: at.w / at.h, hue: [0.2, 0.5, 0.6], painted: false };
+    });
+  }
+
+  /** Puts a picture, or the current frame of a video, on a screen. */
+  paint(i: number, source: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap, meter = true) {
+    const slab = this.slabs[i];
+    if (!slab) return;
+    const { gl } = this;
+    const [w, h] =
+      source instanceof HTMLVideoElement
+        ? [source.videoWidth, source.videoHeight]
+        : source instanceof HTMLImageElement
+          ? [source.naturalWidth, source.naturalHeight]
+          : [source.width, source.height];
+    if (!w || !h) return;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, slab.tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    if (!slab.painted) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+      if (sharp) {
+        const most = gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
+        gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, most));
+      }
+    }
+    slab.aspect = w / h;
+    slab.crop = cover(slab.aspect, slab.at.w / slab.at.h, slab.region);
+    if (meter || !slab.painted) this.meter(slab, source, w, h);
+    slab.painted = true;
+  }
+
+  /** The light a picture gives off: its average, led by its bright parts. */
+  private meter(slab: Slab, source: CanvasImageSource, width: number, height: number) {
+    const { eye } = this;
+    eye.width = 12;
+    eye.height = 8;
+    const ctx = eye.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    const [x, y, w, h] = slab.region;
+    ctx.drawImage(source, x * width, y * height, w * width, h * height, 0, 0, 12, 8);
+    const { data } = ctx.getImageData(0, 0, 12, 8);
+    const sum = [0, 0, 0];
+    let weight = 0;
+    for (let k = 0; k < data.length; k += 4) {
+      const peak = Math.max(data[k], data[k + 1], data[k + 2]) / 255;
+      const w = 0.04 + peak * peak;
+      for (let c = 0; c < 3; c++) sum[c] += (data[k + c] / 255) * w;
+      weight += w;
+    }
+    const mean = sum.map((v) => v / weight);
+    const top = Math.max(0.04, ...mean);
+    const grey = (mean[0] + mean[1] + mean[2]) / 3;
+    // Light reads as more saturated than the picture it comes from.
+    const level = Math.min(1, 0.45 + top * 0.75) / top;
+    slab.hue = mean.map((v) => Math.max(0, grey + (v - grey) * 1.35) * level) as Hue;
   }
 
   /** Light the city throws on the floor: the calendar itself, blurred. */
@@ -309,7 +427,6 @@ export class SkylineRenderer {
     const { gl } = this;
     this.canvas.width = this.width = w;
     this.canvas.height = this.height = h;
-    this.ratio = ratio;
     this.freeTargets();
 
     const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
@@ -337,10 +454,34 @@ export class SkylineRenderer {
   render(frame: Frame) {
     const { gl, msaa, scene, programs, vaos } = this;
     if (!msaa || !scene || gl.isContextLost()) return;
-    const { pose, time, build, land } = frame;
+    const { pose, time, build, land, focus } = frame;
     const vp = viewProjection(pose, this.width / this.height);
     const tall = 1 - land;
     const night = land < 0.999;
+
+    // The screens that are on, as lights, and the haze they colour.
+    let lights = 0;
+    const lit: Hue = [0, 0, 0];
+    let most = 0;
+    this.slabs.forEach((slab, i) => {
+      const on = (frame.power?.[i] ?? 0) * tall;
+      if (on < 0.004 || lights >= MAX_LIGHTS) return;
+      const { at, hue } = slab;
+      this.lightAt.set([at.x, at.z, at.turn * RAD, at.w / 2], lights * 4);
+      this.lightHue.set([hue[0] * on, hue[1] * on, hue[2] * on, at.h], lights * 4);
+      for (let c = 0; c < 3; c++) lit[c] += hue[c] * on;
+      most += on;
+      lights++;
+    });
+    const tint = (frame.tint ?? 0) * Math.min(1, most);
+    const haze = AIR.map((v, c) => (v + ((lit[c] / Math.max(1, most)) * 0.42 - v) * tint) * (frame.air ?? 1)) as Hue;
+    const lamps = (p: Program) => {
+      gl.uniform1i(p.at("uLights"), lights);
+      if (lights > 0) {
+        gl.uniform4fv(p.at("uLightAt"), this.lightAt);
+        gl.uniform4fv(p.at("uLightHue"), this.lightHue);
+      }
+    };
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.fbo);
     gl.viewport(0, 0, this.width, this.height);
@@ -351,7 +492,6 @@ export class SkylineRenderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     const t = programs.tower;
-    const distance = Math.hypot(pose.x, pose.y, pose.z);
     gl.useProgram(t.id);
     gl.bindVertexArray(vaos.tower);
     gl.uniformMatrix4fv(t.at("uVP"), false, vp);
@@ -363,12 +503,15 @@ export class SkylineRenderer {
     gl.uniform1f(t.at("uLand"), land);
     gl.uniform1f(t.at("uHover"), frame.hover);
     gl.uniform1f(t.at("uFloor"), FLOOR * HEIGHT);
-    gl.uniform2f(t.at("uFog"), distance * 0.85, distance * 1.5 + 14);
-    gl.uniform3f(t.at("uClip"), frame.clip.left * this.ratio, frame.clip.right * this.ratio, land);
+    gl.uniform2f(t.at("uFog"), focus * 0.85, focus * 1.5 + 14);
+    gl.uniform3f(t.at("uHaze"), haze[0], haze[1], haze[2]);
+    lamps(t);
+    gl.uniform4f(t.at("uFold"), frame.fold[0], frame.fold[1], this.foldAt, land);
 
     if (night) {
       gl.uniform1f(t.at("uMirror"), -1);
       gl.drawElementsInstanced(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0, this.towers.length);
+      this.drawPanels(frame, vp, haze, -1);
 
       const g = programs.ground;
       gl.useProgram(g.id);
@@ -385,6 +528,7 @@ export class SkylineRenderer {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.spill);
       gl.uniform1i(g.at("uSpill"), 0);
+      lamps(g);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.depthMask(true);
     }
@@ -393,6 +537,8 @@ export class SkylineRenderer {
     gl.bindVertexArray(vaos.tower);
     gl.uniform1f(t.at("uMirror"), 1);
     gl.drawElementsInstanced(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0, this.towers.length);
+
+    if (night) this.drawPanels(frame, vp, haze, 1);
 
     const rain = Math.min(1, Math.max(0, build * 3 - 2)) * Math.max(0, 1 - land * 3);
     if (rain > 0 && this.drops > 0) {
@@ -405,7 +551,8 @@ export class SkylineRenderer {
       gl.uniform1f(d.at("uTime"), time);
       gl.uniform1f(d.at("uTall"), tall);
       gl.uniform1f(d.at("uFall"), 34);
-      gl.uniform1f(d.at("uWidth"), 0.07);
+      // Never thinner than about two pixels, however far away.
+      gl.uniform2f(d.at("uStreak"), Math.max(0.07, focus * 0.0011), Math.max(2.6, focus * 0.034));
       gl.uniform1f(d.at("uAlpha"), rain);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.drops);
       gl.depthMask(true);
@@ -429,7 +576,41 @@ export class SkylineRenderer {
     this.sample(1, this.upChain[0].tex, c.at("uBloom"));
     gl.uniform1f(c.at("uGlow"), night ? 0.85 * tall : 0);
     gl.uniform1f(c.at("uTime"), time);
+    // The horizon sits where a level line of sight leaves the screen.
+    const lens = Math.tan(pose.fov / 2);
+    gl.uniform4f(c.at("uSky"), Math.tan(pose.pitch) / lens + pose.sy, lens, night ? tall * build : 0, pose.y / REACH);
+    gl.uniform3f(c.at("uHaze"), haze[0], haze[1], haze[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private drawPanels({ power, risen, pose, time, land }: Frame, vp: Float32Array, haze: Hue, mirror: 1 | -1) {
+    if (!power || this.slabs.length === 0) return;
+    const { gl } = this;
+    const p = this.programs.panel;
+    gl.useProgram(p.id);
+    gl.bindVertexArray(this.vaos.screen);
+    gl.uniformMatrix4fv(p.at("uVP"), false, vp);
+    gl.uniform3f(p.at("uCam"), pose.x, pose.y, pose.z);
+    gl.uniform3f(p.at("uHaze"), haze[0], haze[1], haze[2]);
+    gl.uniform1f(p.at("uMirror"), mirror);
+    gl.uniform1f(p.at("uTime"), time);
+    const alpha = Math.max(0, 1 - land * 2.5);
+    gl.uniform1f(p.at("uAlpha"), alpha);
+    // Opaque: the picture's alpha is a mark for the bloom (shaders.ts).
+    if (mirror > 0 && alpha > 0.99) gl.disable(gl.BLEND);
+    this.slabs.forEach((slab, i) => {
+      const { at, hue, crop } = slab;
+      const up = risen?.[i] ?? 1;
+      if (up <= 0) return;
+      gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 1), at.z, at.turn * RAD);
+      gl.uniform3f(p.at("uSize"), at.w, at.h, BEZEL);
+      gl.uniform4f(p.at("uCrop"), crop[0], crop[1], crop[2], crop[3]);
+      gl.uniform1f(p.at("uPower"), slab.painted ? power[i] : 0);
+      gl.uniform3f(p.at("uHue"), hue[0] * power[i], hue[1] * power[i], hue[2] * power[i]);
+      this.sample(0, slab.tex, p.at("uTex"));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    gl.enable(gl.BLEND);
   }
 
   private sample(unit: number, tex: WebGLTexture, at: WebGLUniformLocation | null) {

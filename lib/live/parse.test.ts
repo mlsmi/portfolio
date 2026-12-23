@@ -107,7 +107,9 @@ describe("live project numbers: guard and resolve", () => {
       {
         slug: "x",
         name: "X",
-        pitch: "",
+        kind: "",
+        pitch: "In {bbs.languages} languages",
+        story: [{ label: "Result", text: "{bbs.pages} pages" }],
         url: null,
         stack: [],
         contributions: { commits: 1, prs: 1 },
@@ -123,6 +125,8 @@ describe("live project numbers: guard and resolve", () => {
       { value: "52,191", label: "programmatic pages in 10 languages" },
       { value: "~140/day", label: "clicks, {not.akey} stays" },
     ]);
+    assert.equal(shown.pitch, "In 10 languages");
+    assert.deepEqual(shown.story, [{ label: "Result", text: "52,191 pages" }]);
     assert.deepEqual(shown.contributions, { commits: 5, prs: 2 });
   });
 });

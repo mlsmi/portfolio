@@ -1,11 +1,12 @@
 # meelismikiver.com portfolio
 
 Personal portfolio of Meelis Mikiver ([@mlsmi](https://github.com/mlsmi)):
-a single page that opens on a WebGL city built from the owner's GitHub
-year. Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS v4, no
-animation or 3D library. Everything prerenders;
-the GitHub activity section revalidates daily (ISR) and `/api/contact` is
-the one dynamic route.
+one long page that is a flight through a WebGL city built from the owner's
+GitHub year, with every product standing in it as a lit screen, and
+`/brief`, the same facts on one page that prints on one sheet of A4.
+Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS v4, no
+animation or 3D library. Everything prerenders; both pages revalidate daily
+(ISR) and `/api/contact` is the one dynamic route.
 
 ## Commands
 
@@ -15,7 +16,7 @@ npm run build      # production build
 npm start          # serve the production build
 npm run lint       # eslint (flat config)
 npm run typecheck  # tsc --noEmit
-npm test           # unit tests: GitHub stats, calendar geometry, camera
+npm test           # unit tests: GitHub stats, live numbers, calendar geometry, camera, route, contact form
 npm run capture    # re-capture live-site screenshots into public/projects/
 npm run smoke      # post-build smoke check: npx tsx scripts/smoke.ts [url]
 ```
@@ -44,7 +45,7 @@ said 14,808). Source order:
 
 ## Live project numbers
 
-The countable numbers on the project cards (tools, airdrops, pages,
+The countable numbers beside the products (tools, airdrops, pages,
 salons, companions) are read from each project's own public files, so
 they stay current without hand edits. `lib/live/` fetches them in the page
 render: on every build, and again with the page's daily revalidation.
@@ -103,6 +104,11 @@ Environment Variables (see `.env.example`):
 - `CONTACT_TO_EMAIL` (where messages are delivered)
 - `RESEND_FROM_EMAIL` (optional; defaults to `onboarding@resend.dev`)
 
+The same checks run in the browser and on the server
+(`lib/contact/validate.ts`). Without JS the form posts as a plain one and
+lands on `/contact/sent`, `/contact/check`, `/contact/wait` or
+`/contact/unavailable`.
+
 Spam handling: a honeypot field answered with a fake success, plus a
 per-instance sliding-window rate limit (5 requests / 10 minutes per IP).
 
@@ -117,87 +123,104 @@ appear there; local and preview builds don't count.
 
 ## Media
 
-- `public/projects/*.webp` are real captures of the live sites, taken by
+- `public/projects/<slug>.webp` are captures of the live sites, taken by
   `scripts/capture.ts` (1600x1000 at 2x, compressed to WebP). The AI Angels
-  image is an app screenshot supplied by the owner, not captured; the admin
-  dashboard has none, so `components/admin-schematic.tsx` draws its real
-  size to count (`scale` in `lib/projects.ts`).
+  image is an app screenshot supplied by the owner, not captured. The admin
+  dashboard has none: `components/admin-dial.tsx` draws its real size to
+  count (`scale` in `lib/projects.ts`).
+- **To replace a picture**, overwrite the file and update its `picture`
+  line in `lib/projects.ts`: size, the day it was taken and, if only a part
+  should show, `crop`. The 3D screen, the plain page, the light it throws on
+  the city and the alt text all follow. `dated` prints the day under a
+  picture whose own counts are older than the live numbers.
 - `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
-  running build (so the social card is the real city), and the small
-  image that lights the admin stage from `scripts/mock-admin-card.html`.
-- The game cards (`marsrally`, `agi`) accept a `youtubeId` in
-  `lib/projects.ts`: the screenshot gets a "Play demo" button and the
-  YouTube iframe (privacy-enhanced youtube-nocookie.com) mounts only on
-  click (`components/demo-video.tsx`), so nothing loads from YouTube
-  until a visitor asks for it.
+  running build, so the social card is the real city. It also renders
+  `aiangels-admin.webp` from `scripts/mock-admin-card.html`, which the page
+  no longer uses.
+- A product accepts a `youtubeId`: "Watch gameplay" opens the player
+  (privacy-enhanced youtube-nocookie.com) in a dialog, and nothing loads
+  from YouTube before that press (`components/trailer.tsx`).
 
-## The skyline
+## The city
 
-The hero is a city drawn from the contribution calendar: one tower per day,
-its height that day's contributions, one window floor per four. Scrolling
-flies the camera down among the towers, then up overhead while the city
-flattens onto the real SVG calendar, cell on cell.
+One tower per day of the contribution calendar, as tall as that day's
+contributions, one window floor per four. The page is one camera move
+through it: the skyline behind the name, a ride through the year, the
+landing on the real SVG calendar cell on cell, all eight products at once,
+a stop in front of each, and back over the whole of it at the end.
 
+- **The stylesheet composes, the camera follows.** `app/world.css` lays the
+  page out like any other. `components/skyline/scenes.ts` reads where the
+  pictures (`data-world-screen`), the space for the whole row
+  (`data-world-stage`), the calendar and the horizon end up, and solves the
+  camera so that the 3D screens stand exactly there (`fitShot` and
+  `calendarShot` in `lib/skyline/camera.ts`). Move something in the CSS and
+  the shot moves with it, at any window size.
+- `lib/skyline/route.ts`: which section holds the camera at a scroll
+  position, and the flights between them. Pure and unit tested, like the
+  camera.
 - `components/skyline/renderer.ts`, `shaders.ts`: plain WebGL2. Instanced
   boxes, a mirrored pass for the wet floor, falling commits that light the
-  roof they land on, MSAA and bloom. The canvas is transparent, so the hero
-  name (DOM text) stands behind the towers and the copy in front.
-- `components/skyline/skyline.tsx`: scroll position to camera, hover
-  tooltips, the name following the camera. It stops drawing off screen and
-  once landed, and lowers its resolution when frames run slow.
-- `lib/skyline/camera.ts`: the camera maths, unit tested. `calendarShot`
-  is what makes the landing exact.
+  roof they land on, screens lit by their own pictures, MSAA and bloom. The
+  canvas is transparent, so the hero name (DOM text) stands behind the
+  towers and the copy in front.
+- `components/skyline/skyline.tsx`: the director. It turns scroll into
+  frames, keeps the name, the flags and the tooltip in place, stops drawing
+  when nothing moves or the calendar has landed, and lowers its resolution
+  when frames run slow.
 - `lib/github/calendar.ts`: the cell geometry the SVG and the city share.
   Change it there, never in one of the two.
-- `app/globals.css` `.world`: the layers (name 0, view 2, copy 3). Nothing
-  around the name may open a stacking context. `data-live` is `full` or
-  `still` once WebGL runs, `data-landed` hands over to the SVG,
-  `data-flat` means no WebGL.
 
-Everything readable is server HTML, so all of this can be missing: with
-reduced motion the city is one still frame, and without WebGL or JS an SVG
-silhouette of the same year stands in (`components/year-silhouette.tsx`).
-The scroll distance of the flight and the project stages is reserved in CSS
-from the first paint, so links like `/#contact` land where they should.
+The layers are name 0, city 2, copy 3; nothing around the name may open a
+stacking context. How the page can be:
 
-## Effects
-
-Interface effects are adapted from
-[Aceternity UI](https://ui.aceternity.com/components) and
-[Magic UI](https://magicui.design/docs/components) and ported without
-their `motion` dependency, next to a few of the site's own: CSS in
-`app/globals.css`, plus small client components that write CSS variables or
-DOM attributes instead of re-rendering. All of them use the one cyan
-accent, and all of them sit behind `prefers-reduced-motion`.
-
-| Where | Source | Implementation |
+| `.world` | When | What shows |
 | --- | --- | --- |
-| Header | Resizable Navbar | `components/site-header.tsx`, `.site-bar`; the pill rests on the section in view (`aria-current`), and a hairline shows scroll progress |
-| Hero name | own | `components/hero-name.tsx`: Archivo's width axis, letters widen near the pointer while the line keeps its width |
-| Hero role, "agents" in the hero copy | Encrypted Text | `components/encrypted-text.tsx` (server HTML keeps the real text; "agents" decrypts after the pointer box lands and replays on hover) |
-| Hero phrase | Pointer Highlight | `components/pointer-highlight.tsx`, `.ph-*` |
-| GitHub stats | Text Flipping Board | `components/flap-value.tsx`, `.flap*` (server HTML keeps the real values) |
-| Work header | Magic UI Terminal | `components/terminal-receipts.tsx` (numbers from `lib/projects.ts`), `components/arm-on-view.tsx`, `.term-*` |
-| Lead projects | own | `components/project-stage.tsx`, `components/stage-deck.tsx`, `.stage*`: full-screen stages that stack, each lit by its own screenshot |
-| Project cards, contact form | Glowing Effect, Card Spotlight | `components/glow-field.tsx` (one listener for every `[data-glow]`), `.glow-panel` |
-| Between Work and AI | Magic UI Scroll Based Velocity | `components/velocity-marquee.tsx`, `RESULTS` in `lib/skills.ts`, `.vm-*` |
-| AI section | own | `components/agent-pipeline.tsx`: work passing the four gates or sent back, on a canvas behind real lists |
-| Stack | own | `components/stack-explorer.tsx`: pick a product, its technologies light up (`stack` in `lib/projects.ts`) |
-| Contact | Hero Highlight dots, Stateful Button | `.dot-field` (lit by GlowField), `components/contact-form.tsx` |
+| `data-live="full"` | WebGL2 and motion allowed | the flight; sections hold on screen while the camera is on them |
+| `data-live="still"` | reduced motion, or a window under 30rem high | ordinary sections, one still 3D frame behind the hero |
+| `data-flat` | no WebGL2 | ordinary sections, an SVG skyline of the same year (`components/year-silhouette.tsx`) |
+| neither | no JS | the same as `data-flat` |
 
-Pointer effects only run with a mouse or pen. Scroll-driven ones fall
-back to a static state in browsers without `animation-timeline`.
+In the flight the words stand still: they come up where they belong once
+the camera is almost there and leave before it sets off, so nothing slides
+across the pictures. That is scroll-driven CSS on `.pin` and `.beat-copy`;
+where a browser has none of it, the pictures travel with the words instead
+(`stays` in `skyline.tsx`). On phones a product's copy is a sheet that
+slides over its screen, and the next screen comes up from below together
+with its title (`hung.loose` in `scenes.ts`). No two flights between the
+products go the same way (`WAYS`).
+
+Everything readable is server HTML in all four, and the room the flight
+needs is reserved in CSS from the first paint (`--air`), so links like
+`/#contact` land where they should. A pause button in the header stops
+everything that moves by itself (`lib/motion.ts`).
+
+## The drawings
+
+Under each product's screen is a drawing of the one thing that makes it
+different, made from that product's own data (`lib/cases/`, which says
+where each figure comes from; the components are in
+`components/artefacts/`): a real run as the Mars Rally server receives it,
+an import run of aiwizard tool by tool, the Alien Goats world map, the 232
+countries of buybitcoinsmart. The method section's four catches and the
+4,020 tests and checks come from there too. They are read by hand from
+private repositories, so they carry a date and do not refresh by
+themselves; neither do the per-product weeks under the calendar
+(`lib/github/product-days.json`).
 
 The display face is Archivo (OFL, `app/fonts/`), one weight, subset to a
-20 KB file.
+20 KB file with its width axis, which the hero name uses: letters widen near
+the pointer while the line keeps its length.
 
 ## Content
 
-All copy and data live in `lib/site-config.ts`, `lib/projects.ts` and
-`lib/skills.ts`. Countable project metrics are live (see "Live project
-numbers"); static ones that can grow use floors ("~800").
+Copy and data live in `lib/site-config.ts`, `lib/facts.ts` (what the
+owner is open to), `lib/projects.ts`, `lib/cases/` and `lib/skills.ts`.
+Countable project metrics are live (see "Live project numbers"); static
+ones that can grow use floors ("~800"). The brief reads the same files, so
+it never says anything else.
 
-Each card's commit and PR counts (`contributions` in `lib/projects.ts`)
+Each product's commit and PR counts (`contributions` in `lib/projects.ts`)
 are a snapshot, refreshed live when a token is set (see "Live project
 numbers"). For the six solo projects they are whole-repo totals, matching
 each repo page's counters: every commit on the default branch and every

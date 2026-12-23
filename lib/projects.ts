@@ -7,15 +7,33 @@ import type { LiveKey } from "@/lib/live/keys";
  */
 export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
 
+/**
+ * The picture a project is shown with, in public/projects/<slug>.webp. To
+ * replace one, overwrite that file and update this line: its size, the day
+ * it was taken and, if only a part should show, `crop` as fractions of the
+ * picture: x, y, width, height. A 16:10 part fills the screen exactly.
+ * `dated` prints the day under it, for a picture with counts in it that
+ * the live numbers have since passed.
+ */
+export type Picture = { width: number; height: number; taken: string; dated?: true; crop?: [number, number, number, number] };
+
 export type Project = {
   slug: string;
   name: string;
+  /** Two or three words for the index. */
+  kind: string;
   /** One-line pitch under the name. */
   pitch: string;
+  /** The same for the brief (app/brief), where the page's drawing is missing. */
+  brief?: string;
   /** Live site; null for internal systems. */
   url: string | null;
-  /** 2-3 headline metrics, mono value + short label. */
+  /** What its button says, instead of "Visit" and the address. */
+  visit?: string;
+  /** 2-3 headline metrics, value + short label. */
   metrics: ProjectMetric[];
+  /** The one engineering story worth telling; `{key}` tokens fill in like the metrics'. */
+  story: Array<{ label: string; text: string }>;
   stack: string[];
   /** The owner's own commits (default branch) and PRs opened: the snapshot lib/live refreshes. */
   contributions: { commits: number; prs: number };
@@ -23,15 +41,15 @@ export type Project = {
   repo?: string;
   /** Set for team projects, shown under the name; absent means solo. */
   role?: string;
-  /** Natural image size when not 1600x1000. */
-  imageSize?: { width: number; height: number };
+  /** Absent for internal systems, which are drawn instead (`scale`). */
+  picture?: Picture;
   /** Optional capability list under the metrics, for integration depth. */
   highlights?: string[];
-  /** Lead projects get a full-screen stage (components/project-stage.tsx). */
+  /** Lead projects get a stop of their own (components/stop.tsx), the rest share one (components/trio.tsx). */
   lead?: boolean;
-  /** Internal systems have no screenshot: their size, drawn to count (components/admin-schematic.tsx). */
+  /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
   scale?: { pages: number; routes: number; crons: number };
-  /** Gameplay video: click-to-play YouTube embed over the screenshot. */
+  /** Gameplay video, played on click (components/trailer.tsx). */
   youtubeId?: string;
 };
 
@@ -56,14 +74,22 @@ export const PROJECTS: Project[] = [
   {
     slug: "marsrally",
     name: "Mars Rally Championship",
+    kind: "3D game",
     pitch:
       "Browser rally racing on Mars: deterministic physics, online multiplayer, server-verified leaderboards and rover upgrades.",
     url: "https://marsrallychampionship.com",
+    visit: "Play it in your browser",
     metrics: [
-      { value: "60 Hz", label: "deterministic physics, every run re-simulated server-side" },
-      { value: "24", label: "leaderboards: 6 stages, each forward, reversed, storm and reversed storm" },
-      { value: "8", label: "players per online race, with spectators and chat" },
+      { value: "60 Hz", label: "physics, driven again on the server" },
+      { value: "24", label: "leaderboards over six stages" },
+      { value: "8", label: "players in an online race" },
     ],
+    story: [
+      { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run." },
+      { label: "Decision", text: "Send the driver's inputs, not the result. The server drives them again and posts its own time." },
+      { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
+    ],
+    picture: { width: 1600, height: 1000, taken: "2026-12-21" },
     highlights: [
       "Rover upgrades: motors, tyres, brakes and suspension, bought with bolts the server pays only for runs it re-simulated; the levels ride in the run's input tape, so upgraded runs verify too, and each level adds less, capped a few per cent over stock",
       "Title-screen menu: the site's home page is the game's main menu, five tiles driven by mouse, keyboard or gamepad, and every screen it opens (garage, boards, pilot, stages) sits under one title bar with tabs",
@@ -86,16 +112,23 @@ export const PROJECTS: Project[] = [
   {
     slug: "aiangels",
     name: "AI Angels",
+    kind: "AI companions",
     pitch:
-      "AI companion platform on the web and Telegram. I lead its engineering: architecture decisions, code reviews and a three-person team.",
+      "AI companions on the web and Telegram. I lead the engineering: architecture, code reviews and a three-person team.",
     url: "https://www.aiangels.io",
-    imageSize: { width: 1600, height: 1122 },
     role: "Engineering lead, 3-person team",
     metrics: [
-      { live: "aiangels.companions", label: "AI companions with streaming chat and voice, some with their own Telegram bot" },
+      { live: "aiangels.companions", label: "companions with chat and voice" },
       { value: "132,000", label: "pages indexed by Google" },
       { value: "~4,000", label: "Google clicks a day" },
     ],
+    story: [
+      { label: "Problem", text: "Any AI provider can fail in the middle of a sentence, and every reply has to be a safe one." },
+      { label: "Decision", text: "Models run as A/B arms with failover, while a safety classifier reads along in real time." },
+      { label: "Result", text: "12 languages, an 18+ gate, a permanent lock for minors, and crisis lines for 173 countries." },
+    ],
+    // The chat alone: no side menu, scrollbar or call panel.
+    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.041, 0.5606, 0.4997] },
     highlights: [
       "Payments: 4 gateway integrations for cards and crypto, routed per plan, with signed webhooks and reconciliation crons",
       "Auth orchestration: email codes, Google and Discord OAuth, guest sessions that merge into the account on signup, Telegram account linking",
@@ -118,16 +151,23 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: "aiangels-admin",
-    name: "AI Angels Admin Dashboard",
+    name: "AI Angels Admin",
+    kind: "Operations platform",
     pitch:
-      "The operations platform behind AI Angels: an AI image and video studio, an automated companion generator, SEO audits against Search Console, pricing, outreach, cost tracking and a live user map.",
+      "What runs AI Angels: an image and video studio, a companion generator, pricing tests, SEO audits and outreach. It is internal, so it is drawn here from its real numbers.",
+    brief: "What runs AI Angels: an image and video studio, a companion generator, pricing tests, SEO audits and outreach.",
     url: null,
     scale: { pages: 89, routes: 477, crons: 16 },
     role: "Engineering lead, 3-person team",
     metrics: [
-      { value: "89", label: "admin pages across 7 areas, on 477 API routes" },
-      { value: "16", label: "cron pipelines for generation, SEO and analytics" },
-      { value: "40,000+", label: "SEO video compilations and 11,700+ images" },
+      { value: "18", label: "A/B tests, 13 of pricing layouts" },
+      { value: "59,000", label: "keywords audited on weekly Google data" },
+      { value: "40,000+", label: "SEO videos, 11,700+ images" },
+    ],
+    story: [
+      { label: "Problem", text: "A video takes far longer to make than a photo. In one queue, slow clips would hold up everything behind them." },
+      { label: "Decision", text: "Two cron lanes: casting, reference images and photos on one, video on the other." },
+      { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
     ],
     highlights: [
       "Companion generator: casting, reference images, photos and video, on two cron lanes so slow video renders never block the quick steps",
@@ -148,14 +188,22 @@ export const PROJECTS: Project[] = [
   {
     slug: "aiwizard",
     name: "aiwizard",
+    kind: "AI tools directory",
     pitch:
-      "AI tools directory where an LLM pipeline researches, writes and fact-checks every listing, and tool owners verify themselves with an embedded badge.",
+      "A directory of AI tools. An LLM pipeline researches, writes and checks every listing, and owners verify themselves with a badge.",
     url: "https://www.aiwizard.ai",
     metrics: [
-      { live: "aiwizard.tools", label: "tools reviewed and categorized" },
-      { live: "aiwizard.categories", label: "categories in a two-level tree" },
-      { live: "aiwizard.pages", label: "pages in the sitemap, all prerendered on every build, no ISR" },
+      { live: "aiwizard.tools", label: "tools, reviewed and sorted" },
+      { live: "aiwizard.categories", label: "categories on two levels" },
+      { live: "aiwizard.pages", label: "pages prerendered per build" },
     ],
+    story: [
+      { label: "Problem", text: "The model could not say no. A domain for sale and an outage page each got a review." },
+      { label: "Decision", text: "Every home page is checked before a model may read it, and every review again before it goes live." },
+      { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
+    ],
+    // The front page without the sponsored tools under it.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", dated: true, crop: [0.282, 0.06, 0.47, 0.47] },
     highlights: [
       "Badge verification: owners embed a badge, an automatic check confirms it (rendering JavaScript-built sites when needed), and a daily cron re-checks every verified tool; two misses unverify",
       "Verified tools earn a followed link, a blue check and verified-first placement on every listing; owners claim listings with a personal code carried on the badge",
@@ -172,14 +220,24 @@ export const PROJECTS: Project[] = [
   {
     slug: "agi",
     name: "Alien Goats Invasion",
+    kind: "Multiplayer RPG",
     pitch:
-      "Multiplayer RPG in a rebuilt Bay Area. Fight from the Mission past the Golden Gate Bridge, Stanford's Hoover Tower and Sand Hill Road to a boss on Alcatraz. Your rarest NFT goat becomes your character.",
+      "A multiplayer RPG in a rebuilt Bay Area, from the Mission to a boss on Alcatraz. Your rarest NFT goat is your character.",
     url: "https://www.aliengoatsinvasion.com",
+    visit: "Enter the game",
     metrics: [
-      { value: "8", label: "skills levelling to 99 from XP: combat, woodcutting, fishing, cooking" },
-      { value: "14", label: "enemy types, from Startup Intern and Crypto Degen to VC Associate and the Board Member boss" },
-      { value: "24", label: "regions with ~20 modelled landmarks, 64 players per shared world" },
+      { value: "8", label: "skills to level, combat to cooking" },
+      { value: "14", label: "enemies, intern to board member" },
+      { value: "64", label: "players fit in one shared world" },
     ],
+    story: [
+      { label: "Problem", text: "If the server crashed after a pickup was saved but before the drop was, one sword had two owners." },
+      { label: "Decision", text: "A drop leaves its owner's database record first, and only then appears on the ground." },
+      { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
+    ],
+    // The game world without the token strip and the side menu.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78] },
+    lead: true,
     stack: ["Next.js", "Three.js", "Colyseus", "Solana", "Metaplex", "Drizzle", "Neon", "Redis"],
     contributions: { commits: 2501, prs: 392 },
     repo: "mlsmi/agi",
@@ -187,18 +245,21 @@ export const PROJECTS: Project[] = [
   {
     slug: "buybitcoinsmart",
     name: "buybitcoinsmart",
+    kind: "Programmatic SEO",
     pitch:
-      "How to buy bitcoin in every country on earth, with a Claude-powered assistant and refuter-checked translations in ten languages.",
+      "How to buy bitcoin in every country, in {bbs.languages} languages. A second model tries to refute each translation.",
     url: "https://www.buybitcoinsmart.com",
     metrics: [
-      { live: "bbs.pages", label: "programmatic pages in {bbs.languages} languages" },
-      {
-        live: "bbs.types",
-        label:
-          "page types: country guides, payment methods per country, exchange-by-country pages, {bbs.comparisons} comparisons, wallet hubs, US states, tax and licence guides",
-      },
-      { value: "~140/day", label: "Google clicks three months after relaunch, zero paid SEO" },
+      { live: "bbs.pages", label: "pages, of {bbs.types} types" },
+      { value: "~140", label: "Google clicks a day after three months" },
     ],
+    story: [
+      {
+        label: "No source, no page",
+        text: "83 of 232 countries have a tax guide, each quoting an official source. The rest say that none was found.",
+      },
+    ],
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.14, 0.1, 0.72, 0.72] },
     stack: ["Next.js", "Tailwind", "Supabase", "Claude", "i18n"],
     contributions: { commits: 2702, prs: 150 },
     repo: "mlsmi/buybtcsmart",
@@ -206,14 +267,21 @@ export const PROJECTS: Project[] = [
   {
     slug: "airdropstop",
     name: "AirdropStop",
+    kind: "Crypto directory",
     pitch:
-      "Crypto airdrop directory rebuilt from a lost database, where an AI pipeline sources every fact to a quote.",
+      "Crypto airdrops, rebuilt from a lost database. Every fact is tied to a quote from the project's own pages.",
     url: "https://www.airdropstop.com",
     metrics: [
-      { live: "airdropstop.tracked", label: "airdrops tracked, each status checked against the project's own pages" },
-      { live: "airdropstop.live", label: "live right now" },
-      { value: "0", label: "databases: the repo is the CMS" },
+      { live: "airdropstop.tracked", label: "airdrops tracked, {airdropstop.live} live now" },
+      { value: "0", label: "databases: the repository is the CMS" },
     ],
+    story: [
+      {
+        label: "A reviewer told only to find faults",
+        text: "Of 483 AI drafts that passed, 370 had a blocking fault fixed first. Another 76 were held back.",
+      },
+    ],
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.12, 0.1, 0.76, 0.76] },
     stack: ["Next.js", "Tailwind", "Firecrawl", "Claude"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
@@ -221,13 +289,20 @@ export const PROJECTS: Project[] = [
   {
     slug: "ilusalong24",
     name: "Ilusalong24",
-    pitch: "Estonia's beauty clinic directory, prerendered in four languages with hand-tuned grammar for each.",
+    kind: "Local directory",
+    pitch: "Estonia's beauty salons and clinics, each checked by an editor and prerendered in four languages.",
     url: "https://ilusalong24.ee",
     metrics: [
-      { live: "ilusalong.salons", label: "editor-checked salons in {ilusalong.towns} towns" },
-      { value: "4", label: "languages with hand-authored place-name grammar" },
+      { live: "ilusalong.salons", label: "salons in {ilusalong.towns} towns" },
       { value: "9,600", label: "routes prerendered per build" },
     ],
+    story: [
+      {
+        label: "Grammar is data",
+        text: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+      },
+    ],
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.08, 0.1, 0.6, 0.6] },
     stack: ["Next.js", "Supabase", "next-intl", "Vercel"],
     contributions: { commits: 630, prs: 141 },
     repo: "mlsmi/ilukliinikud",

@@ -43,9 +43,56 @@ export function weekCount(cells: CalendarCell[]): number {
   return cells.length === 0 ? 0 : cells[cells.length - 1].week + 1;
 }
 
-/** The SVG viewBox for a calendar of `weeks` columns. */
-export function calendarSize(weeks: number): { width: number; height: number } {
-  return { width: LEFT_GUTTER + weeks * PITCH - GAP, height: TOP_GUTTER + 7 * PITCH - GAP };
+export const CALENDAR_HEIGHT = TOP_GUTTER + 7 * PITCH - GAP;
+
+/**
+ * The calendar comes in two halves, side by side on a wide screen and one
+ * above the other on a phone (components/contribution-heatmap.tsx). The
+ * first carries the weekday labels in its gutter, the second starts with
+ * the gap between two weeks, so that end to end they are one calendar.
+ */
+export type Half = { first: number; weeks: number; gutter: number; width: number };
+
+export function calendarHalves(weeks: number): [Half, Half] {
+  const left = Math.ceil(weeks / 2);
+  const right = weeks - left;
+  return [
+    { first: 0, weeks: left, gutter: LEFT_GUTTER, width: LEFT_GUTTER + left * PITCH - GAP },
+    { first: left, weeks: right, gutter: GAP, width: GAP + right * PITCH - GAP },
+  ];
+}
+
+/**
+ * A year of days in about a kilobyte: what the client components get
+ * instead of 370 objects.
+ */
+export type PackedDays = { from: string; counts: number[]; levels: string };
+
+export function packDays(days: ContributionDay[]): PackedDays {
+  return {
+    from: days[0]?.date ?? "",
+    counts: days.map((d) => d.count),
+    levels: days.map((d) => d.level).join(""),
+  };
+}
+
+export function unpackDays({ from, counts, levels }: PackedDays): ContributionDay[] {
+  const start = from ? utcDate(from).getTime() : 0;
+  return counts.map((count, i) => ({
+    date: new Date(start + i * 86_400_000).toISOString().slice(0, 10),
+    count,
+    level: Number(levels[i] ?? 0) as ContributionDay["level"],
+  }));
+}
+
+/** Every cell of one level as a single path, in its half's own viewBox. */
+export function levelPath(cells: CalendarCell[], half: Half, level: number): string {
+  let d = "";
+  for (const cell of cells) {
+    if (cell.level !== level || cell.week < half.first || cell.week >= half.first + half.weeks) continue;
+    d += `M${half.gutter + (cell.week - half.first) * PITCH} ${TOP_GUTTER + cell.row * PITCH}h${CELL}v${CELL}h-${CELL}z`;
+  }
+  return d;
 }
 
 function ordinal(n: number): string {
@@ -60,6 +107,34 @@ export function tipText(day: ContributionDay): string {
   if (day.count === 0) return `No contributions on ${when}.`;
   if (day.count === 1) return `1 contribution on ${when}.`;
   return `${day.count.toLocaleString("en-US")} contributions on ${when}.`;
+}
+
+/** "Oct 18" */
+export function shortDate(iso: string): string {
+  const d = utcDate(iso);
+  return `${MONTHS_FULL[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
+}
+
+/**
+ * What each product took per week, on the calendar's own columns, as a
+ * level like a day's: quarters of all the weeks that took any.
+ */
+export function weekLevels(cells: CalendarCell[], products: Array<{ from: string; counts: number[] }>): Array<Map<number, number>> {
+  const weekOf = new Map(cells.map((c) => [c.date, c.week]));
+  const sums = products.map(({ from, counts }) => {
+    const start = utcDate(from).getTime();
+    const weeks = new Map<number, number>();
+    counts.forEach((n, i) => {
+      const week = weekOf.get(new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+      if (week !== undefined) weeks.set(week, (weeks.get(week) ?? 0) + n);
+    });
+    return weeks;
+  });
+  const busy = sums.flatMap((weeks) => [...weeks.values()].filter((n) => n > 0)).sort((a, b) => a - b);
+  const quarter = (q: number) => busy[Math.floor((busy.length - 1) * q)] ?? 0;
+  const [low, mid, high] = [quarter(0.25), quarter(0.5), quarter(0.75)];
+  const level = (n: number) => (n === 0 ? 0 : n <= low ? 1 : n <= mid ? 2 : n <= high ? 3 : 4);
+  return sums.map((weeks) => new Map([...weeks].map(([week, n]) => [week, level(n)])));
 }
 
 /** "October 18" */

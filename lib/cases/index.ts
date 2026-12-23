@@ -1,0 +1,194 @@
+import runTape from "./run-tape.json";
+
+/**
+ * The data behind the drawings under each product's screen
+ * (components/artefacts/). All of it was read out of the products' own
+ * repositories on 23 December 2026; the comments say where.
+ */
+
+/** Runs of ticks, as [first tick, how many]. */
+type Runs = Array<[number, number]>;
+
+/**
+ * Mars Rally: one of the developer's own runs, stage 6 reversed, as the
+ * game records it (public/js/sim-tape.js). One checksum of the whole
+ * physics state travels along per second.
+ */
+export const RUN = {
+  ...(runTape as unknown as {
+    ticks: number;
+    ms: number;
+    bytes: number;
+    runs: Record<"throttle" | "brake" | "left" | "right" | "handbrake", Runs>;
+  }),
+  checksums: 132,
+};
+
+/** AI Angels: what stands behind a message, from the product's own feature list. */
+export const MESSAGE_PARTS = [
+  { name: "Safety", what: "A classifier and hard blocks, in real time" },
+  { name: "Access", what: "One server-side check sets every limit" },
+  { name: "Model", what: "A/B arms, with failover between providers" },
+  { name: "Voice", what: "Deepgram, ElevenLabs and realtime calls" },
+  { name: "Memory", what: "Facts kept from every turn, a profile every night" },
+];
+
+/** The admin's companion generator: two cron lanes. */
+export const LANES = [
+  { name: "Quick lane", steps: ["Casting", "Reference images", "Photos"], blocks: 14, seconds: 9 },
+  { name: "Slow lane", steps: ["Video"], blocks: 2, seconds: 26 },
+];
+
+/**
+ * aiwizard: the import run of 21 October 2026, tool by tool
+ * (data/taaft-export/out-ai-traffic-2026-10-21-1).
+ */
+export const IMPORT = {
+  date: "2026-10-21",
+  found: 1197,
+  parts: [
+    { key: "published", count: 495, label: "Published", why: "written and checked" },
+    { key: "copied", count: 5, label: "Copied", why: "ten words in a row from a source" },
+    { key: "empty", count: 46, label: "Turned away unread", why: "dead, near empty, or never names the tool" },
+    { key: "known", count: 382, label: "Not new", why: "listed already, a duplicate, or no site of its own" },
+    { key: "later", count: 269, label: "Over the limit", why: "a run writes 500 at most" },
+  ],
+} as const;
+
+/** Alien Goats: every enemy and its combat level (lib/valley, world version 8). */
+export const ENEMIES: Array<{ name: string; level: number }> = [
+  { name: "Startup Intern", level: 3 },
+  { name: "Hero Trainee", level: 5 },
+  { name: "Rest-and-Vester", level: 5 },
+  { name: "Growth Hacker", level: 10 },
+  { name: "Bitcoin Evangelist", level: 10 },
+  { name: "Hooli Brogrammer", level: 10 },
+  { name: "Crypto Degen", level: 15 },
+  { name: "Crossfit Techbro", level: 20 },
+  { name: "VC Associate", level: 24 },
+  { name: "Prompt Engineer", level: 27 },
+  { name: "Angel Investor", level: 37 },
+  { name: "AGI Doomer", level: 44 },
+  { name: "Staff Engineer", level: 56 },
+  { name: "The Board Member", level: 69 },
+];
+
+/** Its map: 24 regions on 128 x 128 tiles, as [x0, y0, x1, y1, top enemy level]. First match wins. */
+export const MAP = {
+  size: 128,
+  water: [
+    [0, 0, 7, 127],
+    [8, 8, 73, 19],
+    [45, 0, 73, 7],
+    [74, 0, 99, 49],
+    [100, 0, 127, 7],
+    [100, 50, 127, 88],
+  ],
+  regions: [
+    [45, 42, 52, 48, 24],
+    [16, 2, 22, 23, 44],
+    [82, 6, 98, 22, 69],
+    [74, 34, 99, 39, 0],
+    [70, 18, 76, 49, 20],
+    [94, 94, 122, 122, 69],
+    [12, 90, 31, 118, 56],
+    [64, 88, 88, 106, 56],
+    [8, 0, 44, 7, 44],
+    [12, 20, 34, 29, 20],
+    [12, 30, 46, 41, 44],
+    [8, 20, 11, 118, 20],
+    [12, 42, 23, 56, 10],
+    [46, 20, 69, 41, 24],
+    [100, 8, 127, 30, 56],
+    [100, 31, 127, 49, 15],
+    [59, 50, 75, 59, 20],
+    [33, 89, 56, 111, 10],
+    [24, 42, 32, 54, 20],
+    [34, 42, 52, 56, 10],
+    [10, 60, 31, 76, 37],
+    [34, 62, 52, 82, 27],
+    [60, 50, 99, 87, 44],
+    [8, 119, 127, 127, 56],
+  ],
+  /** Where the three bosses stand. */
+  bosses: [
+    [89, 11],
+    [85, 15],
+    [108, 108],
+  ],
+  spawn: [42, 50],
+} as const;
+
+/**
+ * buybitcoinsmart: all 232 countries in alphabetical order, 1 where an
+ * official source could be quoted and a tax guide is live (content/taxes),
+ * 0 where research found none (data/tax-research/coverage.md).
+ */
+export const TAX_SOURCES =
+  "1000110011111000111101110110111001111000101000010101100001000010000111000010010100000001011100010010100010010100001110100000001001000000000000010010000101100000100011010111010001101010010110010010001100010000000000001011000000000001";
+
+/** AirdropStop: one published record and the sentence it stands on (data/airdrop-research/uniswap.md). */
+export const QUOTE = {
+  project: "Uniswap",
+  status: "Ended",
+  quote: "The UNI token airdrop was held on September 1, 2020, at 12:00 am UTC.",
+  source: "support.uniswap.org",
+  checked: "2026-10-29",
+};
+
+/** Ilusalong24: "in this town", as stored by hand (lib/seo-content.ts, lib/i18n/taxonomy), and the names they start from. */
+export const TOWNS: Array<{ name: string; et: string; ruName: string; ru: string; fiName: string; fi: string }> = [
+  { name: "Tallinn", et: "Tallinnas", ruName: "Таллинн", ru: "в Таллинне", fiName: "Tallinna", fi: "Tallinnassa" },
+  { name: "Tartu", et: "Tartus", ruName: "Тарту", ru: "в Тарту", fiName: "Tartto", fi: "Tartossa" },
+  { name: "Narva", et: "Narvas", ruName: "Нарва", ru: "в Нарве", fiName: "Narva", fi: "Narvassa" },
+  { name: "Otepää", et: "Otepääl", ruName: "Отепя", ru: "в Отепя", fiName: "Otepää", fi: "Otepäällä" },
+];
+
+/**
+ * What agents got wrong, and what caught it. Sources, in order: Mars
+ * Rally's public blog post on building with agents and lib/changelog.ts;
+ * Ilusalong24's docs/imports/2026-11-11-address-audit.md;
+ * buybitcoinsmart's data/tax-research/drafts/G11-LOG.md; Mars Rally's
+ * tools/codriver-voice/README.md.
+ */
+export const CATCHES: Array<{ claim: string; product: string; caught: string; what: string }> = [
+  {
+    claim: "The leaderboard is done.",
+    product: "Mars Rally Championship",
+    caught: "An audit I asked for",
+    what: "Agents built the leaderboard, and none of them mentioned that anyone could post a time to it. Now the server drives every run again before it counts.",
+  },
+  {
+    claim: "Unpublish these three branches.",
+    product: "Ilusalong24",
+    caught: "Me",
+    what: "An address check had read a salon's other branches as proof that these were gone. All of them are real. The rule it now follows: a second address is not a move unless the site says so.",
+  },
+  {
+    claim: "24 tax guides, fact checked.",
+    product: "buybitcoinsmart",
+    caught: "A second agent, told only to refute",
+    what: "They had been through one hostile review already. The second struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
+  },
+  {
+    claim: "501 voice lines, recorded.",
+    product: "Mars Rally Championship",
+    caught: "A speech recogniser",
+    what: "It wrote down what it heard, and a script compared that with the text. Four takes said something else. They were thrown out and recorded again.",
+  },
+];
+
+/**
+ * Tests and checks in the six solo products' repositories, counted on 23
+ * December 2026: test cases for Mars Rally (tests/), aiwizard, Ilusalong24
+ * and AirdropStop, assertions for Alien Goats (scripts/test-*.ts), content
+ * rules for buybitcoinsmart (scripts/validate-content.ts and rules/).
+ */
+export const CHECKS: Array<{ product: string; count: number; what: string }> = [
+  { product: "Mars Rally Championship", count: 1821, what: "tests, from physics to browser" },
+  { product: "aiwizard", count: 1177, what: "test cases" },
+  { product: "Ilusalong24", count: 432, what: "test cases" },
+  { product: "Alien Goats Invasion", count: 274, what: "checks on map, economy and races" },
+  { product: "buybitcoinsmart", count: 219, what: "rules the content has to pass" },
+  { product: "AirdropStop", count: 97, what: "tests and content rules" },
+];

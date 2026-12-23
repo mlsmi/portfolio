@@ -1,17 +1,12 @@
-import { PROJECTS } from "@/lib/projects";
-
-/** `featured` groups are the headline skills: rendered wide, above the rest. */
-export type SkillGroup = { name: string; items: string[]; featured?: boolean };
+export type SkillGroup = { name: string; items: string[] };
 
 /**
- * Every item is backed by code in one of the eight project repos. Keep the
- * regular (non-featured) groups at a multiple of three so the grid never
- * leaves an orphan tile.
+ * Every item is backed by code in one of the eight project repos. Shown on
+ * the stack section's sheet and in the brief (app/brief).
  */
 export const SKILL_GROUPS: SkillGroup[] = [
   {
     name: "AI Engineering",
-    featured: true,
     items: [
       "Agentic coding with Claude Code, Cursor, Codex and Grok",
       "LLM content pipelines with judge, writer and refuter passes",
@@ -24,7 +19,6 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     name: "SEO & Growth",
-    featured: true,
     items: [
       "Programmatic SEO at 130k+ indexed pages",
       "International SEO: 96 locales, reciprocal hreflang",
@@ -94,40 +88,5 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
 ];
 
-/** {year} in a body becomes the calendar's own total, rounded down ("16,000+"). */
-export type AiHighlight = { title: string; body: string };
-
-/**
- * The AI-native section's content: tools driven daily, plus pipelines and
- * automations actually running in production across the eight projects.
- */
+/** The coding agents and models driven daily; the method section names the first four. */
 export const AI_TOOLS = ["Claude Code", "Cursor", "Codex", "Grok", "DeepSeek", "Vercel AI SDK"];
-
-/** What every agent's change passes before it ships (components/agent-pipeline.tsx). */
-export const AI_GATES = ["Specs", "Guardrails", "Review", "Tests"];
-
-export const AI_HIGHLIGHTS: AiHighlight[] = [
-  {
-    title: "Agentic coding, directed end to end",
-    body: "Claude Code, Cursor, Codex and Grok are daily drivers. The {year} contributions this year were shipped by directing AI agents through real codebases: specs, guardrails, review gates and test suites that keep velocity honest.",
-  },
-  {
-    title: "LLM pipelines in production",
-    body: "Content systems where models research, write and attack each other's work before anything ships: a judge, writer and refuter pipeline sourcing every fact to a quote, review enrichment across 10,000+ tools, and ten-language translation with independent refuters.",
-  },
-  {
-    title: "Automations that run the business",
-    body: "In-house bots and cron agents doing the operating: new records rendered to video on a GPU runner and posted to X, on-chain events cross-posted to Telegram, badge verification sweeps, index submissions and content refreshes, all unattended.",
-  },
-];
-
-/**
- * The results line between Work and AI (components/velocity-marquee.tsx).
- * Every phrase restates a fact from elsewhere on the page.
- */
-export const RESULTS = [
-  "130k+ pages indexed",
-  "~4,000 Google clicks a day",
-  "96 locales",
-  `${PROJECTS.length} products in production`,
-];

@@ -1,15 +1,13 @@
 import "./globals.css";
+import "./world.css";
 
 import { Analytics } from "@vercel/analytics/next";
-import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
-import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { FallingDrops } from "@/components/falling-drops";
-import { GlowField } from "@/components/glow-field";
+import { MOTION_BOOT } from "@/lib/motion";
 import { SITE, siteUrl } from "@/lib/site-config";
 
 /** Archivo, subset to Latin at weight 800 with its width axis (OFL, app/fonts/OFL.txt). */
@@ -52,13 +50,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${archivo.variable}`}>
+    // The boot script may set data-motion before React arrives.
+    <html lang="en" className={`${GeistSans.variable} ${archivo.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
+      </head>
       <body>
-        <FallingDrops />
+        <a href="#main" className="skip button button-solid">
+          Skip to content
+        </a>
         <SiteHeader />
         {children}
-        <SiteFooter />
-        <GlowField />
         <Analytics />
       </body>
     </html>

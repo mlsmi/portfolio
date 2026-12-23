@@ -1,0 +1,97 @@
+import { type Shot, clamp01, mixShot, smooth } from "./camera";
+
+/**
+ * The camera's route through the page (components/skyline/skyline.tsx).
+ * Pure and unit tested. The page is a row of beats: views the camera
+ * holds while their section is pinned, with a flight between each two.
+ */
+export type Beat = {
+  /** Scroll positions between which the camera stays on this view. */
+  enter: number;
+  leave: number;
+};
+
+export type Place = {
+  /** Index of the beat the camera is on, or has just left. */
+  at: number;
+  /** 0..1 through that beat. */
+  hold: number;
+  /** 0 on the beat, then 0..1 on the way to the next one. */
+  flight: number;
+};
+
+export function locate(beats: Beat[], y: number): Place {
+  for (let at = 0; at < beats.length; at++) {
+    const { enter, leave } = beats[at];
+    if (y <= leave || at === beats.length - 1) {
+      return { at, hold: leave > enter ? clamp01((y - enter) / (leave - enter)) : 0, flight: 0 };
+    }
+    const next = beats[at + 1].enter;
+    if (y < next) return { at, hold: 1, flight: (y - leave) / (next - leave) };
+  }
+  return { at: 0, hold: 0, flight: 0 };
+}
+
+/** How a flight leaves the straight line, at its middle. */
+export type Way = {
+  /** Draws back by this much of the distance. */
+  back: number;
+  /** Degrees it climbs, to look down over the roofs; below 0, down to the floor. */
+  climb: number;
+  /** Degrees it swings round to the right. */
+  swing: number;
+};
+
+export const STRAIGHT: Way = { back: 0, climb: 0, swing: 0 };
+
+/** The lowest the camera goes on a flight, in world units over the floor. */
+const LOWEST = 1;
+
+/** From one view to another in an arc, so a long move reads as a flight. */
+export function fly(from: Shot, to: Shot, t: number, way = STRAIGHT): Shot {
+  const e = smooth(t);
+  const arc = Math.sin(Math.PI * e);
+  const mid = mixShot(from, to, e);
+  const distance = mid.distance * (1 + arc * way.back);
+  const level = (Math.asin(Math.max(-1, Math.min(1, (LOWEST - mid.target[1]) / distance))) * 180) / Math.PI;
+  return { ...mid, distance, pitch: Math.max(level, mid.pitch + arc * way.climb), yaw: mid.yaw + arc * way.swing };
+}
+
+/** 0 before `from`, 1 after `to`, eased in between. */
+export function ramp(t: number, from: number, to: number): number {
+  return smooth((t - from) / (to - from));
+}
+
+/**
+ * How far each of `count` screens is up and lit, given which are on at
+ * this beat and the next. The ones a flight is heading for rise and light
+ * up first; the ones it leaves go dark only then, and are gone before the
+ * next words come up. So both pictures stand in the city half way.
+ */
+export function screenState(
+  count: number,
+  here: ReadonlySet<number>,
+  next: ReadonlySet<number>,
+  flight: number,
+): { risen: number[]; power: number[] } {
+  const risen: number[] = [];
+  const power: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const now = here.has(i);
+    const then = next.has(i);
+    if (now && then) {
+      risen.push(1);
+      power.push(1);
+    } else if (now) {
+      power.push(1 - ramp(flight, 0.36, 0.68));
+      risen.push(1 - ramp(flight, 0.48, 0.78));
+    } else if (then) {
+      risen.push(ramp(flight, 0, 0.34));
+      power.push(ramp(flight, 0.06, 0.44));
+    } else {
+      risen.push(0);
+      power.push(0);
+    }
+  }
+  return { risen, power };
+}

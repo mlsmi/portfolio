@@ -1,4 +1,4 @@
-import { CELL, LEFT_GUTTER, PITCH, TOP_GUTTER, calendarSize } from "@/lib/github/calendar";
+import { CELL, type Half, PITCH, TOP_GUTTER } from "@/lib/github/calendar";
 
 /**
  * Camera maths for the contribution skyline (components/skyline/). Pure
@@ -121,20 +121,87 @@ export function aim(from: Shot, point: Vec3, at: { x?: number; y?: number }, asp
 }
 
 /**
- * The landing shot: straight down, placed so every cell of the flattened
- * city covers its own <rect> in the calendar whose <svg> occupies `svg`
- * (CSS pixels, relative to the view).
+ * The landing shot: straight down, placed so that every cell of the
+ * flattened city covers its own square of the calendar. `boxes` are the
+ * calendar's two halves on screen (CSS pixels of the view), and `fold` is
+ * how far the second half of the year has to move, in world units, to
+ * land on its own (nothing when they stand side by side).
  */
-export function calendarShot(svg: Box, weeks: number, view: { width: number; height: number }, fov: number): Shot {
-  const scale = svg.width / calendarSize(weeks).width;
+export function calendarShot(
+  boxes: [Box, Box],
+  halves: [Half, Half],
+  view: { width: number; height: number },
+  fov: number,
+): { shot: Shot; fold: [number, number] } {
+  const [a, b] = boxes;
+  const scale = a.width / halves[0].width;
   const unit = CELL * scale;
-  const centerX = svg.left + (LEFT_GUTTER + ((weeks - 1) / 2) * PITCH + CELL / 2) * scale;
-  const centerY = svg.top + (TOP_GUTTER + 3 * PITCH + CELL / 2) * scale;
-  return shot([(view.width / 2 - centerX) / unit, 0, (view.height / 2 - centerY) / unit], {
-    yaw: 0,
-    pitch: 90,
-    fov,
-    distance: view.height / 2 / (unit * Math.tan((fov * RAD) / 2)),
+  const step = PITCH * scale;
+  const weeks = halves[0].weeks + halves[1].weeks;
+  // Where the middle of the whole year falls if the first half is in place.
+  const centerX = a.left + (halves[0].gutter + CELL / 2) * scale + ((weeks - 1) / 2) * step;
+  const centerY = a.top + (TOP_GUTTER + CELL / 2) * scale + 3 * step;
+  const second = a.left + halves[0].gutter * scale + halves[1].first * step;
+  return {
+    shot: shot([(view.width / 2 - centerX) / unit, 0, (view.height / 2 - centerY) / unit], {
+      yaw: 0,
+      pitch: 90,
+      fov,
+      distance: view.height / 2 / (unit * Math.tan((fov * RAD) / 2)),
+    }),
+    fold: [(b.left + halves[1].gutter * scale - second) / unit, (b.top - a.top) / unit],
+  };
+}
+
+/**
+ * A product's screen standing in the city: the middle of its bottom edge,
+ * how far it is turned (degrees; 0 faces +z, the hero camera's side,
+ * positive turns it to the right), and its size.
+ */
+export type Panel = { x: number; y: number; z: number; turn: number; w: number; h: number };
+
+/** Its four corners. */
+export function panelCorners(p: Panel): Vec3[] {
+  const c = Math.cos(p.turn * RAD) * (p.w / 2);
+  const s = Math.sin(p.turn * RAD) * (p.w / 2);
+  return [-1, 1].flatMap((side) => [p.y, p.y + p.h].map((y): Vec3 => [p.x + side * c, y, p.z - side * s]));
+}
+
+/**
+ * Stand where `points` just fill `box` (CSS pixels of the view), seen from
+ * the given angles: as near as they fit, then the lens slid over the box.
+ */
+export function fitShot(
+  points: Vec3[],
+  box: Box,
+  view: { width: number; height: number },
+  angles: { yaw: number; pitch: number; fov: number },
+): Shot {
+  const middle = (i: number) => (Math.min(...points.map((p) => p[i])) + Math.max(...points.map((p) => p[i]))) / 2;
+  const target: Vec3 = [middle(0), middle(1), middle(2)];
+  const reach = Math.max(...points.map((p) => Math.hypot(p[0] - target[0], p[1] - target[1], p[2] - target[2])));
+  const bounds = (distance: number) => {
+    const vp = viewProjection(toPose(shot(target, { ...angles, distance })), view.width / view.height);
+    const at = points.map((p) => project(vp, p, view.width, view.height));
+    const xs = at.map((p) => p.x);
+    const ys = at.map((p) => p.y);
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  // Further away is always smaller, so halve the range until it fits.
+  let near = reach + 1.5;
+  let far = near + 2000;
+  for (let i = 0; i < 40; i++) {
+    const distance = Math.sqrt(near * far);
+    const b = bounds(distance);
+    if (b.right - b.left > box.width || b.bottom - b.top > box.height) near = distance;
+    else far = distance;
+  }
+  const b = bounds(far);
+  return shot(target, {
+    ...angles,
+    distance: far,
+    sx: ((box.left + box.width / 2 - (b.left + b.right) / 2) / view.width) * 2,
+    sy: -((box.top + box.height / 2 - (b.top + b.bottom) / 2) / view.height) * 2,
   });
 }
 
@@ -150,6 +217,17 @@ export function mixShot(a: Shot, b: Shot, t: number): Shot {
     sx: m(a.sx, b.sx),
     sy: m(a.sy, b.sy),
   };
+}
+
+/** Where the line of sight through a pixel crosses the plane at depth `z`. */
+export function castToDepth(pose: Pose, px: { x: number; y: number }, view: { width: number; height: number }, z: number): Vec3 {
+  const { right, up, forward } = basis(pose.yaw, pose.pitch);
+  const k = Math.tan(pose.fov / 2);
+  const nx = ((px.x / view.width) * 2 - 1 - pose.sx) * k * (view.width / view.height);
+  const ny = (1 - (px.y / view.height) * 2 - pose.sy) * k;
+  const d = [0, 1, 2].map((i) => forward[i] + right[i] * nx + up[i] * ny);
+  const t = (z - pose.z) / d[2];
+  return [pose.x + d[0] * t, pose.y + d[1] * t, z];
 }
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -192,6 +270,37 @@ export function pick(
       bestT = t0;
       best = i;
     }
+  });
+  return best;
+}
+
+/** The product screen under a pixel, or -1: a ray against each panel. */
+export function pickPanel(
+  pose: Pose,
+  panels: Panel[],
+  px: { x: number; y: number },
+  view: { width: number; height: number },
+): number {
+  const { right, up, forward } = basis(pose.yaw, pose.pitch);
+  const k = Math.tan(pose.fov / 2);
+  const nx = ((px.x / view.width) * 2 - 1 - pose.sx) * k * (view.width / view.height);
+  const ny = (1 - (px.y / view.height) * 2 - pose.sy) * k;
+  const d = [0, 1, 2].map((i) => forward[i] + right[i] * nx + up[i] * ny);
+  let best = -1;
+  let nearest = Infinity;
+  panels.forEach((p, i) => {
+    const s = Math.sin(p.turn * RAD);
+    const c = Math.cos(p.turn * RAD);
+    const facing = d[0] * s + d[2] * c;
+    if (facing >= 0) return; // seen from behind
+    const t = ((p.x - pose.x) * s + (p.z - pose.z) * c) / facing;
+    if (t <= 0 || t >= nearest) return;
+    const x = pose.x + d[0] * t - p.x;
+    const z = pose.z + d[2] * t - p.z;
+    const y = pose.y + d[1] * t - p.y;
+    if (Math.abs(x * c - z * s) > p.w / 2 || y < 0 || y > p.h) return;
+    nearest = t;
+    best = i;
   });
   return best;
 }

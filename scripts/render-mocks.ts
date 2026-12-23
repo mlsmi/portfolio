@@ -1,8 +1,7 @@
 /**
  * Renders two images:
  * - public/projects/aiangels-admin.webp from scripts/mock-admin-card.html
- *   (it lights the admin stage, whose picture is drawn by
- *   components/admin-schematic.tsx)
+ *   (the page no longer uses it: components/admin-dial.tsx draws the admin)
  * - public/og.png from the hero of a running build, so the social card is
  *   the real city with the real numbers.
  *
@@ -41,14 +40,14 @@ async function main() {
     await page.goto(base, { waitUntil: "load" });
     await page.addStyleTag({
       content: `
-        header, .world-tip, .hero-copy > :last-child, .hero-copy p { display: none !important; }
-        .hero { --base: 64%; min-height: 0; padding-bottom: 52px; }
+        header, .skip, .world-tip, .hero-caption, .hero-pitch, .hero-actions, .hero-proof { display: none !important; }
+        .hero { --height: 630px !important; --base: 424px !important; --name: 252px !important; padding-bottom: 56px !important; }
         .hero-copy { display: block !important; }
-        .hero .font-mono { font-size: 38px !important; }
+        .hero-role { font-size: 44px !important; }
       `,
     });
     await page.waitForSelector('.world[data-live="full"]');
-    await page.waitForTimeout(6000); // the city rises and the role decrypts
+    await page.waitForTimeout(12000); // the city rises, slowly where WebGL runs in software
     // Drawn at twice the size, so the small windows come out crisp.
     const png = path.join(tmp, "og@2x.png");
     await page.screenshot({ path: png });
