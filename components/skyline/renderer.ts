@@ -85,8 +85,8 @@ export type Frame = {
   gate?: GateState;
   /** Commits still to be written: they gather over this plot, 0..1 how far. */
   gather?: { x: number; z: number; much: number };
-  /** How far back the floor goes (z), and the distance from the camera it ends at. */
-  floor?: { back: number; rim: number };
+  /** How much further back than the name's line the floor goes, and the distance from the camera it ends at, level. */
+  floor?: { more: number; rim: number };
   /** Where small print stands on the picture, four places at most, and 0..1 how far the rain and the floor's lights keep off it. */
   dry?: Array<{ box: Box; much: number }>;
 };
@@ -413,19 +413,26 @@ export class SkylineRenderer {
     }
     slab.aspect = w / h;
     slab.crop = cover(slab.aspect, slab.at.w / slab.at.h, slab.look.region);
-    if (meter || !slab.painted) this.meter(slab, source, slab.look.region, w, h);
+    if (meter || !slab.painted) this.meter(slab, source, slab.look.region);
     slab.painted = true;
   }
 
-  /** The light a picture gives off: its average, led by its bright parts. */
-  private meter(slab: Slab, source: CanvasImageSource, [x, y, w, h]: Region, width: number, height: number) {
+  /**
+   * The light a picture gives off: its average, led by its bright parts. Read
+   * closely enough that a small bright one counts the same in every size the
+   * picture is served in.
+   */
+  private meter(slab: Slab, source: CanvasImageSource, [x, y, w, h]: Region) {
     const { eye } = this;
-    eye.width = 12;
-    eye.height = 8;
+    const [across, down] = [48, 32];
+    eye.width = across;
+    eye.height = down;
     const ctx = eye.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
-    ctx.drawImage(source, x * width, y * height, w * width, h * height, 0, 0, 12, 8);
-    const { data } = ctx.getImageData(0, 0, 12, 8);
+    // The whole picture, so large that the part to read fills the canvas: what
+    // an image from a srcset says of its size is not in its own pixels.
+    ctx.drawImage(source, (-x / w) * across, (-y / h) * down, across / w, down / h);
+    const { data } = ctx.getImageData(0, 0, across, down);
     const sum = [0, 0, 0];
     let weight = 0;
     for (let k = 0; k < data.length; k += 4) {
@@ -682,7 +689,8 @@ export class SkylineRenderer {
       gl.depthMask(false);
       gl.uniformMatrix4fv(g.at("uVP"), false, vp);
       // Runs back to the name, which stands behind the city.
-      const { back = NAME_LINE, rim = 1e4 } = frame.floor ?? {};
+      const { more, rim } = frame.floor ?? { more: 0, rim: 1e4 };
+      const back = NAME_LINE - more;
       gl.uniform4f(g.at("uGround"), 0, (FLOOR_FRONT + back) / 2, 220, (FLOOR_FRONT - back) / 2);
       gl.uniform1f(g.at("uRim"), rim);
       gl.uniform4f(g.at("uCity"), (this.weeks * WORLD_PITCH) / 2, 3.5 * WORLD_PITCH, WORLD_PITCH, this.weeks);

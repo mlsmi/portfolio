@@ -165,7 +165,7 @@ export const CATCHES: Array<{ said: string; claim: string; caught: string; what:
   {
     said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact checked.",
-    caught: "another agent, told only to refute",
+    caught: "an agent told to refute",
     what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
   },
   {

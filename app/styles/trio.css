@@ -427,13 +427,15 @@
     }
 
     .world[data-live="full"] .trio-pin::before {
-      background: linear-gradient(
-        to right,
-        rgb(var(--shade) / 0.92) 12%,
-        rgb(var(--shade) / 0.8) 26%,
-        rgb(var(--shade) / 0.42) 35%,
-        rgb(var(--shade) / 0) 44%
-      );
+      background:
+        linear-gradient(to bottom, rgb(var(--shade) / 0.86) calc(var(--past) + 6.5rem), rgb(var(--shade) / 0) calc(var(--past) + 10.5rem)),
+        linear-gradient(
+          to right,
+          rgb(var(--shade) / 0.92) 12%,
+          rgb(var(--shade) / 0.8) 26%,
+          rgb(var(--shade) / 0.42) 35%,
+          rgb(var(--shade) / 0) 44%
+        );
     }
   }
 }

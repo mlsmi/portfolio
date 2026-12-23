@@ -19,6 +19,21 @@
   padding-inline: var(--gutter);
 }
 
+/* Before the plate is there: the rain comes out of the dark behind the links, not through them. */
+.site-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 5rem;
+  background: linear-gradient(to bottom, rgb(var(--shade) / 0.72) 40%, rgb(var(--shade) / 0));
+  transition: opacity 0.3s;
+}
+
+[data-scrolled="true"] .site-bar::before {
+  opacity: 0;
+}
+
 .site-bar > a,
 .site-nav {
   pointer-events: auto;
@@ -149,7 +164,7 @@
 /* Over the hero, whose own button is the loud one. */
 body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
   border-color: var(--line-strong);
-  background: rgb(5 7 13 / 0.35);
+  background: rgb(5 7 13 / 0.82);
   color: var(--ink);
 }
 

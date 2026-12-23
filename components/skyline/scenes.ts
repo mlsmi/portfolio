@@ -132,6 +132,16 @@ export type Plan = {
   ride: (hold: number) => number;
 };
 
+/** The header bar's foot, with a little air. No flag hangs higher. */
+export const CEILING = 76;
+
+/** A view let down until a screen in it is clear of the header bar. */
+export function underBar(seen: Shot, screen: Panel, { width, height }: { width: number; height: number }): Shot {
+  const vp = viewProjection(toPose(seen), width / height);
+  const top = Math.min(...panelCorners(screen).map((corner) => project(vp, corner, width, height).y));
+  return { ...seen, sy: seen.sy - (Math.max(0, CEILING + 8 - top) / height) * 2 };
+}
+
 /** The numbers in a data attribute. */
 const listed = (list = "") => list.split(",").map(Number);
 
@@ -455,7 +465,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     } else if (kind === "run" && stage) {
       // The first product's own run: on a wide window its screen stays on behind it.
       const box = pinned(stage);
-      const from = (yaw: number, pitch: number) => fitShot(reachOf("run"), box, view, { yaw, pitch, fov: wide ? 34 : 44 });
+      const from = (yaw: number, pitch: number) => fitShot(reachOf("run"), box, view, { yaw, pitch, fov: wide ? 34 : 44 }, wide ? 0.7 : 0.5);
       scenes.push({
         ...common,
         lit: wide ? new Set([0]) : nothing,

@@ -4,7 +4,7 @@ import { drops } from "@/lib/skyline/labels";
 import { ramp } from "@/lib/skyline/route";
 
 import type { PieceState } from "./renderer";
-import type { Pieces, Plan, Scene } from "./scenes";
+import { CEILING, type Pieces, type Plan, type Scene } from "./scenes";
 import type { stagehand } from "./stagehand";
 
 type View = { width: number; height: number };
@@ -22,13 +22,13 @@ type Moment = {
   states: PieceState[];
   /** Product screens to name: how much of each name shows. */
   named: number[];
+  /** The day under the pointer, which has its own label, or -1. */
+  day: number;
   /** Where in the window the marks have to end, if words come up over them (Scene.floor). */
   floor?: number;
 };
 
 const find = <T extends Element>(root: ParentNode, what: string) => root.querySelector<T>(`[data-world-${what}]`);
-/** The header bar's foot, with a little air. No flag hangs higher. */
-const CEILING = 76;
 
 const write = (el: HTMLElement | null, text: string) => {
   if (el && el.textContent !== text) el.textContent = text;
@@ -107,7 +107,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     },
 
     hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
-      const { here, next, flight, hold, dt, age, seen, states, named, floor } = moment;
+      const { here, next, flight, hold, dt, age, seen, states, named, day, floor } = moment;
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         const gone = here.kind === "hero" ? ramp(flight, 0.12, 0.62) : 1;
@@ -145,7 +145,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         let want = 0;
         if (riding === 1) {
           want = flag === nearest && !crosses ? ramp(12 - past(flag.i), 0, 3) * (1 - ramp(flight, 0, 0.2)) : 0;
-        } else if (flag.peak && here.kind === "hero" && width > height) {
+        } else if (flag.peak && here.kind === "hero" && width > height && day !== flag.i) {
           // The skyline's one label, once the city is up.
           want = ramp(age, 2.2, 3.1) * (1 - ramp(flight, 0, 0.16));
         }

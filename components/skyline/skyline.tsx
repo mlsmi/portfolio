@@ -18,7 +18,7 @@ import { pictures } from "./pictures";
 import { pointing } from "./pointer";
 import { buildPieces } from "./props";
 import { type Frame, SkylineRenderer } from "./renderer";
-import { type City, PIECES, PLACE, type Pieces, type Plan, type Scene, isWide, plan } from "./scenes";
+import { type City, PIECES, PLACE, type Pieces, type Plan, type Scene, isWide, plan, underBar } from "./scenes";
 import { stagehand } from "./stagehand";
 import { words } from "./words";
 
@@ -217,12 +217,15 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const { at, hold, flight } = locate(scenes, y);
       const here = scenes[at];
       const next = scenes[at + 1];
-      // Where a run is read along, the camera leans after the rover.
+      // Where a run is read along, the camera leans after the rover, and keeps its product's screen in view.
       const lead = crew.lead(route, pieces, calm ? 0 : dt);
-      const led = (s: Shot, scene: Scene, amount: number): Shot =>
-        scene.kind !== "run" || !lead || amount <= 0
-          ? s
-          : { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] };
+      const led = (s: Shot, { kind, lit }: Scene, amount: number): Shot => {
+        if (kind !== "run") return s;
+        const near = lead
+          ? { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] }
+          : s;
+        return lit.size > 0 ? underBar(near, panels[0], { width, height }) : near;
+      };
       const from = led(here.shot(hold), here, 1 - ramp(flight, 0, 0.5));
       const sway = calm ? 0 : 1;
       const swayed = (s: Shot, amount: number): Shot => {
@@ -300,12 +303,11 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const vp = viewProjection(pose, width / height);
       // The words at the end stand on the horizon: the floor goes back to
       // where their feet are seen, level, whichever way the camera looks.
-      let rim = Infinity;
+      let ground: Frame["floor"];
       if (route.sign && ending > 0) {
-        const feet = project(vp, route.sign.anchor, width, height);
-        const [fx, fy, fz] = castToHeight(pose, feet, { width, height }, 0);
-        const there = project(vp, [fx, fy, fz], width, height).w;
-        if (there > 0) rim = there;
+        const feet = castToHeight(pose, project(vp, route.sign.anchor, width, height), { width, height }, 0);
+        const rim = project(vp, feet, width, height).w;
+        ground = { more: 600 * ramp(ending, 0.05, 0.6), rim: rim > 0 ? rim : 1e4 };
       }
       frame = {
         pose,
@@ -324,7 +326,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
         gate,
         gather: { x: plotX, z: plotZ, much: ramp(ending, 0.1, 0.95) },
-        floor: ending > 0 ? { back: -14 - 600 * ramp(ending, 0.05, 0.6), rim: Math.min(rim, 1e4) } : undefined,
+        floor: ground,
         dry,
       };
       if (!landed) renderer.render(frame);
@@ -333,7 +335,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       keeper.hang(route.gate, gate, vp, width, height);
       const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
       const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
-      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named, floor });
+      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named, day, floor });
 
       if (gap && !still) {
         const { next: verdict, change } = govern(governor, gap, moving);

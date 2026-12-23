@@ -170,7 +170,7 @@
   }
 
   .run-copy {
-    max-width: 27rem;
+    max-width: 24rem;
     gap: clamp(0.5rem, 1.8svh, 1rem);
   }
 
@@ -182,6 +182,17 @@
   .run-stage {
     min-height: 0;
     margin-top: -4svh;
+  }
+
+  /* No wider here than its title: the game's screen comes by beside it. */
+  @media (max-width: 78rem) {
+    .run-copy {
+      max-width: 18.5rem;
+    }
+
+    .run-stage {
+      margin-top: -14svh;
+    }
   }
 
   .tape {

@@ -172,9 +172,10 @@ tomorrow that goes up as the form is filled in.
   and `calendarShot` in `lib/skyline/camera.ts`). Move something in the CSS
   and the shot moves with it, at any window size. While a stop holds, its
   screen in the city is a link to the product (`.screen-link`).
-- **Small print stays dry** (`data-world-dry`, or `"words"` for the box
-  around an element's children): no rain falls through it and no light runs
-  along the floor behind it. A section can have two such places.
+- **Small print stays dry** (`data-world-dry`, `"words"` for the box around
+  an element's children, `"over"` for all of the window down to its end):
+  no rain falls through it and no light runs along the floor behind it. A
+  section can have two such places.
 - `lib/skyline/route.ts`: which section holds the camera at a scroll
   position, and the flights between them. Pure and unit tested, like the
   camera.

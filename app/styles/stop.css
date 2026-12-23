@@ -505,8 +505,8 @@
   /* On the copy's side of the picture. */
   .world[data-live="full"] .stop-pin::before {
     --shadow:
-      rgb(var(--shade) / 0.93) 18%, rgb(var(--shade) / 0.84) 30%, rgb(var(--shade) / 0.58) 39%, rgb(var(--shade) / 0.24) 47%,
-      rgb(var(--shade) / 0.06) 54%, rgb(var(--shade) / 0) 60%;
+      rgb(var(--shade) / 0.95) 22%, rgb(var(--shade) / 0.92) 34%, rgb(var(--shade) / 0.78) 40%, rgb(var(--shade) / 0.36) 46%,
+      rgb(var(--shade) / 0.1) 52%, rgb(var(--shade) / 0) 58%;
     background: linear-gradient(to right, var(--shadow));
   }
 
