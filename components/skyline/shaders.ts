@@ -498,7 +498,7 @@ void main() {
     p.zy = leaned(p.zy, -uSpun.y);
     n.zy = leaned(n.zy, -uSpun.y);
   } else if (uMode == 7 && part == 1) {
-    float gone = uRead * 6.2831853 - iMeta.y;
+    float gone = uRead * 6.2831853;
     p = turned(p, gone);
     n = turned(n, gone);
   }

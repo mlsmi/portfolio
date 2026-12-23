@@ -6,7 +6,8 @@ import { type Block, type Piece, build } from "./pieces";
  * top (components/skyline/scenes.ts puts it there). Every tool on the
  * page's wall has one floor, the same in all of them, and the one that most
  * are built with is the lowest: a floor that is lit says how many that is.
- * What a product needs besides lies on top, a thin slab for each.
+ * Where a product does without the tool, its floor is there and dark. What
+ * it needs besides lies on top, a thin slab for each.
  */
 
 export type Rack = {
@@ -48,7 +49,10 @@ export function racksPiece(racks: Rack[], of: number, rise: number): RacksPiece 
     const put = (y: number, size: Vec3, block: Pick<Block, "ink" | "light" | "solid"> & Partial<Block>) =>
       blocks.push({ at: [x, y, 0], size, turn: i, order: y / most, ...block });
     put(0, [WIDE + 0.3, BASE * 0.7, DEEP + 0.3], { ink: STEEL, light: 0.5, solid: 0.2, part: 1 });
-    for (const floor of floors) put(BASE + floor * rise, [WIDE, rise * 0.76, DEEP], { ink: STEEL, light: 0.8, solid: 0.6, place: floor });
+    for (let floor = 0; floor < of; floor++) {
+      const lit = floors.includes(floor);
+      put(BASE + floor * rise, [WIDE, rise * (lit ? 0.76 : 0.96), DEEP], lit ? { ink: STEEL, light: 0.8, solid: 0.6, place: floor } : { ink: STEEL, light: 0.2, solid: 0.3, part: 1 });
+    }
     for (let k = 0; k < besides; k++) put(own + k * THIN, [WIDE, THIN * 0.55, DEEP], { ink: PALE, light: 0.75, solid: 0.7, place: of });
     for (const [along, across] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const at: Vec3 = [x + (along * (WIDE + POST)) / 2, 0, (across * (DEEP + POST)) / 2];

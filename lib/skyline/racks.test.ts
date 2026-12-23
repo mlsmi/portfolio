@@ -18,6 +18,16 @@ test("a floor is lit in as many racks as products are built with its tool", () =
   TOOLS.forEach((tool, i) => assert.deepEqual(floors.filter((b) => b.place === i).map((b) => b.rack), tool.in, tool.name));
 });
 
+test("a product that does without a tool has that floor too, and it is dark", () => {
+  racks.forEach(({ floors: own }, i) => {
+    // Its base and its posts are the others that are of no tool.
+    const dark = blocks.filter((b) => b.rack === i && b.part === 1 && b.high > 0.6 && b.high < 2);
+    assert.equal(dark.length, TOOLS.length - own.length);
+    const at = new Set(floors.filter((b) => b.rack === i).map((b) => b.y));
+    assert.ok(dark.every((b) => !at.has(b.y) && b.place === -1));
+  });
+});
+
 test("a tool has the same floor in all of them, and what more are built with is lower", () => {
   const height = TOOLS.map((_, i) => new Set(floors.filter((b) => b.place === i).map((b) => b.y.toFixed(3))));
   height.forEach((ys) => assert.equal(ys.size, 1));

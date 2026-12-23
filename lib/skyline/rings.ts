@@ -15,8 +15,6 @@ export const FATES = ["clean", "fixed", "held"] as const;
 export type Review = Record<(typeof FATES)[number], number>;
 
 const SLATE: Vec3 = [0.55, 0.7, 0.8];
-/** The light, and how many lines of it trail behind the first. */
-const TRAIL = 16;
 
 /** How high they stand. The lamp in the middle is three times that. */
 export const TALL = 0.62;
@@ -61,12 +59,9 @@ export function reviewRings(review: Review, { rings, inner, step }: { rings: num
       });
     }
   });
-  // The light turns with everything of part 1; its place is how far behind the first line, in radians.
+  // The light, which turns. What it has just read shines on for a moment by itself.
   const long = outer + 0.5 - 0.35;
-  for (let k = 0; k < TRAIL; k++) {
-    const fades = (1 - k / TRAIL) ** 2;
-    blocks.push({ at: [0.35 + long / 2, 0.01, 0], size: [long, 0.012, k ? 0.035 : 0.07], ink: ICE, light: k ? 0.5 * fades : 1.3, solid: 1, place: k * 0.03, part: 1 });
-  }
+  blocks.push({ at: [0.35 + long / 2, 0.01, 0], size: [long, 0.014, 0.08], ink: ICE, light: 1.3, solid: 1, part: 1 });
   blocks.push({ at: [0, 0, 0], size: [0.5, 0.16, 0.5], ink: ICE, light: 0.6, solid: 0, part: 2 });
   blocks.push({ at: [0, 0.16, 0], size: [0.09, 1.7, 0.09], ink: ICE, light: 0.5, solid: 1, part: 2 });
   blocks.push({ at: [0, 1.86, 0], size: [0.3, 0.3, 0.3], turn: Math.PI / 4, ink: ICE, light: 1.4, solid: 1, part: 2 });
