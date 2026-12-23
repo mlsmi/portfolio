@@ -330,7 +330,7 @@ async function byKeyboard(page: Page) {
   const whole = await page
     .waitForFunction(() => new Set(Array.from(document.querySelectorAll(".failover-reply i"), (el) => el.getAttribute("data-by"))).size === 2 && !document.querySelector('.failover-reply i[data-by="none"]'), null, { timeout: 90000 })
     .then(() => true, () => false);
-  check("desktop, by keyboard: a model is cut off, and the other ends its sentence", cut && whole, { cut, whole });
+  check("desktop, by keyboard: a model is cut off, and the other goes on", cut && whole, { cut, whole });
 }
 
 /** Words a visitor can neither see nor scroll to: faded, or cut off at the side. On a phone those of a section the city has not turned to yet are dark until it does: that they light up is for titles() to see. */

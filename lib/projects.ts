@@ -160,7 +160,7 @@ export const PROJECTS: Project[] = [
       },
     ],
     lead: {
-      says: "One model fails.\nAnother ends its sentence.",
+      says: "One model fails.\nAnother answers.",
       then: "Any AI provider can go down in the middle of a reply. The chat goes on, and a safety classifier reads along.",
     },
     // The chat alone: no side menu, scrollbar or call panel.

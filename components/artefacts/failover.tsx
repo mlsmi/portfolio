@@ -99,7 +99,7 @@ export function Failover() {
     <div ref={root} className="artefact failover">
       <div data-world-dry className="artefact-head">
         <p className="artefact-title">
-          When one model fails, the other takes over the reply. <span className="artefact-aside">A diagram</span>
+          When one model fails, the other answers. <span className="artefact-aside">A diagram</span>
         </p>
         <button type="button" className="button" onClick={press}>
           Cut it off
@@ -110,7 +110,7 @@ export function Failover() {
       </div>
       <div
         role="img"
-        aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads along. When the one that writes is cut off, the other takes over."
+        aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads along. When the one that writes is cut off, the other answers."
         className="failover-view"
       >
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
