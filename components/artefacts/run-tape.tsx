@@ -40,7 +40,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
  * reads the same run along on a road of light (lib/run-clock.ts). It goes
  * from the run as driven to the copy with one byte changed, whose reading
  * stops where the game's tests say it does, and back, until somebody takes
- * the switch or drags along the tape. Before each reading the tape is wound
+ * the switch or drags along the tape. Between two readings the tape is wound
  * back. Without JS or motion the whole tape is simply read.
  */
 export function RunTape() {
@@ -124,13 +124,21 @@ export function RunTape() {
     const seen = new IntersectionObserver(
       ([entry]) => {
         // Each time it is come to, at the beginning.
-        if (entry.isIntersecting && !visible && !still.matches && !motionPaused()) rewind(changed);
+        if (entry.isIntersecting && !visible && !still.matches && !motionPaused() && state.at > (changed ? COPY_FROM : 0)) rewind(changed);
         visible = entry.isIntersecting;
         wake();
       },
       { rootMargin: `0px 0px ${pinned ? -88 : -36}% 0px` },
     );
     seen.observe(section);
+    // Nobody can see it: it goes back to the start, so that whoever comes to it finds the road dark and sees it begin.
+    const away = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting || state.own || still.matches || motionPaused()) return;
+      Object.assign(state, { at: 0, back: null, held: RESTS, ghost: 0 });
+      setChanged(false);
+      show(false);
+    });
+    away.observe(section);
     const off = onMotionChange(wake);
     const scrubbed = () => {
       Object.assign(state, { back: null, ghost: 0, held: motionPaused() || still.matches ? 0 : HOLD_SECONDS * 0.6 });
@@ -145,6 +153,7 @@ export function RunTape() {
     return () => {
       cancelAnimationFrame(raf);
       seen.disconnect();
+      away.disconnect();
       off();
       el.removeEventListener("scrubbed", scrubbed);
       el.removeEventListener("again", wake);
