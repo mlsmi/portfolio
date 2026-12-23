@@ -13,7 +13,8 @@ import { SITE } from "@/lib/site-config";
  * is. The words stand on the horizon behind it, as the name does in the
  * hero, and are there from the moment the camera sets off for them. So
  * nothing around them may open a stacking context (app/styles/scene.css
- * .world).
+ * .world). data-world-opening is what a visitor reads first here: in
+ * upright windows the camera sets off once that is where one reads.
  */
 export function Finale() {
   return (

@@ -19,6 +19,8 @@ const SLATE: Vec3 = [0.55, 0.7, 0.8];
 /** The light, and how many lines of it trail behind the first. */
 const TRAIL = 16;
 
+/** How high they stand. The lamp in the middle is three times that. */
+export const TALL = 0.62;
 /** How many stand in each ring, all of them about as far apart. */
 export function seats(total: number, radii: number[]): number[] {
   const round = radii.reduce((sum, r) => sum + r, 0);
@@ -50,7 +52,7 @@ export function reviewRings(review: Review, { rings, inner, step }: { rings: num
       const angle = at * 2 * Math.PI;
       blocks.push({
         at: [Math.cos(angle) * radii[ring], 0, -Math.sin(angle) * radii[ring]],
-        size: [0.07, 0.62, wide],
+        size: [0.07, TALL, wide],
         turn: angle,
         ink: SLATE,
         light: 0.9,

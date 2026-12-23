@@ -8,6 +8,7 @@ import { type Vec3, clamp01 } from "@/lib/skyline/camera";
 import { dots } from "@/lib/skyline/dots";
 import { type Stance, towards, untold } from "@/lib/skyline/globe";
 import type { RoadPiece } from "@/lib/skyline/pieces";
+import { TALL } from "@/lib/skyline/rings";
 import { PROPS, ramp, screenState } from "@/lib/skyline/route";
 
 import { DOTS, SIGNS } from "./props";
@@ -195,8 +196,9 @@ export function stagehand(world: HTMLElement) {
       if (risen[PLACE.rings] <= 0.002) rounds = 0;
       else if (calm) rounds = JUDGED;
       else if (close[PLACE.rings] > 0.3 || rounds > 0) rounds += dt * (rounds < 2 ? JUDGING : RESTING);
-      // The lamp stands higher than its rings, and would be left behind when they go down.
-      const lamp = clamp01(risen[PLACE.rings] * 2 - 1);
+      // The lamp is so much higher than its rings that it would be left behind when they go down: it shrinks as they go. The cube undoes how the shader lets things grow.
+      const left = clamp01(1 - ((1 - risen[PLACE.rings]) * route.depths[PLACE.rings]) / TALL);
+      const lamp = left < 1 ? (1 - Math.cbrt(1 - left)) / 1.5 : 1;
       add("rings", (up) => ({ mode: READS.review, grown: [up, Math.min(lamp, clamp01(up * 2 - 1)), up < 1 ? up : lamp, 0], read: rounds, head: [kindOf("rings"), 0, 0, 0] }));
 
       const town = kindOf("board");
