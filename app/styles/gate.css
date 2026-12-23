@@ -196,6 +196,16 @@
     transition: none;
   }
 
+  /* How it ended waits until it has. */
+  .world[data-live="full"] .catch-what {
+    transition: opacity 0.5s 0.4s;
+  }
+
+  .world[data-live="full"] li[data-hit="false"] .catch-what {
+    opacity: 0.3;
+    transition: none;
+  }
+
   .world[data-live="full"] .catch-wait {
     display: block;
     opacity: 0;

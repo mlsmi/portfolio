@@ -107,12 +107,15 @@ html {
 /* ------------------------------ Type & layout ------------------------------ */
 
 /* Archivo, condensed (app/fonts/archivo-display.woff2: weight 800, width
-   axis 62 to 125). The page's one loud voice: names, headings, figures. */
+   axis 62 to 125). The page's one loud voice: names, headings, figures.
+   Set small it needs the room between its words back, and between its
+   letters: both are given in part in rem, so they shrink slower than it. */
 @utility display {
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 62%;
-  letter-spacing: -0.012em;
+  letter-spacing: min(0px, 0.02rem - 0.0145em);
+  word-spacing: calc(0.03em + 0.16rem);
   line-height: 0.88;
   text-wrap: balance;
 }

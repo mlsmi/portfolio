@@ -38,13 +38,30 @@
     display: none;
   }
 
-  /* What the city has not turned to yet waits in the dark, and lights up together with its picture. */
+  /* One of them is lit at a time, the one whose picture it is: the next waits in half light, and what has been read goes dark. */
   .world[data-live="full"] .strip .pin {
     transition: opacity 0.45s;
   }
 
-  .world[data-live="full"] .strip .beat:not([data-lit="true"]) .pin {
-    opacity: 0.26;
+  .world[data-live="full"] .strip .beat:not([data-lit="on"]) .pin {
+    opacity: 0.5;
+  }
+
+  .world[data-live="full"] .strip .beat[data-lit="past"] .pin {
+    opacity: 0.2;
+  }
+
+  /* So do the stories in Method, for the camera goes from one to the next. */
+  .world[data-live="full"] .strip .catches li {
+    transition: opacity 0.35s;
+  }
+
+  .world[data-live="full"] .strip .catches li[data-lit="next"] {
+    opacity: 0.5;
+  }
+
+  .world[data-live="full"] .strip .catches li[data-lit="past"] {
+    opacity: 0.2;
   }
 
   .world[data-live="full"] .strip .pin,
@@ -74,8 +91,13 @@
   /* Whose picture it is, once the name has gone under it. */
   .world[data-live="full"] .world-caption {
     display: flex;
-    top: calc(var(--strip) - 4rem);
-    height: 5.875rem;
+    top: calc(var(--strip) - 5rem);
+    height: 5rem;
+  }
+
+  /* Where the words go under it. */
+  .world[data-live="full"] .world-shield {
+    border-bottom: 1px solid var(--line);
   }
 
   /* What the wheel counts, beside it: the hub is smaller than its words here. */
@@ -196,6 +218,11 @@
 
   /* A tablet has two columns for them. */
   @media (min-width: 48rem) {
+    /* Two stories side by side are read together. */
+    .world[data-live="full"] .strip .catches li[data-lit="past"] {
+      opacity: 0.65;
+    }
+
     .world:not([data-flat]) .strip .beat {
       --sheet-story: none;
     }

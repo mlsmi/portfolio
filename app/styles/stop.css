@@ -435,6 +435,11 @@
     font-size: clamp(3rem, min(6.25vw, 15svh - 2.75rem), 6.75rem);
   }
 
+  /* Three words that belong on one line. */
+  .stop[data-look="wheel"] .stop-copy > h3 {
+    font-size: clamp(3rem, min(6.375vw, 15svh - 2.25rem), 7rem);
+  }
+
   .stop-artefact {
     display: grid;
     min-width: 0;

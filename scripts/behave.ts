@@ -310,7 +310,7 @@ const unread = (page: Page) =>
       let swiped = false;
       for (let at: HTMLElement | null = el; at; at = at.parentElement) {
         const style = getComputedStyle(at);
-        const waits = at.matches('.strip .beat:not([data-lit="true"]) .pin');
+        const waits = at.matches('.strip .beat:not([data-lit="on"]) .pin, .catches li:not([data-lit="on"])');
         shows *= style.display === "none" || style.visibility === "hidden" ? 0 : waits ? 1 : Number(style.opacity);
         swiped ||= style.overflowX === "auto" && at.scrollWidth > at.clientWidth;
       }

@@ -3,6 +3,7 @@ import type { Gate } from "@/lib/skyline/gate";
 import { shade } from "@/lib/skyline/gate";
 import { ramp } from "@/lib/skyline/route";
 
+import { lighting } from "./curtain";
 import { single } from "./pointer";
 import type { GateState } from "./renderer";
 import type { Plan, Scene } from "./scenes";
@@ -14,6 +15,8 @@ const EVERY = 0.32;
 const FALL = 0.55;
 /** What the camera needs to one of them, along the strip of an upright window. */
 const ARRIVES = 0.5;
+/** There it is so near that the towers under the gate would seem to stand right through it: their light goes down by as much. */
+const HUSHED = 0.85;
 
 type Moment = {
   scenes: Scene[];
@@ -43,6 +46,9 @@ export function gatekeeper(world: HTMLElement) {
   const guarded = Array.from(world.querySelectorAll<HTMLElement>("[data-world-block]"));
   const lights = guarded.map((_, i) => shade(i));
   let pointed = -1;
+  /** Which story the camera is at, where it goes from one to the next, and how near to it. */
+  let told = NaN;
+  let near = 0;
   /** For how many seconds each of them has been falling: less than none while it waits for those before it, null before it is its turn at all. */
   const falling = caught.map((): number | null => null);
 
@@ -55,17 +61,26 @@ export function gatekeeper(world: HTMLElement) {
       // Seen from above, the squares are all there is.
       const above = here.kind === "checks" ? 1 : next?.kind === "checks" ? ramp(flight, 0.2, 0.9) : 0;
       const first = scenes.findIndex(({ kind }) => kind === "gate");
-      const near = first >= 0 && at + flight >= first - 0.07;
+      const soon = first >= 0 && at + flight >= first - 0.07;
       const away = at + flight < first - 0.4;
       // Under a strip the camera goes to each as its story comes in.
       const visits = scenes[first]?.strip ? steps.find(({ from }) => from === scenes[first].enter)?.turns : undefined;
       falling.forEach((since, i) => {
         if (away) falling[i] = null;
-        else if (still && near) falling[i] = 99;
+        else if (still && soon) falling[i] = 99;
         else if (since !== null) falling[i] = since + dt;
         // One after the other, or each as the camera gets there.
-        else if (near && (!visits || read >= visits[i])) falling[i] = visits ? -ARRIVES : -i * EVERY;
+        else if (soon && (!visits || read >= visits[i])) falling[i] = visits ? -ARRIVES : -i * EVERY;
       });
+      const come = visits ? visits.findLastIndex((from) => read >= from) : NaN;
+      if (!Object.is(come, told)) {
+        told = come;
+        caught.forEach(({ story }, i) => {
+          if (story && visits) story.dataset.lit = lighting(i, told);
+          else if (story) delete story.dataset.lit;
+        });
+      }
+      near += ((told >= 0 ? HUSHED : 0) - near) * (still ? 1 : 1 - Math.exp(-dt * 5));
       // The lines go as the camera leaves for the wall, and stay gone after it.
       const shown = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : at > first ? 0 : 1;
       lights.forEach((light, i) => {
@@ -75,7 +90,7 @@ export function gatekeeper(world: HTMLElement) {
       return {
         on,
         level: LEVEL.gate + (LEVEL.checks - LEVEL.gate) * above,
-        hush: on * above,
+        hush: on * Math.max(above, near),
         built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.16, 0.86),
         lights,
         shown,

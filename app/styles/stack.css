@@ -114,6 +114,7 @@
   color: #dbe4ef;
   font: inherit;
   letter-spacing: inherit;
+  word-spacing: inherit;
   cursor: pointer;
   transition: color 0.3s;
 }

@@ -4,17 +4,21 @@ import type { Frame } from "./renderer";
 import type { Plan } from "./scenes";
 
 /** How softly the picture gives way to the words, in pixels. */
-const SOFT = 30;
+const SOFT = 8;
+
+/** Whether words in a row are the ones that are being read, have been, or wait (data-lit). */
+export const lighting = (i: number, on: number) => (i === on ? "on" : i < on ? "past" : "next");
 
 /**
  * In an upright window the products share a strip of city along its top
  * (app/styles/strip.css), and their words pass under that. This keeps the
- * rest of the canvas open to them, lights up each one's words as the camera
- * leaves for it, and opens on all of the window again after the last.
+ * rest of the canvas open to them, has the words of one of them lit at a
+ * time, the one whose picture it is, and opens on all of the window again
+ * after the last.
  */
 export function curtain(stage: HTMLElement) {
   const shield = stage.querySelector<HTMLElement>("[data-world-shield]");
-  /** How far into the scenes the words are lit. */
+  /** The scene whose words are lit. */
   let lit = -1;
   /** Whose set piece something was picked in, and where the page was then. */
   let picked: { beat: Element | null; y: number } | null = null;
@@ -47,7 +51,7 @@ export function curtain(stage: HTMLElement) {
       const come = flight > 0.08 ? at + 1 : at;
       if (come !== lit) {
         lit = come;
-        scenes.forEach((scene, i) => scene.strip && (scene.el.dataset.lit = String(i <= come)));
+        scenes.forEach((scene, i) => scene.strip && (scene.el.dataset.lit = lighting(i, come)));
       }
       if (shield) {
         shield.dataset.on = String(band.top < strip.foot && band.bottom > 0);

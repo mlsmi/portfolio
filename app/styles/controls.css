@@ -101,6 +101,8 @@
   display: block;
   width: 100%;
   text-align: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
 }
 
 .pick-out::after {

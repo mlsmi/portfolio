@@ -20,7 +20,7 @@ import { type Gate, castToHeight, field, gateCorners, gateShot, hangGate, over a
 import type { GlobePiece } from "@/lib/skyline/globe";
 import { HUB, type Piece } from "@/lib/skyline/pieces";
 import { type Beat, STRAIGHT, type Step, type Way, fly, linger, viewAt } from "@/lib/skyline/route";
-import { COMES, OPENS, lowest } from "@/lib/skyline/strip";
+import { COMES, OPENS, TELLS, lowest } from "@/lib/skyline/strip";
 
 /** Where the hero name stands, and the last section's words: behind the last row of towers. */
 const NAME_Z = -14;
@@ -680,7 +680,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     const all = topOf(after.el.querySelector("[data-world-sign]") ?? after.el) - low * OPENS;
     on.forEach((scene, i) => {
       const until = Math.max(from[i] + 1, from[i + 1] ?? all);
-      const comes = scene.keys.map((key) => topOf(key) - low * COMES);
+      const comes = scene.keys.map((key) => topOf(key) - low * TELLS);
       // First its product's own picture, then the set piece as the words on that come in, and each for a while.
       const turns = scene.turns ? comes.map((at) => Math.min(until - low * 0.3, Math.max(from[i] + low * 0.26, at))) : comes;
       // Two that come in side by side are still seen one after the other.
