@@ -144,14 +144,16 @@ appear there; local and preview builds don't count.
   screen takes the shape of that part, and the plain page, the light it
   throws on the city and the alt text all follow. `gain` brightens a dark
   picture; `dated` prints the day under one whose own counts are older than
-  the live numbers.
+  the live numbers; `wordmark` says that it shows no more than the name, so
+  phones go straight to the set piece.
 - `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
   running build, so the social card is the real city. It also renders
   `aiangels-admin.webp` from `scripts/mock-admin-card.html`, which the page
   no longer uses.
-- A product accepts a `youtubeId`: "Gameplay" opens the player
-  (privacy-enhanced youtube-nocookie.com) in a dialog, and nothing loads
-  from YouTube before that press (`components/trailer.tsx`).
+- A product accepts a `youtubeId`: "Gameplay", and the product's screen in
+  the city, open the player (privacy-enhanced youtube-nocookie.com) in a
+  dialog, and nothing loads from YouTube before that press
+  (`components/trailer.tsx`).
 
 ## The city
 
@@ -202,9 +204,15 @@ tomorrow that goes up as the form is filled in.
   towers and the copy in front.
 - `components/skyline/skyline.tsx`: the director. It turns scroll into
   frames and stops drawing when nothing moves or the calendar has landed.
+  Scrolling winds whatever moves by itself (`wind` in `route.ts`, `wound`
+  in `lib/motion.ts`), so a section that holds still answers to it, and a
+  minute and a half after the last sign of a visitor all of that comes to
+  rest (`watchVisitor`).
   Its crew: `words.ts` (everything textual on the picture), `pointer.ts`,
   `pictures.ts` (what is on the screens), `stagehand.ts` (the set pieces),
   `gatekeeper.ts` (the gate).
+- `components/pick.tsx`: a count that lights up its part of the city
+  (`data-world-pick`) is a button, so the keyboard reaches it too.
 - `lib/skyline/governor.ts`: when frames run slow it draws a few empty
   ones to learn the display's own pace, so a 30 Hz screen keeps its
   sharpness. What is slow beyond that costs resolution first; a machine
@@ -241,8 +249,13 @@ strip along the top shows the city from the first product to the stack, and
 the words pass under it (`app/styles/strip.css`). The camera does not follow
 the scroll then: it takes a step when the next words are the ones being
 read, from one product to the next, or from a product's own picture to its
-set piece (`Plan.steps`, `follow` and `spring` in `route.ts`). With the last
-step the strip opens on the whole window again for "Hire me".
+set piece (`Plan.steps`, `follow` and `spring` in `route.ts`; how much of the
+window the strip takes and where a step is due: `lib/skyline/strip.ts`). Once
+a heading has gone under the strip a line on the picture says whose it is
+(`data-world-caption`), and a tap on the picture follows its link. Of a
+product's story phones show the one sentence in `gist`; the details sheet has
+all of it. With the last step the strip opens on the whole window again for
+"Hire me".
 
 Everything readable is server HTML in all four, the details behind each
 product included: those are native dialogs (`components/sheet.tsx`), which
