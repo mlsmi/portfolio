@@ -1,5 +1,6 @@
 import { type CalendarCell, shortDate } from "@/lib/github/calendar";
 import { type Shot, type Tower, clamp01, project } from "@/lib/skyline/camera";
+import { drops } from "@/lib/skyline/labels";
 import { ramp } from "@/lib/skyline/route";
 
 import type { PieceState } from "./renderer";
@@ -21,13 +22,13 @@ type Moment = {
   states: PieceState[];
   /** Product screens to name: how much of each name shows. */
   named: number[];
+  /** Where in the window the marks have to end, if words come up over them (Scene.floor). */
+  floor?: number;
 };
 
 const find = <T extends Element>(root: ParentNode, what: string) => root.querySelector<T>(`[data-world-${what}]`);
 /** The header bar's foot, with a little air. No flag hangs higher. */
 const CEILING = 76;
-/** From one name to the next under it, in px. */
-const LINE = 20;
 
 const write = (el: HTMLElement | null, text: string) => {
   if (el && el.textContent !== text) el.textContent = text;
@@ -52,9 +53,13 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0, cut: 0 };
   });
   const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0 }));
+  const shelf = find<HTMLElement>(stage, "marks");
+  let ends = "";
   const labels = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-label]"));
   const under = Array.from(world.querySelectorAll<HTMLElement>("[data-world-under]"), (el) => ({ el, left: 0, x: NaN }));
   const lengths = labels.map(() => 0);
+  /** How far down each name hangs from its place, to stay clear of the others. */
+  const down = labels.map(() => 0);
   const running: number[] = [];
   cells.reduce((n, c) => (running.push(n + c.count), n + c.count), 0);
   /** Where the ride's words stand, and until when; no flag may cross them. */
@@ -88,7 +93,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     },
 
     hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
-      const { here, next, flight, hold, dt, age, seen, states, named } = moment;
+      const { here, next, flight, hold, dt, age, seen, states, named, floor } = moment;
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         const gone = here.kind === "hero" ? ramp(flight, 0.12, 0.62) : 1;
@@ -126,6 +131,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         if (Math.abs(cut - flag.cut) > 0.5) flag.el.style.setProperty("--cut", `${(flag.cut = cut).toFixed(1)}px`);
       }
 
+      const end = floor === undefined || floor > height ? "" : `${Math.max(0, floor).toFixed(0)}px`;
+      if (end !== ends) shelf?.style.setProperty("--floor", (ends = end));
       for (const { el, half } of marks) {
         const mark = crew.mark(route, pieces, el.dataset.worldMark ?? "", states);
         if (!mark || mark.shows <= 0) {
@@ -142,21 +149,15 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         put(el, mark.shows, p.x, p.y);
       }
 
-      let before: { right: number; y: number } | null = null;
-      labels.forEach((el, i) => {
-        const panel = route.panels[i];
-        const shows = clamp01(named[i] ?? 0);
-        if (!panel || shows <= 0.004) {
-          put(el, 0);
-          return;
-        }
-        const p = project(vp, [panel.x, 0, panel.z], width, height);
-        const half = lengths[i] / 2;
-        // Where the far ones stand close, a name steps under the one before.
-        const y = before && p.x - half < before.right + 8 && Math.abs(p.y - before.y) < LINE ? before.y + LINE : p.y;
-        before = { right: p.x + half, y };
-        put(el, shows, p.x, y);
-      });
+      if (named.some((shows) => shows > 0.004)) {
+        const hung = route.panels.slice(0, labels.length).map((panel, i) => ({ ...project(vp, [panel.x, 0, panel.z], width, height), half: lengths[i] / 2 }));
+        drops(hung).forEach((drop, i) => {
+          down[i] += (drop - down[i]) * (1 - Math.exp(-dt * 10));
+          put(labels[i], clamp01(named[i]), hung[i].x, hung[i].y + down[i]);
+        });
+      } else {
+        labels.forEach((el) => put(el, 0));
+      }
       if (here.kind === "stack" || next?.kind === "stack") {
         under.forEach((item, i) => {
           const panel = route.panels[i];

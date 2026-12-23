@@ -90,7 +90,7 @@ export function StackWall({ products }: { products: Entry[] }) {
           </li>
         ))}
       </ul>
-      <p aria-hidden className="wall-says beat-copy front">
+      <p aria-hidden data-world-dry className="wall-says beat-copy front">
         <b>{says.name}</b> {says.text}
       </p>
       <div aria-hidden data-world-stage className="stack-stage" />

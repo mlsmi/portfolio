@@ -172,6 +172,9 @@ me", with an empty plot for tomorrow that goes up as the form is filled in.
   its climbs, the admin's pages, routes and pipelines as a wheel, a game's
   map with every building at its height, and tomorrow's plot.
   `lib/skyline/gate.ts` is the plane of 4,020 checks. Both pure and tested.
+- `lib/skyline/labels.ts`: names at things that stand close together step
+  out of each other's way. The marks on a set piece (`MARKS` in
+  `app/page.tsx`) end where the page's own words come up over them.
 - `components/skyline/renderer.ts`, `shaders.ts`: plain WebGL2. Instanced
   boxes, a mirrored pass for the wet floor, falling commits that light the
   roof they land on, screens lit by their own pictures, MSAA and bloom. The

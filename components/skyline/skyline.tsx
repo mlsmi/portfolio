@@ -220,6 +220,12 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const goingTo = next && led(next.shot(0), next, ramp(flight, 0.6, 1));
       const end = next && goingTo && hang(arriving ? goingTo : swayed(goingTo, leaving || 1), next);
       const over = end && flight > 0 ? fly(start, end, flight, leaving ? STRAIGHT : next.way) : start;
+      const floor = (flight < 0.5 ? here : next)?.floor?.getBoundingClientRect().top;
+      // Words that scroll like any page are there all the way.
+      const dry = [
+        { print: here.dry, much: here.hung?.goes ? 1 : 1 - ramp(flight, 0, 0.3) },
+        { print: next?.dry, much: flight <= 0 ? 0 : next?.hung?.comes ? 1 : ramp(flight, 0.5, 0.85) },
+      ].flatMap(({ print, much }) => (print && much > 0 ? [{ box: { ...print.box, top: print.box.top + print.on.getBoundingClientRect().top }, much }] : []));
       // Between two of a phone's stops the first one's copy still covers the
       // top of the window: the flight is seen in the gap that opens under it.
       if (end && flight > 0 && here.hung?.goes && next.hung?.comes) over.sy = start.sy + (end.sy - start.sy) * ramp(flight, 0, 0.3);
@@ -270,10 +276,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         // Two products' light at once is a muddy sky: less of it, then.
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
         gate,
-        dry: [
-          { box: here.dry, much: 1 - ramp(flight, 0, 0.3) },
-          { box: next?.dry, much: ramp(flight, 0.5, 0.85) },
-        ].flatMap(({ box, much }) => (box ? [{ box, much }] : [])),
+        dry,
       };
       if (!landed) renderer.render(frame);
 
@@ -282,7 +285,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       keeper.hang(route.gate, gate, vp, width, height);
       const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
       const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
-      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named });
+      copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, dt, age, seen, states, named, floor });
 
       if (gap && !still) {
         const { next: verdict, change } = govern(governor, gap, moving);
@@ -393,19 +396,21 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
           </p>
         </div>
       ))}
-      {marks.map((mark) => (
-        <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
-          <p>
-            {mark.strong ? <b>{mark.strong}</b> : null}
-            {mark.text ? <span data-says>{mark.text}</span> : null}
-            {mark.figures?.map(([figure, what]) => (
-              <span key={what}>
-                <b className="display">{figure}</b> {what}
-              </span>
-            ))}
-          </p>
-        </div>
-      ))}
+      <div data-world-marks className="world-marks">
+        {marks.map((mark) => (
+          <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
+            <p>
+              {mark.strong ? <b>{mark.strong}</b> : null}
+              {mark.text ? <span data-says>{mark.text}</span> : null}
+              {mark.figures?.map(([figure, what]) => (
+                <span key={what}>
+                  <b className="display">{figure}</b> {what}
+                </span>
+              ))}
+            </p>
+          </div>
+        ))}
+      </div>
       {names.map((name) => (
         <div key={name} data-world-label className="world-label">
           <p>{name}</p>

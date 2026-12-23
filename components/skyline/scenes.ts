@@ -60,6 +60,8 @@ export type Pieces = Record<PieceName, Piece>;
 /** The run and the valley lie on the floor in front of their products' screens. */
 const RUN_AT = { wide: [-41.5, 0, 17.2, 0], tall: [-36, 0, 24.5, 0] } as const;
 const VALLEY_AT = [15, 0, 20.4, 0] as const;
+/** The room under the row of screens for their names, in pixels. */
+const NAMES = 16;
 /** The gate over the city: how wide, and how far above the tallest day. */
 const GATE_WIDTH = 78;
 const GATE_OVER = 2.4;
@@ -78,8 +80,10 @@ export type Scene = Beat & {
   pieces: ReadonlySet<number>;
   /** How far the air takes their colour. */
   tint: number;
-  /** Its small print over the sky (data-world-dry), as it stands while the section holds: no rain falls through it. */
-  dry: Box | null;
+  /** Its small print over the sky (data-world-dry), and what that goes along with: no rain falls through it. */
+  dry: { on: Element; box: Box } | null;
+  /** The first words under its set piece, where some come up over it: the marks on it end above them. */
+  floor: Element | null;
   /** How the flight that leads here goes. */
   way: Way;
   /**
@@ -162,15 +166,22 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     };
   };
 
-  /** The same for words that fly in: where they come to rest, wherever they are right now. */
-  const landed = (el: HTMLElement): Box => {
-    const pin = pinOf(el, world);
-    const box: Box = { left: 0, top: pin ? Math.max(0, parseFloat(getComputedStyle(pin).top) || 0) : 0, width: el.offsetWidth, height: el.offsetHeight };
-    for (let at: HTMLElement | null = el; at && at !== pin && at !== world; at = at.offsetParent as HTMLElement | null) {
-      box.left += at.offsetLeft;
-      box.top += at.offsetTop;
-    }
-    return box;
+  /** Around words that fly in, where they come to rest on their pin, wherever they are right now. */
+  const landed = (words: HTMLElement[]): Scene["dry"] => {
+    const shown = words.filter((el) => el.offsetWidth > 0);
+    if (shown.length === 0) return null;
+    const on = pinOf(shown[0], world) ?? world;
+    const edges = shown.map((el) => {
+      let [left, top] = [0, 0];
+      for (let at: HTMLElement | null = el; at && at !== on; at = at.offsetParent as HTMLElement | null) {
+        left += at.offsetLeft;
+        top += at.offsetTop;
+      }
+      return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+    });
+    const left = Math.min(...edges.map((e) => e.left));
+    const top = Math.min(...edges.map((e) => e.top));
+    return { on, box: { left, top, width: Math.max(...edges.map((e) => e.right)) - left, height: Math.max(...edges.map((e) => e.bottom)) - top } };
   };
 
   // ---- the screens ----
@@ -255,7 +266,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     const leave = holds ? top + el.offsetHeight - pin.offsetHeight + over : top + el.offsetHeight - height * 0.78;
     // After one that does not hold there is nothing to fly away from: it comes in like any page.
     const comes = holds && scenes.length > 0 && scenes[scenes.length - 1].hung?.goes === true;
-    const print = el.querySelector<HTMLElement>("[data-world-dry]");
+    const after = (kind === "run" || stage?.dataset.worldPiece) && stage?.nextElementSibling;
+    const under = after && pinned(after).top >= pinned(stage).top + stage.offsetHeight - 1;
     const common = {
       kind,
       el,
@@ -266,7 +278,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       lit: nothing,
       pieces: nothing,
       tint: 0,
-      dry: print?.offsetWidth ? landed(print) : null,
+      dry: landed(Array.from(el.querySelectorAll<HTMLElement>("[data-world-dry]"))),
+      floor: under ? after.firstElementChild : null,
       way: STRAIGHT,
       hung: holds ? { el: pin, rest: 0, over, comes, goes: false } : null,
     };
@@ -291,6 +304,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       if (landing) scenes.push({ ...common, shot: () => landing.shot });
     } else if (kind === "overview" && stage) {
       const box = pinned(stage);
+      if (wide) box.height -= NAMES;
       scenes.push({
         ...common,
         lit: everything,

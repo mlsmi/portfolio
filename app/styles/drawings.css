@@ -32,6 +32,7 @@
 .switch {
   display: flex;
   border: 1px solid var(--line-strong);
+  background: rgb(var(--shade) / 0.8);
 }
 
 .switch button {
@@ -375,6 +376,7 @@
 
 .import dt {
   color: var(--muted);
+  text-wrap: balance;
 }
 
 .import dt b {

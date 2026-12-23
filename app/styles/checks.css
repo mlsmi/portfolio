@@ -31,6 +31,13 @@
   line-height: 0.76;
 }
 
+/* From here it has less far to come: all of it stays in the window. */
+@media (max-width: 47.99rem) {
+  .checks-total b {
+    --far: 1.2;
+  }
+}
+
 /* Its comma reaches below the line. */
 @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
   .checks-total b {
