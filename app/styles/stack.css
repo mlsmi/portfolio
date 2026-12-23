@@ -140,8 +140,8 @@
 
 /* What it does in one of them. As high as the longest of these, so nothing under it moves. */
 .wall-says {
-  min-height: 5.75rem;
-  margin-top: 0.75rem;
+  min-height: 6rem;
+  margin-block: 0.75rem;
   color: #c3cddb;
   font-size: 1rem;
   line-height: 1.5;

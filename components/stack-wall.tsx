@@ -17,9 +17,9 @@ const same = (a: Choice | null, b: Choice) => JSON.stringify(a) === JSON.stringi
 /**
  * What the products run on, one row for each number of them, over the
  * screens it lights: a tool shows the products it is behind and what it
- * does in one, a product what it runs on (data-world-only, read by
- * components/skyline). The wall goes through the tools by itself until
- * somebody picks one.
+ * does in one, a product what it runs on, lit on the wall or named beside it
+ * (data-world-only, read by components/skyline). The wall goes through the
+ * tools by itself until somebody picks one.
  */
 export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[] }) {
   const root = useRef<HTMLDivElement>(null);
@@ -58,6 +58,8 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
   const tool = shown && "tool" in shown ? tools[shown.tool] : null;
   const product = shown && "product" in shown ? products[shown.product] : null;
   const only = tool ? tool.in : shown && "product" in shown ? [shown.product] : [];
+  /** What the picked product runs on that has no place on the wall. */
+  const besides = product ? product.stack.filter((name) => !tools.some((t) => t.name === name)) : [];
 
   const pick = (choice: Choice) => {
     setOwn(true);
@@ -114,7 +116,10 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
           </Says>
         ) : product ? (
           <Says name={product.name} much={`${product.stack.length} tools`}>
-            {product.stack.join(", ")}
+            <span className="sr-only">{product.stack.join(", ")}</span>
+            <span aria-hidden>
+              The {product.stack.length - besides.length} lit, and {besides.join(", ")}.
+            </span>
           </Says>
         ) : (
           <Says name="Pick a tool" much="or a product">

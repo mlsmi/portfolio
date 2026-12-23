@@ -518,7 +518,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       if (of < 0) continue;
       const name = piece?.dataset.worldPiece as PieceName | undefined;
       const seen = name && VIEWS[name];
-      const box = strip ? shelf : stage ? pinned(stage) : boxes[of];
+      // On a phone the wheel's hub is smaller than what it counts: that stands beside it (app/styles/strip.css).
+      const box = strip ? (name === "wheel" ? { ...shelf, width: shelf.width * 0.62 } : shelf) : stage ? pinned(stage) : boxes[of];
       // In the strip its picture comes first, unless that says no more than the heading does.
       const turns = strip && !!name && !(seen && figures[of].dataset.wordmark);
       const stop = {

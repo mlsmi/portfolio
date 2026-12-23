@@ -78,6 +78,28 @@
     height: 5.875rem;
   }
 
+  /* What the wheel counts, beside it: the hub is smaller than its words here. */
+  .world-mark[data-world-mark="wheel:hub"] p {
+    width: max-content;
+    height: auto;
+    justify-items: start;
+    gap: clamp(0.5rem, 1.6svh, 1.25rem);
+    font-size: clamp(0.875rem, 2.1vw, 1.125rem);
+    text-shadow: 0 0 0.75rem rgb(var(--shade));
+    background: none;
+    transform: translate(calc(var(--unit) * 3.72 + clamp(1.25rem, 5.5vw, 3.25rem)), -50%);
+  }
+
+  .world-mark[data-world-mark="wheel:hub"] span {
+    justify-items: start;
+    gap: 0.2em;
+  }
+
+  .world-mark[data-world-mark="wheel:hub"] b {
+    font-size: 1.875em;
+    line-height: 0.85;
+  }
+
   /* What has the focus comes to rest under the strip, not behind it. */
   .world:not([data-flat]) .strip :is(a, button, input) {
     scroll-margin-block: calc(var(--strip) - 1.5rem) 1.5rem;
