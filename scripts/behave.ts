@@ -422,7 +422,8 @@ async function replay(browser: Browser) {
   // A slow display: it takes fewer of this machine's frames to get there.
   const { page, close } = await open(browser, { width: 1024, height: 700, pace: 80 });
   await page.evaluate(() => document.querySelector("[data-beat=run]")!.scrollIntoView({ block: "start" }));
-  const refused = await page.waitForSelector('.tape[data-refused="true"]', { state: "attached", timeout: 90000 }).then(() => true, () => false);
+  const stopped = () => page.waitForSelector('.tape[data-refused="true"]', { state: "attached", timeout: 90000 }).then(() => true, () => false);
+  const refused = await stopped();
   const own = page.getByRole("button", { name: "As I drove it" });
   await own.focus();
   await page.keyboard.press("Enter");
@@ -431,6 +432,16 @@ async function replay(browser: Browser) {
     page.waitForFunction(([from, to]) => { const at = Number(document.querySelector<HTMLInputElement>(".tape input")?.value); return at >= Number(from) && at <= Number(to); }, [from, to], { timeout: 60000 }).then(() => true, () => false);
   const kept = (await read("0", "60")) && (await read("130", "200")) && (await read("0", "60")) && (await own.getAttribute("aria-pressed")) === "true";
   check("left alone, the replay goes on to the changed copy, and a choice is kept", refused && kept, { refused, kept });
+  const copy = page.getByRole("button", { name: "One byte changed" });
+  await copy.focus();
+  await page.keyboard.press("Enter");
+  const once = await stopped();
+  // Only once all of it is drawn does the reading come to rest.
+  await page.waitForFunction(() => Number(document.querySelector<HTMLElement>("[data-world-mark='run:lost']")?.style.opacity) > 0.9, undefined, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter");
+  const twice = (await read("0", "29")) && (await stopped());
+  check("a refused copy is read again when it is picked again", once && twice, { once, twice });
   await close();
 }
 

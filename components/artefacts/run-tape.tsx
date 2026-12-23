@@ -27,6 +27,9 @@ const HOLD_SECONDS = 3;
 const NEXT = { driven: 1.4, changed: 6 };
 /** How long the road takes to show where the changed copy would have ended. */
 const GHOST_SECONDS = 3.4;
+/** How long the tape is wound back before a reading, and how long it then lies still. */
+const REWINDS = 0.65;
+const RESTS = 0.25;
 
 const path = (runs: Array<[number, number]>) => runs.map(([from, n]) => `M${from} 0h${n}v10h-${n}z`).join("");
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
@@ -37,8 +40,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
  * reads the same run along on a road of light (lib/run-clock.ts). It goes
  * from the run as driven to the copy with one byte changed, whose reading
  * stops where the game's tests say it does, and back, until somebody takes
- * the switch or drags along the tape. Without JS or motion the whole tape
- * is simply read.
+ * the switch or drags along the tape. Before each reading the tape is wound
+ * back. Without JS or motion the whole tape is simply read.
  */
 export function RunTape() {
   const root = useRef<HTMLDivElement>(null);
@@ -48,11 +51,11 @@ export function RunTape() {
   const [refused, setRefused] = useState(false);
   /** Whoever has touched it goes on alone. */
   const [taken, setTaken] = useState(false);
-  const run = useRef({ at: SECONDS, held: 0, ghost: 0, own: false });
+  const run = useRef({ at: SECONDS, held: 0, ghost: 0, own: false, back: null as { from: number; to: number; t: number } | null });
 
   const show = useCallback((copy: boolean) => {
-    const { at, ghost } = run.current;
-    const over = copy && at >= REFUSED_AT;
+    const { at, back, ghost } = run.current;
+    const over = copy && !back && at >= REFUSED_AT;
     root.current?.style.setProperty("--at", (at / SECONDS).toFixed(5));
     if (readout.current) readout.current.textContent = clock(at);
     if (range.current && document.activeElement !== range.current) range.current.value = String(at);
@@ -60,11 +63,20 @@ export function RunTape() {
     setRefused(over);
   }, []);
 
-  const read = useCallback((copy: boolean) => {
-    Object.assign(run.current, { at: copy ? COPY_FROM : 0, held: 0, ghost: 0 });
-    setChanged(copy);
-    setRefused(false);
+  const rewind = useCallback((copy: boolean) => {
+    Object.assign(run.current, { back: { from: run.current.at, to: copy ? COPY_FROM : 0, t: 0 }, held: 0, ghost: 0 });
   }, []);
+
+  const read = useCallback(
+    (copy: boolean) => {
+      rewind(copy);
+      setChanged(copy);
+      setRefused(false);
+      // The same copy once more: nothing changes that would start it again.
+      root.current?.dispatchEvent(new Event("again"));
+    },
+    [rewind],
+  );
 
   useEffect(() => {
     const el = root.current;
@@ -80,7 +92,12 @@ export function RunTape() {
     const tick = (now: number) => {
       raf = 0;
       const dt = watch.read(now);
-      if (state.held > 0) state.held -= dt;
+      if (state.back) {
+        const { from, to } = state.back;
+        const t = (state.back.t = Math.min(1, state.back.t + dt / REWINDS));
+        state.at = from + (to - from) * t * t * (3 - 2 * t);
+        if (t >= 1) Object.assign(state, { back: null, held: RESTS });
+      } else if (state.held > 0) state.held -= dt;
       else if (state.at < stop) {
         state.at = Math.min(stop, state.at + dt * (changed ? SPEED.changed : SPEED.driven));
         if (state.at >= stop && !changed) state.held = state.own ? HOLD_SECONDS : NEXT.driven;
@@ -88,7 +105,7 @@ export function RunTape() {
         state.ghost = Math.min(1, state.ghost + dt / GHOST_SECONDS);
         if (state.ghost >= 1 && !state.own) state.held = NEXT.changed;
       } else if (!state.own) return read(!changed);
-      else state.at = 0;
+      else rewind(changed);
       show(changed);
       if (visible && pace() > 0 && !(state.own && changed && state.ghost >= 1)) raf = requestAnimationFrame(tick);
     };
@@ -97,8 +114,7 @@ export function RunTape() {
       raf = 0;
       watch.reset();
       if (still.matches || motionPaused()) {
-        state.at = stop;
-        state.ghost = 1;
+        Object.assign(state, { at: stop, back: null, ghost: 1 });
         show(changed);
       } else if (visible) raf = requestAnimationFrame(tick);
     };
@@ -108,7 +124,7 @@ export function RunTape() {
     const seen = new IntersectionObserver(
       ([entry]) => {
         // Each time it is come to, at the beginning.
-        if (entry.isIntersecting && !visible && !still.matches && !motionPaused()) Object.assign(state, { at: changed ? COPY_FROM : 0, held: 0.7, ghost: 0 });
+        if (entry.isIntersecting && !visible && !still.matches && !motionPaused()) rewind(changed);
         visible = entry.isIntersecting;
         wake();
       },
@@ -117,8 +133,7 @@ export function RunTape() {
     seen.observe(section);
     const off = onMotionChange(wake);
     const scrubbed = () => {
-      state.ghost = 0;
-      state.held = motionPaused() || still.matches ? 0 : HOLD_SECONDS * 0.6;
+      Object.assign(state, { back: null, ghost: 0, held: motionPaused() || still.matches ? 0 : HOLD_SECONDS * 0.6 });
       show(changed);
       if (!raf && visible && !motionPaused() && !still.matches) {
         watch.reset();
@@ -126,13 +141,15 @@ export function RunTape() {
       }
     };
     el.addEventListener("scrubbed", scrubbed);
+    el.addEventListener("again", wake);
     return () => {
       cancelAnimationFrame(raf);
       seen.disconnect();
       off();
       el.removeEventListener("scrubbed", scrubbed);
+      el.removeEventListener("again", wake);
     };
-  }, [changed, read, show]);
+  }, [changed, read, rewind, show]);
 
   const take = () => {
     run.current.own = true;
