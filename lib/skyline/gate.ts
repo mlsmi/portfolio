@@ -10,7 +10,7 @@ import { type Box, type Pose, type Shot, type Vec3, shot, sight } from "./camera
 /** A square is this much of its pitch. */
 export const SQUARE = 0.72;
 /** How bright each product's squares are, the first the brightest. */
-export const shade = (i: number) => [1, 0.74, 0.55, 0.42, 0.32, 0.24][i] ?? 0.24;
+export const shade = (i: number) => [1, 0.84, 0.71, 0.6, 0.52, 0.46][i] ?? 0.46;
 /** Empty columns between two products. */
 const GAP = 2;
 

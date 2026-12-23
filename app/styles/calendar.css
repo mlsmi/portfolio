@@ -329,6 +329,10 @@
 /* On a phone a line for each, as at the products. The average, which the sum
    says too, stays out there, and on a low one what comes least. */
 @media (max-width: 47.99rem) {
+  .activity-total > span:last-child {
+    max-width: max(12.5rem, 45vw);
+  }
+
   .activity-stats {
     grid-template-columns: 4.25rem minmax(0, 1fr);
     gap: 0;
