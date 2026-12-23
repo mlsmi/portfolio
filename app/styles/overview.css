@@ -132,6 +132,7 @@
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .overview {
     --hold: 40svh;
+    --when: 0.3;
     --lap: 40;
   }
 

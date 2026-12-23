@@ -6,6 +6,8 @@
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .activity {
     --hold: 42svh;
+    /* The highest towers have left its place by then. */
+    --when: 0.3;
     --lap: 30;
   }
 }
