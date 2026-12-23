@@ -23,7 +23,7 @@ export function Hero({ data }: { data: ContributionData }) {
     { value: String(PROJECTS.length), label: "products in production, six of them built solo", brief: "products live, six built solo" },
     {
       value: data.totalLastYear.toLocaleString("en-US"),
-      label: "GitHub contributions in a year, my agents\u2019 included",
+      label: "GitHub contributions in a year, my agents’ included",
       brief: "contributions a year, agents included",
     },
     { value: "130k+", label: <>pages indexed on {angels}, where I&nbsp;lead engineering</>, brief: <>pages indexed on {angels}</> },

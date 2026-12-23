@@ -13,9 +13,9 @@ const DOES: Array<[name: string, does: string]> = [
   ["Next.js", "Ilusalong24 prerenders 9,600 routes with it on every build. This page runs on it too."],
   ["React", "Every interface above, this page included. Only the city is plain WebGL2."],
   ["Supabase", "All but AirdropStop, which needs no database: its repository is the CMS."],
-  ["PostgreSQL", "In Alien Goats a drop leaves its owner's record first, and only then lies on the ground."],
+  ["PostgreSQL", "In Alien Goats a drop leaves its owner’s record first, and only then lies on the ground."],
   ["TypeScript", "Everything I built alone."],
-  ["Node.js", "The content pipelines, and the world that Alien Goats' players share."],
+  ["Node.js", "The content pipelines, and the world that Alien Goats’ players share."],
   ["GitHub Actions", "Every Monday it holds the texts of Ilusalong24 against its live data."],
   ["Claude", "For buybitcoinsmart one model writes and another refutes. What does not hold up goes."],
   ["Tailwind CSS", "Five of the six I built alone, and this page."],
@@ -24,7 +24,7 @@ const DOES: Array<[name: string, does: string]> = [
   ["Vercel AI SDK", "One way to call Claude, DeepSeek, Grok and Mistral."],
   ["Three.js", "Both games: the roads of Mars and the valley of Alien Goats."],
   ["Colyseus", "It keeps eight rovers in one race, and 64 players in one valley."],
-  ["ElevenLabs", "It speaks the 497 lines of Mars Rally's co-driver."],
+  ["ElevenLabs", "It speaks the 497 lines of Mars Rally’s co-driver."],
 ];
 
 /** The wall: what the most products run on first. The rest is on the section's sheet, by field. */

@@ -14,15 +14,16 @@ export const shade = (i: number) => [1, 0.74, 0.55, 0.42, 0.32, 0.24][i] ?? 0.24
 /** Empty columns between two products. */
 const GAP = 2;
 
-/** One product's squares: whole columns from `column` on, then what is left over. */
-export type Block = { column: number; count: number };
+/** One product's squares: whole columns from `column` on, then what is left over. `room` columns are its own, also where it fills fewer. */
+export type Block = { column: number; count: number; room: number };
 export type Field = { rows: number; columns: number; blocks: Block[] };
 
-export function field(counts: number[], rows: number): Field {
+/** `rooms`: columns that each product gets at least, so that its count and its name have room under its squares. */
+export function field(counts: number[], rows: number, rooms: number[] = []): Field {
   let column = 0;
-  const blocks = counts.map((count) => {
-    const block = { column, count };
-    column += Math.ceil(count / rows) + GAP;
+  const blocks = counts.map((count, i) => {
+    const block = { column, count, room: Math.max(Math.ceil(count / rows), rooms[i] ?? 0) };
+    column += block.room + GAP;
     return block;
   });
   return { rows, columns: Math.max(0, column - GAP), blocks };

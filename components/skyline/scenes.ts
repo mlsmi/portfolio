@@ -23,6 +23,8 @@ import { type Beat, STRAIGHT, type Way, linger, ramp } from "@/lib/skyline/route
 /** Where the hero name stands, and the last section's words: behind the last row of towers. */
 const NAME_Z = -14;
 const SIGN_Z = -5.5;
+/** How far down its box the letters' feet are (transform-origin in app/styles/finale.css). */
+const SIGN_FEET = 0.94;
 /** Lens of the hero, and of the landing it ends in. */
 const WIDE_FOV = 24;
 const TALL_FOV = 30;
@@ -130,6 +132,9 @@ export type Plan = {
   ride: (hold: number) => number;
 };
 
+/** The numbers in a data attribute. */
+const listed = (list = "") => list.split(",").map(Number);
+
 /** What the route has to know about the city: its length, its days, the tallest of them, and where tomorrow goes. */
 export type City = { weeks: number; towers: Tower[]; peak: Tower; tomorrow: { x: number; z: number } };
 
@@ -206,16 +211,22 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     }
     return { left, top, width: el.offsetWidth, height: el.offsetHeight };
   };
-  /** The place of some small print on its pin; with "words", around what it holds, where it takes up more room than that. */
+  /**
+   * The place of some small print on its pin; with "words", around what it
+   * holds, where it takes up more room than that; with "over", all of the
+   * window down to where it ends.
+   */
   const landed = (print: HTMLElement): Scene["dry"] => {
     const words = print.dataset.worldDry === "words" ? (Array.from(print.children) as HTMLElement[]) : [print];
     const shown = words.filter((el) => el.offsetWidth > 0);
     if (shown.length === 0) return [];
     const on = pinOf(print, world) ?? world;
     const boxes = shown.map((el) => resting(el, on));
-    const left = Math.min(...boxes.map((b) => b.left));
-    const top = Math.min(...boxes.map((b) => b.top));
-    return [{ on, box: { left, top, width: Math.max(...boxes.map((b) => b.left + b.width)) - left, height: Math.max(...boxes.map((b) => b.top + b.height)) - top } }];
+    const over = print.dataset.worldDry === "over";
+    const left = over ? -width : Math.min(...boxes.map((b) => b.left));
+    const top = over ? -height : Math.min(...boxes.map((b) => b.top));
+    const right = over ? 2 * width : Math.max(...boxes.map((b) => b.left + b.width));
+    return [{ on, box: { left, top, width: right - left, height: Math.max(...boxes.map((b) => b.top + b.height)) - top } }];
   };
 
   // ---- the screens ----
@@ -292,7 +303,11 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   // ---- the gate ----
   const ribbon = Array.from(world.querySelectorAll<SVGSVGElement>("[data-world-gate]")).find((el) => el.getBoundingClientRect().width > 0);
   const gate = ribbon
-    ? hangGate(field((ribbon.dataset.worldGate ?? "").split(",").map(Number), Number(ribbon.dataset.rows)), GATE_WIDTH, [0, peak.height + GATE_OVER, 0])
+    ? hangGate(
+        field(listed(ribbon.dataset.worldGate), Number(ribbon.dataset.rows), listed(ribbon.dataset.rooms)),
+        GATE_WIDTH,
+        [0, peak.height + GATE_OVER, 0],
+      )
     : null;
   let stops: Vec3[] = [];
 
@@ -493,9 +508,9 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         });
       };
       let back = 48;
-      while (!wide && back < 130 && !(clear(from(30, 8, back)) && clear(from(24, 7, back * 0.92)))) back += 4;
-      const [first, last] = wide ? [from(27, 7, 34), from(20, 6, 32)] : [from(30, 8, back), from(24, 7, back * 0.92)];
-      sign = standing(first, { x: words.left + words.width / 2, y: words.top + words.height }, SIGN_Z);
+      while (!wide && back < 130 && !(clear(from(-32, 8, back)) && clear(from(-25, 7, back * 0.92)))) back += 4;
+      const [first, last] = wide ? [from(-34, 7, 34), from(-26, 6, 32)] : [from(-32, 8, back), from(-25, 7, back * 0.92)];
+      sign = standing(first, { x: words.left + words.width / 2, y: words.top + words.height * SIGN_FEET }, SIGN_Z);
       scenes.push({
         ...common,
         enter: top,

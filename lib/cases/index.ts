@@ -151,25 +151,25 @@ export const TOWNS: Array<{ name: string; et: string; ruName: string; ru: string
  */
 export const CATCHES: Array<{ said: string; claim: string; caught: string; what: string }> = [
   {
-    said: "Mars Rally's agents said",
+    said: "Mars Rally’s agents said",
     claim: "The leaderboard is done.",
     caught: "an audit I asked for",
     what: "None of the agents that built it mentioned that anyone could post a time. Now the server drives every run again before it counts.",
   },
   {
-    said: "An agent's audit of Ilusalong24 said",
+    said: "An agent’s audit of Ilusalong24 said",
     claim: "Unpublish these three branches.",
     caught: "me",
-    what: "All three are real. The rule it has followed since: a second address is not a move unless the salon's own site says so.",
+    what: "All three are real. The rule it has followed since: a second address is not a move unless the salon’s own site says so.",
   },
   {
-    said: "buybitcoinsmart's agents said",
+    said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact checked.",
     caught: "another agent, told only to refute",
     what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
   },
   {
-    said: "Mars Rally's voice generator said",
+    said: "Mars Rally’s voice generator said",
     claim: "501 voice\u00a0lines, recorded.",
     caught: "a speech recogniser",
     what: "It wrote down what it heard. Four takes said something other than the script, and were recorded again.",

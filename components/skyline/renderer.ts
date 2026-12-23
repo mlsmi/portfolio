@@ -30,6 +30,9 @@ import {
 const HEIGHT = 0.032;
 /** Contributions per floor of windows. */
 const FLOOR = 4;
+/** The ground, from behind the camera to the line where the name stands in the hero (z). */
+const FLOOR_FRONT = 158;
+const NAME_LINE = -14;
 const DROPS = 34;
 /** How far they fall, in world units. */
 const FALL = 34;
@@ -82,6 +85,8 @@ export type Frame = {
   gate?: GateState;
   /** Commits still to be written: they gather over this plot, 0..1 how far. */
   gather?: { x: number; z: number; much: number };
+  /** How far back the floor goes (z), and the distance from the camera it ends at. */
+  floor?: { back: number; rim: number };
   /** Where small print stands on the picture, four places at most, and 0..1 how far the rain and the floor's lights keep off it. */
   dry?: Array<{ box: Box; much: number }>;
 };
@@ -92,7 +97,7 @@ export type GateState = {
   on: number;
   /** How bright its squares are. */
   level: number;
-  /** How far the city under it steps back into the dark. */
+  /** How far the city under it steps back into the dark: at 1 only its streets are left. */
   hush: number;
   /** How far it has assembled. */
   built: number;
@@ -677,7 +682,9 @@ export class SkylineRenderer {
       gl.depthMask(false);
       gl.uniformMatrix4fv(g.at("uVP"), false, vp);
       // Runs back to the name, which stands behind the city.
-      gl.uniform4f(g.at("uGround"), 0, 72, 220, 86);
+      const { back = NAME_LINE, rim = 1e4 } = frame.floor ?? {};
+      gl.uniform4f(g.at("uGround"), 0, (FLOOR_FRONT + back) / 2, 220, (FLOOR_FRONT - back) / 2);
+      gl.uniform1f(g.at("uRim"), rim);
       gl.uniform4f(g.at("uCity"), (this.weeks * WORLD_PITCH) / 2, 3.5 * WORLD_PITCH, WORLD_PITCH, this.weeks);
       gl.uniform1f(g.at("uLand"), land);
       gl.uniform1f(g.at("uBuild"), build);

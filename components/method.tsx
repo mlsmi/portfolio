@@ -8,20 +8,28 @@ import { AI_TOOLS } from "@/lib/skills";
 
 const COUNTS = CHECKS.map((c) => c.count);
 const TOTAL = COUNTS.reduce((n, c) => n + c, 0);
+/** Where the window is wide each count stands under its squares: they are as far apart as the names need. */
+const WIDE = { rows: 34, rooms: CHECKS.map((c) => c.product.length + 4) };
+const { columns, blocks } = field(COUNTS, WIDE.rows, WIDE.rooms);
+const UNDER = {
+  "--rooms": blocks.map(({ room }) => `minmax(0, ${room}fr)`).join(" "),
+  "--between": `${(((blocks[1].column - blocks[0].room) / columns) * 100).toFixed(3)}%`,
+} as CSSProperties;
 
 /**
  * One square per test. They come from a pattern, so 4,020 of them are six
  * short paths: whole columns, then what is left over. With WebGL the gate
  * of components/skyline/ lands here instead, square on square.
  */
-function Ribbon({ rows, id }: { rows: number; id: string }) {
-  const { columns, blocks } = field(COUNTS, rows);
+function Ribbon({ rows, rooms = [], id }: { rows: number; rooms?: number[]; id: string }) {
+  const { columns, blocks } = field(COUNTS, rows, rooms);
   const gap = 1 - SQUARE;
   return (
     <svg
       viewBox={`0 0 ${columns - gap} ${rows - gap}`}
       data-world-gate={COUNTS.join(",")}
       data-rows={rows}
+      data-rooms={rooms.join(",")}
       aria-hidden
       className={`ribbon ribbon-${id}`}
     >
@@ -107,10 +115,10 @@ export function Method() {
               </div>
             </div>
             <div className="checks-ribbon">
-              <Ribbon rows={30} id="wide" />
+              <Ribbon {...WIDE} id="wide" />
               <Ribbon rows={48} id="tall" />
             </div>
-            <dl className="beat-copy">
+            <dl style={UNDER} className="beat-copy">
               {CHECKS.map((item, i) => (
                 <div key={item.product} data-world-block style={{ "--shade-of": shade(i) } as CSSProperties}>
                   <dt>

@@ -29,6 +29,7 @@
 
 .checks-total b {
   --far: 1.4;
+  --from: 0%;
   margin-left: -0.015em;
   color: var(--ink);
   font-size: clamp(7rem, min(42vw, 19svh), 15rem);
@@ -51,7 +52,7 @@
 
 .checks-total span {
   max-width: 21rem;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* What anyone can look into, last where the window is narrow. */
@@ -190,7 +191,7 @@
 
   /* The number takes what the squares and the counts under them leave, and its comma ends above them. */
   .checks-body {
-    --squares: calc(min(100vw - 2 * var(--gutter), var(--measure)) * 0.205);
+    --squares: calc(min(100vw - 2 * var(--gutter), var(--measure)) * 0.211);
     --big: clamp(8rem, min(24vw, 40svh, (93.2svh - 14.5rem - var(--squares)) / 0.88), 32rem);
     gap: clamp(1rem, 3.4svh, 2.25rem);
   }
@@ -239,12 +240,20 @@
     display: none;
   }
 
+  /* Each count under its own squares (components/method.tsx). */
   .checks dl {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: var(--rooms);
+    gap: 1.5rem var(--between);
   }
 
   .checks dd {
     font-size: clamp(2rem, 2.8vw, 3rem);
+  }
+
+  /* The longest name just fits its room. */
+  @media (max-width: 70rem) {
+    .checks dt {
+      font-size: 0.875rem;
+    }
   }
 }

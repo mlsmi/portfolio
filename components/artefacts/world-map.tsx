@@ -43,7 +43,7 @@ export function WorldMap() {
       </svg>
       <div className="enemies">
         <p>
-          The game&apos;s own map, 128 by 128 tiles, with every building at its height.{" "}
+          The game&rsquo;s own map, 128 by 128 tiles, with every building at its height.{" "}
           <span className="if-flying">Point at an enemy to see where it lives.</span>
         </p>
         <ol data-world-dry>

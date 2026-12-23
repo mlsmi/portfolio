@@ -69,3 +69,10 @@ test("resolution comes back after a calm while, and then stays put", () => {
   assert.deepEqual(changes, ["size"]);
   assert.ok(state.quality > 0.8 && state.quality <= 1);
 });
+
+test("a clock that stands still or steps back counts for nothing", () => {
+  const before = { ...fresh(), quality: 0.5, stuck: 1 };
+  assert.deepEqual(govern(before, -3, true), { next: before, change: "none" });
+  assert.deepEqual(govern(before, 0, true), { next: before, change: "none" });
+  assert.equal(govern({ ...before, asking: 2 }, 0, true).change, "ask");
+});

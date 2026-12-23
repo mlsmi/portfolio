@@ -50,7 +50,7 @@ export function GithubActivity({ activity }: { activity: ActivityResult }) {
             <p className="activity-total">
               <span className="display">{data.totalLastYear.toLocaleString("en-US")}</span>
               <span>
-                contributions in the last year, my AI agents&apos; commits included.{" "}
+                contributions in the last year, my AI agents&rsquo; commits included.{" "}
                 <a href="#method" className="link">
                   How I&nbsp;check&nbsp;them
                 </a>

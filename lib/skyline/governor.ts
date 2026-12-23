@@ -42,6 +42,7 @@ const EMPTY = 4;
 
 /** `gap` is the real time since the last frame. It only counts while the picture has to move. */
 export function govern(was: Governor, gap: number, moving: boolean): { next: Governor; change: Verdict } {
+  if (!(gap > 0)) return { next: was, change: was.asking > 0 ? "ask" : "none" };
   if (was.asking > 0) {
     const asking = was.asking - 1;
     const quickest = Math.min(was.quickest, gap);

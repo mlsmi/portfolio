@@ -7,7 +7,7 @@ export function CronLanes() {
   return (
     <div data-world-dry className="artefact crons">
       <div className="artefact-head">
-        <p className="artefact-title">The companion generator&apos;s two lanes</p>
+        <p className="artefact-title">The companion generator&rsquo;s two lanes</p>
         <p className="artefact-aside">A diagram, not to scale</p>
       </div>
       <div className="lanes">

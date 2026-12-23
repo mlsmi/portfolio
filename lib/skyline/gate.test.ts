@@ -8,6 +8,15 @@ import { SQUARE, castToHeight, field, gateCorners, gateShot, hangGate } from "./
 
 const view = { width: 1440, height: 900 };
 
+test("a product gets the columns its name needs, and keeps its squares together", () => {
+  const { blocks, columns } = field([400, 200, 30], 20, [12, 14, 9]);
+  assert.deepEqual(
+    blocks.map(({ column, room }) => [column, room]),
+    [[0, 20], [22, 14], [38, 9]],
+  );
+  assert.equal(columns, 47);
+});
+
 test("every check gets exactly one square, and no two products share a column", () => {
   const counts = CHECKS.map((c) => c.count);
   for (const rows of [20, 30, 48]) {

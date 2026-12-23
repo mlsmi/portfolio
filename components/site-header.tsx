@@ -11,7 +11,7 @@ import { SITE } from "@/lib/site-config";
 const SECTIONS = [
   { id: "activity", label: "Activity", what: "A year of days, live from GitHub" },
   { id: "work", label: "Work", what: "Eight products, all in production" },
-  { id: "method", label: "Method", what: "What stops an agent's mistakes" },
+  { id: "method", label: "Method", what: "What stops an agent’s mistakes" },
   { id: "stack", label: "Stack", what: "What they run on" },
 ];
 

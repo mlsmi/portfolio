@@ -2,10 +2,10 @@ import { SITE } from "@/lib/site-config";
 
 /** What anyone can open to check the page against. */
 export const OPEN_TO_ANYONE = [
-  { label: "This page's code and tests", url: SITE.sourceUrl },
-  { label: "Mars Rally's physics", url: "https://marsrallychampionship.com/js/sim-physics.js" },
+  { label: "This page’s code and tests", url: SITE.sourceUrl },
+  { label: "Mars Rally’s physics", url: "https://marsrallychampionship.com/js/sim-physics.js" },
   { label: "How agents and I built it", url: "https://marsrallychampionship.com/blog/how-i-built-a-3d-rally-game-with-ai-coding-agents" },
-  { label: "Alien Goats' whole map", url: "https://www.aliengoatsinvasion.com/map" },
+  { label: "Alien Goats’ whole map", url: "https://www.aliengoatsinvasion.com/map" },
 ];
 
 /** What a recruiter filters by; on the front page and in the brief. */

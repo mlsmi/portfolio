@@ -30,11 +30,11 @@ export const NOTES: Record<string, Notes> = {
       {
         name: "The game",
         items: [
-          "Rover upgrades: motors, tyres, brakes and suspension, bought with bolts the server pays only for runs it re-simulated; the levels ride in the run's input tape, so upgraded runs verify too, and each level adds less, capped a few per cent over stock",
+          "Rover upgrades: motors, tyres, brakes and suspension, bought with bolts the server pays only for runs it re-simulated; the levels ride in the run’s input tape, so upgraded runs verify too, and each level adds less, capped a few per cent over stock",
           "Onboarding: a rally school for the handbrake turn whose corners were tuned by driving them in the sim, and stages that unlock one after another",
           "Damage: dents, roof crushes and paint scrapes from sim events, replayed exactly from seeded records",
           "Sound: a five-track soundtrack at 128 BPM mixed live by the game (opened by speed, ducked under every pace note), the co-driver over a radio chain, and sampled menu sounds on the site and in the game",
-          "Title-screen menu: the site's home page is the game's main menu, five tiles driven by mouse, keyboard or gamepad, and every screen it opens (garage, boards, pilot, stages) sits under one title bar with tabs",
+          "Title-screen menu: the site’s home page is the game’s main menu, five tiles driven by mouse, keyboard or gamepad, and every screen it opens (garage, boards, pilot, stages) sits under one title bar with tabs",
         ],
       },
       {
@@ -43,14 +43,14 @@ export const NOTES: Record<string, Notes> = {
           "Daily boards: every board keeps a TODAY list beside the all-time one, with a daily challenge and day prizes paid in bolts when the UTC day closes",
           "Storm boards: deterministic wind and gusts as a pure function of seed and tick, so calm runs stay bit-identical",
           "Replays: any board run rebuilt from its input tape and rendered to 1080p video in the browser",
-          "Record broadcasts: a new all-time record starts a GitHub Actions job that renders the run's replay from its tape and posts the video to X",
+          "Record broadcasts: a new all-time record starts a GitHub Actions job that renders the run’s replay from its tape and posts the video to X",
         ],
       },
       {
         name: "Reach",
         items: [
           "Game portals: a full CrazyGames SDK build (cloud save, verified accounts, rooms, ads), Kongregate and Y8 builds and a no-tracking build, each with its own menus inside the frame",
-          "Pilots: sign in with X, a cloud save with a three-way merge, and a call sign and flag shown on the boards and on the rover's door plates",
+          "Pilots: sign in with X, a cloud save with a three-way merge, and a call sign and flag shown on the boards and on the rover’s door plates",
         ],
       },
     ],
@@ -63,7 +63,7 @@ export const NOTES: Record<string, Notes> = {
           "Chat and voice: streaming LLM chat with model A/B arms and provider failover; voice via Deepgram, ElevenLabs and realtime calls",
           "Memory and realism: facts extracted every turn, session summaries and a nightly profile, proactive messages, multi-bubble replies with reactions",
           "Group chats: an LLM director picks which of two companions speaks, with a scoring fallback and an energy budget for companion-to-companion banter",
-          "Languages: the app runs in 12 languages with right-to-left layout, and companions reply in each user's own language",
+          "Languages: the app runs in 12 languages with right-to-left layout, and companions reply in each user’s own language",
           "Safety: a real-time classifier, hard blocks, a permanent minor lock, crisis lines for 173 countries and an 18+ gate",
         ],
       },
@@ -184,7 +184,7 @@ export const NOTES: Record<string, Notes> = {
       },
       {
         title: "The guard that kept stale numbers",
-        text: "A feed may not overwrite a figure taken from a company's own disclosure. That guard then let six of them go stale, so any older than 60 days is now flagged for a person.",
+        text: "A feed may not overwrite a figure taken from a company’s own disclosure. That guard then let six of them go stale, so any older than 60 days is now flagged for a person.",
       },
     ],
   },

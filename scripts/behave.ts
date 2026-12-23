@@ -68,7 +68,7 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
       window.requestAnimationFrame = (call) =>
         ask((now) => {
           if (now !== last) {
-            clock += !last ? 16 : drawn && cost ? cost : pace || Math.min(28, now - last);
+            clock += !last ? 16 : drawn && cost ? cost : pace || Math.min(24, now - last);
             drawn = false;
           }
           last = now;

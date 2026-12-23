@@ -121,7 +121,7 @@ export default async function Brief() {
         <p>
           AI agents write most of the code. I write the specification and the checks, and I decide what ships: {checks.toLocaleString("en-US")}{" "}
           tests and checks guard the six products I built alone. The last year on GitHub holds {data.totalLastYear.toLocaleString("en-US")}{" "}
-          contributions, my agents&apos; commits included.
+          contributions, my agents&rsquo; commits included.
         </p>
       </section>
 

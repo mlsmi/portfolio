@@ -16,5 +16,9 @@ export function LocalTime() {
     () => FORMAT.format(new Date()),
     () => null,
   );
-  return time ? <>, {time} right now</> : null;
+  return time ? (
+    <>
+      , <span className="whitespace-nowrap">{time} right now</span>
+    </>
+  ) : null;
 }

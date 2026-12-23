@@ -81,7 +81,7 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
 
   return (
     <div ref={root} data-world-only={only.join(",")} className="stack-body">
-      <div data-world-dry className="wall beat-copy front">
+      <div className="wall beat-copy front">
         {tiers.map((count, tier) => (
           <div key={count} data-tier={tier} className="tier display">
             <p>
@@ -107,7 +107,7 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
           </div>
         ))}
       </div>
-      <div data-world-dry aria-live={own ? "polite" : "off"} className="wall-says beat-copy front">
+      <div data-world-dry="over" aria-live={own ? "polite" : "off"} className="wall-says beat-copy front">
         {tool ? (
           <Says name={tool.name} much={`${tool.in.length} of the ${products.length}`}>
             {tool.does}

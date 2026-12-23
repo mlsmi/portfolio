@@ -60,7 +60,7 @@ export function gatekeeper(world: HTMLElement) {
       return {
         on,
         level: LEVEL.gate + (LEVEL.checks - LEVEL.gate) * above,
-        hush: on * above * 0.84,
+        hush: on * above,
         built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.34, 0.98),
         lights,
         shown: leaving,

@@ -23,7 +23,7 @@ export function Finale() {
         <h2 id="contact-heading" data-world-sign className="display finale-title">
           Hire me
         </h2>
-        <dl className="finale-facts front">
+        <dl data-world-dry className="finale-facts front">
           {OPEN_TO.map((fact) => (
             <div key={fact.label}>
               <dt>{fact.label}</dt>
@@ -44,7 +44,7 @@ export function Finale() {
             </div>
           ) : null}
         </dl>
-        <div className="finale-copy front">
+        <div data-world-dry className="finale-copy front">
           <p>
             I take a product from an empty repository to production, and then to the people searching for it. Four of the eight above did not exist
             when 2026 began.

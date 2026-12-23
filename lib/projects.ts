@@ -101,7 +101,7 @@ export const PROJECTS: Project[] = [
     ],
     story: [
       { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run." },
-      { label: "Decision", text: "Send the driver's inputs, not the result. The server drives them again and posts its own time." },
+      { label: "Decision", text: "Send the driver’s inputs, not the result. The server drives them again and posts its own time." },
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
     // A phone gets the name and the rover, without the menu around them.
@@ -236,7 +236,7 @@ export const PROJECTS: Project[] = [
     ],
     story: [
       { label: "Problem", text: "If the server crashed after a pickup was saved but before the drop was, one sword had two owners." },
-      { label: "Decision", text: "A drop leaves its owner's database record first, and only then appears on the ground." },
+      { label: "Decision", text: "A drop leaves its owner’s database record first, and only then appears on the ground." },
       { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
     ],
     // The game world without the token strip and the side menu.
@@ -311,7 +311,7 @@ export const PROJECTS: Project[] = [
     name: "AirdropStop",
     kind: "Crypto directory",
     pitch:
-      "Crypto airdrops, rebuilt from a lost database. Every fact is tied to a quote from the project's own pages.",
+      "Crypto airdrops, rebuilt from a lost database. Every fact is tied to a quote from the project’s own pages.",
     url: "https://www.airdropstop.com",
     metrics: [
       { live: "airdropstop.tracked", label: "airdrops tracked, {airdropstop.live} live now" },
@@ -334,7 +334,7 @@ export const PROJECTS: Project[] = [
     slug: "ilusalong24",
     name: "Ilusalong24",
     kind: "Local directory",
-    pitch: "Estonia's beauty salons and clinics, each checked by an editor and prerendered in four languages.",
+    pitch: "Estonia’s beauty salons and clinics, each checked by an editor and prerendered in four languages.",
     url: "https://ilusalong24.ee",
     metrics: [
       { live: "ilusalong.salons", label: "salons in {ilusalong.towns} towns" },

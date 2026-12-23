@@ -8,7 +8,8 @@ import { motionPaused, onMotionChange } from "@/lib/motion";
 import { onPlot } from "@/lib/plot";
 import { onReply } from "@/lib/reply";
 import { onRunClock } from "@/lib/run-clock";
-import { type Shot, cellToWorld, clamp01, toPose, viewProjection } from "@/lib/skyline/camera";
+import { type Shot, cellToWorld, clamp01, project, toPose, viewProjection } from "@/lib/skyline/camera";
+import { castToHeight } from "@/lib/skyline/gate";
 import { fresh, govern } from "@/lib/skyline/governor";
 import { STRAIGHT, fly, locate, ramp, screenState } from "@/lib/skyline/route";
 
@@ -174,7 +175,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const draw = (now: number) => {
       raf = 0;
       if (!route || !pieces) return;
-      const gap = last ? (now - last) / 1000 : 0;
+      const gap = last ? Math.max(0, now - last) / 1000 : 0;
       const dt = last ? Math.min(0.1, gap) : 1 / 60;
       const paused = motionPaused();
       const goal = still ? 0 : scrolled();
@@ -224,11 +225,15 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
           : { ...s, distance: s.distance * (1 - 0.24 * amount), target: s.target.map((v, c) => v + (lead[c] - v) * 0.42 * amount) as Shot["target"] };
       const from = led(here.shot(hold), here, 1 - ramp(flight, 0, 0.5));
       const sway = calm ? 0 : 1;
-      const swayed = (s: Shot, amount: number): Shot => ({
-        ...s,
-        yaw: s.yaw + (drift.x * 2.4 + Math.sin(clock * 0.21) * 0.8) * amount * sway,
-        pitch: s.pitch + (drift.y * 1.2 + Math.sin(clock * 0.17) * 0.3) * amount * sway,
-      });
+      const swayed = (s: Shot, amount: number): Shot => {
+        // From straight above a turn would only set the picture askew.
+        const slant = sway * amount * ramp(90 - s.pitch, 0, 30);
+        return {
+          ...s,
+          yaw: s.yaw + (drift.x * 2.4 + Math.sin(clock * 0.21) * 0.8) * slant,
+          pitch: s.pitch + (drift.y * 1.2 + Math.sin(clock * 0.17) * 0.3) * (0.3 * sway * amount + 0.7 * slant),
+        };
+      };
 
       // ---- the camera ----
       const onCalendar = here.kind === "calendar" && flight === 0;
@@ -273,7 +278,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       taking?.order.forEach((i, turn) => (lit.risen[i] *= 1 - ramp(taking.at, turn + 0.3, turn + 0.95)));
       const chosen = only ? new Set(only.split(",").map(Number)) : single >= 0 ? new Set([single]) : null;
       shine.forEach((was, i) => {
-        const want = !chosen ? 1 : chosen.has(i) ? CHOSEN : taking ? WAITING : OTHERS;
+        const want = !chosen ? 1 : chosen.has(i) ? (taking ? 1 : CHOSEN) : taking ? WAITING : OTHERS;
         shine[i] = was + (want - was) * ease(9);
       });
       if (at >= 1 || flight > 0.6) pics.load();
@@ -292,6 +297,16 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const [plotX, , plotZ] = route.stands[PLACE.plot];
       const ending = here.kind === "finale" ? 1 : next?.kind === "finale" ? flight : 0;
       const { day } = pointer.state;
+      const vp = viewProjection(pose, width / height);
+      // The words at the end stand on the horizon: the floor goes back to
+      // where their feet are seen, level, whichever way the camera looks.
+      let rim = Infinity;
+      if (route.sign && ending > 0) {
+        const feet = project(vp, route.sign.anchor, width, height);
+        const [fx, fy, fz] = castToHeight(pose, feet, { width, height }, 0);
+        const there = project(vp, [fx, fy, fz], width, height).w;
+        if (there > 0) rim = there;
+      }
       frame = {
         pose,
         time: clock,
@@ -309,12 +324,12 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
         gate,
         gather: { x: plotX, z: plotZ, much: ramp(ending, 0.1, 0.95) },
+        floor: ending > 0 ? { back: -14 - 600 * ramp(ending, 0.05, 0.6), rim: Math.min(rim, 1e4) } : undefined,
         dry,
       };
       if (!landed) renderer.render(frame);
 
       // ---- the page's own parts of the picture ----
-      const vp = viewProjection(pose, width / height);
       keeper.hang(route.gate, gate, vp, width, height);
       const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
       const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
@@ -368,6 +383,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       cancelAnimationFrame(raf);
       last = 0;
       draw(performance.now());
+      // That was between two frames: the time to the next one tells nothing.
+      last = 0;
     };
     const resize = new ResizeObserver(relayout);
     resize.observe(stage);

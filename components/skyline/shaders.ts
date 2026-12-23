@@ -166,9 +166,9 @@ void main() {
   col = mix(col, vec3(.018, .036, .056) + uHaze * .3, fog * .86);
   col = mix(col, vec3(.014, .024, .038), uHush);
 
-  float a = 1.;
+  float a = 1. - smoothstep(.55, 1., uHush);
   if (uMirror < 0.) {
-    a = exp(-y * .28) * .62;
+    a *= exp(-y * .28) * .62;
   }
   outColor = vec4(col * a, a);
 }`;
@@ -192,6 +192,7 @@ uniform sampler2D uSpill;
 uniform vec4 uCity;   // half width, half depth, pitch, weeks
 uniform float uLand, uBuild, uTime, uHush;
 uniform vec2 uGlass;  // opacity near the city, far from it
+uniform float uRim;   // how far from the camera it ends
 out vec4 outColor;
 ${HASH}
 ${LIGHTS}
@@ -232,7 +233,8 @@ void main() {
     float front = smoothstep(-.5, .9, f.y);
     col += uLightHue[i].rgb * (mix(.12, .3, front) + street * .3) * h * h / (d2 * 1.6 + h * h * .5) * .55;
   }
-  float keep = (1. - uLand) * (1. - uHush) * (1. - smoothstep(60., 150., length(p * vec2(.8, 1.))));
+  float keep = (1. - uLand) * (1. - uHush * .84) * (1. - smoothstep(60., 150., length(p * vec2(.8, 1.))));
+  keep *= 1. - smoothstep(uRim * .96, uRim, 1. / gl_FragCoord.w);
   outColor = vec4(col, a) * keep;
 }`;
 
