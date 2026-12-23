@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { IMPORT } from "../cases";
-import { STEP, importField, shelves, shuffled } from "./import-field";
+import { STEP, importField, landed, shelves, shuffled } from "./import-field";
 import { STRIDE } from "./pieces";
 
 const field = (rows: number, room: number) => importField(IMPORT.parts, { rows, room });
@@ -52,4 +52,17 @@ test("the outcomes lie side by side, and the marks stand at their near corners",
     // Its near edge is a full row, however few there are.
     assert.ok(own.some((t) => Math.abs(z - t.z - STEP / 2) < 1e-3));
   });
+});
+
+test("the piles are home one after the other, from the left, and all of them in the end", () => {
+  const { marks } = field(20, 2);
+  const [left, right] = [marks.published[0], marks["later-end"][0]];
+  const along = (mark: string) => (marks[mark][0] - left) / (right - left);
+  const share = (sorted: number) => IMPORT.parts.map(({ key }) => landed(sorted, along(key), along(`${key}-end`)));
+  assert.ok(share(0).every((home) => home < 0));
+  assert.ok(share(1).every((home) => home > 1 - 1e-9));
+  for (let sorted = 0.5; sorted < 1; sorted += 0.05) {
+    const homes = share(sorted);
+    homes.forEach((home, i) => assert.ok(i === 0 || home <= 0 || homes[i - 1] >= 1, `${IMPORT.parts[i].key} at ${sorted}`));
+  }
 });

@@ -307,10 +307,9 @@
       align-content: start;
     }
 
-    /* The counts under the tiles tell it. */
+    /* It stands under the counts. */
     .world:not([data-flat]) .stop[data-look="field"] {
       --story: none;
-      --sheet-story: grid;
     }
   }
 

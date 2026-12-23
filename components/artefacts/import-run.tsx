@@ -20,12 +20,14 @@ const PARTS = IMPORT.parts.map((part, p) => {
  * 3D city they are tiles on the floor that sort themselves
  * (lib/skyline/import-field.ts), and each count stands under its own.
  * There is no room beside the tiles for the product's `story`, so there
- * it stands next to the run's name.
+ * it stands under the counts.
  */
 export function ImportRun({ story = [] }: { story?: Project["story"] }) {
   return (
     <div className="artefact import">
-      <p className="artefact-title">One import run, 21&nbsp;October&nbsp;2026: 1,197&nbsp;tools&nbsp;found</p>
+      <p className="artefact-title">
+        1,197&nbsp;tools found in one import run. <span className="artefact-aside">21&nbsp;October&nbsp;2026</span>
+      </p>
       <svg viewBox={`0 0 ${COLUMNS - (1 - SQUARE)} ${ROWS - (1 - SQUARE)}`} aria-hidden className="import-squares">
         {PARTS.map((part) => (
           <pattern key={part.key} id={`import-${part.key}`} data-part={part.key} width="1" height="1" patternUnits="userSpaceOnUse">

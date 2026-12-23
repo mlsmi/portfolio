@@ -14,6 +14,12 @@ export type Outcome = { key: string; count: number };
 /** World units from one tile to the next. */
 export const STEP = 0.27;
 
+/** The tiles set off one after the other from the left: the last one this much of a tile's own way after the first. */
+export const SPREAD = 0.8;
+
+/** Of the tiles that live between `from` and `to` (0..1 across the field), the share that is home once the heap is sorted this far (0..1). Below 0 none is. */
+export const landed = (sorted: number, from: number, to: number) => (sorted * (1 + SPREAD) - 1 - from * SPREAD) / ((to - from) * SPREAD);
+
 const SLATE: Vec3 = [0.44, 0.54, 0.68];
 /**
  * What was published stands up, white like a page: the accent is for days

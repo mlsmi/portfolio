@@ -554,7 +554,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const side = !wide ? 0 : (boxes[of].left + boxes[of].width / 2) / width > 0.5 ? 1 : -1;
       // Tiles lie close to the counts under them.
       const sit = name === "field" && wide ? 1 : 0.5;
-      const steep = Math.min(31, Math.max(20, (height - 500) / 13));
+      const steep = Math.min(31, Math.max(17, (height - 480) / 16));
       const from = (yaw: number, pitch: number) => fitShot(corners, box, view, { yaw: yaw - subject.turn, pitch, ...lens }, sit);
       const shots: Partial<Record<PieceName, Scene["shot"]>> = {
         // From low down, so it towers, and from the side its windows go round.

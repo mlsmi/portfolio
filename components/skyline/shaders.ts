@@ -1,3 +1,5 @@
+import { SPREAD } from "@/lib/skyline/import-field";
+
 /**
  * GLSL for the contribution skyline (components/skyline/renderer.ts).
  * Everything outputs premultiplied alpha: the canvas is transparent, so
@@ -353,7 +355,7 @@ void main() {
   float light = iInk.a;
   if (uMode == 5) {
     // Each lies where it came in, and hops home in its turn.
-    float s = clamp(uRead * 1.8 - iMeta.x * .8, 0., 1.);
+    float s = clamp(uRead * ${(1 + SPREAD).toFixed(2)} - iMeta.x * ${SPREAD.toFixed(2)}, 0., 1.);
     float went = s * s * (3. - 2. * s), home = smoothstep(.62, 1., s);
     at += vec3(turn, 0., lean) * (1. - went);
     at.y += sin(went * 3.1416) * (.5 + .9 * fract(iAt.x * 7.3 + iAt.z * 3.1));

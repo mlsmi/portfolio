@@ -186,8 +186,26 @@
         "pitch key"
         "act key"
         "figures story";
+      /* What a tall drawing needs more than the words beside it comes after them, not between them. */
+      grid-template-rows: auto auto 1fr auto;
       gap: 1.25rem 2.5rem;
       align-items: start;
+    }
+
+    /* The longest list has everything beside it, and the story under both. */
+    .world:not([data-flat]) .strip .stop[data-look="field"] .stop-pin {
+      grid-template-areas:
+        "name name"
+        "pitch key"
+        "act key"
+        "figures key"
+        "story story";
+      grid-template-rows: auto auto auto 1fr auto;
+    }
+
+    .world:not([data-flat]) .strip .stop[data-look="field"] .stop-copy > .story {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
     }
 
     .world:not([data-flat]) .strip .stop[data-look="screen"] .stop-pin {
@@ -195,6 +213,7 @@
         "name name"
         "pitch figures"
         "act story";
+      grid-template-rows: auto;
     }
 
     .world:not([data-flat]) .strip .stop-copy > h3 {

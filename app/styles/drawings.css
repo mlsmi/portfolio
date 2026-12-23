@@ -423,28 +423,24 @@
       }
     }
 
-    /* Under them the run's name, and what the counts are the end of. */
+    /* It waits for the first of them to land. */
+    .world[data-live="full"] .import dl > div {
+      transition: opacity 0.35s;
+    }
+
+    .world[data-live="full"] .import dl > [data-in="false"]:not(:focus-within) {
+      opacity: 0;
+    }
+
     .world:not([data-flat]) .import {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
-      column-gap: 2rem;
+      gap: clamp(0.5rem, 1.4svh, 0.875rem);
     }
 
-    .world:not([data-flat]) .import dl:not(.import-story) {
-      grid-column: 1 / -1;
-    }
-
-    .world:not([data-flat]) .import .artefact-title {
-      order: 1;
-      align-self: end;
-      color: var(--muted);
-      font-weight: 400;
-    }
-
+    /* Under them what they are the end of, in three equal columns. */
     .world:not([data-flat]) .import dl.import-story {
       display: grid;
       height: auto;
-      order: 1;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 2rem;
       font-size: var(--note);
       line-height: 1.45;

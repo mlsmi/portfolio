@@ -73,6 +73,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     el,
     what: el.dataset.worldUnder ?? "",
     scene: el.closest("[data-beat]"),
+    count: el.querySelector("dd"),
+    all: Number(el.querySelector("dd")?.textContent),
     left: 0,
     x: NaN,
   }));
@@ -213,6 +215,12 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       }
       for (const item of under) {
         if (item.scene !== here.el && item.scene !== next?.el) continue;
+        if (item.count) {
+          // It comes in with the first tile of its pile, and counts them as they land.
+          const home = route.strip ? 1 : crew.piled(pieces, item.what);
+          item.el.dataset.in = String(home > 0);
+          write(item.count, String(Math.round(item.all * clamp01(home))));
+        }
         const panel = route.panels[Number(item.what)];
         const place: Vec3 | null = panel ? [panel.x, 0, panel.z] : crew.place(route, pieces, item.what);
         const x = place ? project(vp, place, width, height).x - item.left : 0;
