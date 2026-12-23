@@ -26,6 +26,28 @@ export function Finale() {
         <div data-world-dry="words" className="finale-copy front">
           <p>I take a product from an empty repository to production, and then to the people searching for it.</p>
           <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
+          {/* The facts say it in full; where those come after the form, this comes before it. */}
+          <p className="finale-terms">Full-time or contract. Remote from Estonia.</p>
+        </div>
+        <div className="finale-more front">
+          {SITE.email ? (
+            <a href={`mailto:${SITE.email}`} className="button">
+              {SITE.email}
+            </a>
+          ) : null}
+          <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="button">
+            LinkedIn
+            <Out />
+          </a>
+          <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="button">
+            GitHub
+            <Out />
+          </a>
+          <Link href="/brief" className="button">
+            One-page brief
+          </Link>
+          <ShareBrief />
+          <p>Everything above on one A4 page, to pass on or to print.</p>
         </div>
         <div className="finale-form front">
           <ContactForm />
@@ -41,32 +63,6 @@ export function Finale() {
             </div>
           ))}
         </dl>
-        <div className="finale-more front">
-          <div className="finale-links">
-            {SITE.email ? (
-              <a href={`mailto:${SITE.email}`} className="button">
-                {SITE.email}
-              </a>
-            ) : null}
-            <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="button">
-              LinkedIn
-              <Out />
-            </a>
-            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="button">
-              GitHub
-              <Out />
-            </a>
-          </div>
-          <div className="finale-brief">
-            <p>Everything above on one A4 page, to pass on or to print.</p>
-            <div>
-              <Link href="/brief" className="button">
-                One-page brief
-              </Link>
-              <ShareBrief />
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );
