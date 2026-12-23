@@ -13,6 +13,8 @@ const LEVEL = { gate: 0.42, checks: 0.92 };
 /** Between two commits it stops, and how long one falls. Seconds. */
 const EVERY = 0.32;
 const FALL = 0.55;
+/** How long its squares are on their way before the first is there, against how long it takes to assemble. */
+const COMES = 0.4;
 /** What the camera needs to one of them, along the strip of an upright window. */
 const ARRIVES = 0.5;
 /** The towers under the gate would seem to stand right through it: their light goes down by as much, and further where the camera is near. */
@@ -93,7 +95,7 @@ export function gatekeeper(world: HTMLElement) {
         on,
         level: LEVEL.gate + (LEVEL.checks - LEVEL.gate) * above,
         hush: on * Math.max(above, quiet),
-        built: isGate(here) || !isGate(next) ? 1 : ramp(flight, 0.16, 0.86),
+        built: isGate(here) || !isGate(next) ? 1 : -COMES + (1 + COMES) * ramp(flight, 0.03, 0.86),
         lights,
         shown,
         stops: stops.map(([x, , z], i) => {

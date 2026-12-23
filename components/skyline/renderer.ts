@@ -10,6 +10,8 @@ import {
   DOWN_FS,
   DROP_FS,
   DROP_VS,
+  FLOCK_FS,
+  FLOCK_VS,
   GATE_FS,
   GATE_VS,
   GROUND_FS,
@@ -89,6 +91,8 @@ export type Frame = {
   /** 0..1: how much light is in the air at all. */
   air?: number;
   gate?: GateState;
+  /** The board of dots that the gate's squares come from, while they do, and how many it has either way. */
+  flock?: { at: Panel; columns: number; rows: number };
   /** Commits still to be written: they gather over this plot, 0..1 how far. */
   gather?: { x: number; z: number; much: number };
   /** How much further back than the name's line the floor goes, and the distance from the camera it ends at, level. */
@@ -107,7 +111,7 @@ export type GateState = {
   level: number;
   /** How far the city under it steps back into the dark: at 1 only its streets are left. */
   hush: number;
-  /** How far it has assembled. */
+  /** How far it has assembled. Less than nothing while its first squares are still on their way. */
   built: number;
   /** The light of each product's squares. */
   lights: number[];
@@ -239,7 +243,7 @@ export class SkylineRenderer {
   private gl: WebGL2RenderingContext;
   private heat = heatColors();
   private vaos: Record<"tower" | "ground" | "drop" | "ping" | "screen", WebGLVertexArrayObject>;
-  private programs: Record<"tower" | "ground" | "solid" | "drop" | "gate" | "ping" | "panel" | "dots" | "down" | "up" | "composite", Program>;
+  private programs: Record<"tower" | "ground" | "solid" | "drop" | "gate" | "flock" | "ping" | "panel" | "dots" | "down" | "up" | "composite", Program>;
   private slabs: Slab[] = [];
   private pieces: Array<Boxes & { count: number }> = [];
   private dots: WebGLTexture | null = null;
@@ -286,6 +290,7 @@ export class SkylineRenderer {
       solid: this.program(SOLID_VS, SOLID_FS),
       drop: this.program(DROP_VS, DROP_FS),
       gate: this.program(GATE_VS, GATE_FS),
+      flock: this.program(FLOCK_VS, FLOCK_FS),
       ping: this.program(PING_VS, PING_FS),
       panel: this.program(PANEL_VS, PANEL_FS),
       dots: this.program(PANEL_VS, DOTS_FS),
@@ -774,7 +779,7 @@ export class SkylineRenderer {
 
     const rain = Math.min(1, Math.max(0, build * 3 - 2)) * Math.max(0, 1 - land * 3);
     this.fall(time, tall, frame);
-    if (this.gate && frame.gate && frame.gate.on > 0.004) this.drawGate(this.gate, frame.gate, vp, time);
+    if (this.gate && frame.gate && (frame.gate.on > 0.004 || frame.flock)) this.drawGate(this.gate, frame.gate, frame.flock, vp, time);
     if (rain > 0 && this.falling.count > 0) {
       const d = programs.drop;
       gl.useProgram(d.id);
@@ -876,8 +881,8 @@ export class SkylineRenderer {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 8);
   }
 
-  /** The gate itself, then the light of the commits that meet it. */
-  private drawGate(gate: Gate, state: GateState, vp: Float32Array, time: number) {
+  /** The gate itself, what is still on its way to it, then the light of the commits that meet it. */
+  private drawGate(gate: Gate, state: GateState, flock: Frame["flock"], vp: Float32Array, time: number) {
     const { gl, programs, vaos, pings } = this;
     gate.blocks.slice(0, MAX_BLOCKS).forEach((block, i) => this.blocks.set([block.column, block.count, state.lights[i] ?? 0], i * 3));
     const squares = (p: Program) => {
@@ -896,6 +901,14 @@ export class SkylineRenderer {
     gl.uniform1f(programs.gate.at("uTime"), time);
     gl.bindVertexArray(vaos.screen);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (flock) {
+      const { at, columns, rows } = flock;
+      squares(programs.flock);
+      gl.uniform1f(programs.flock.at("uLevel"), state.level);
+      gl.uniform4f(programs.flock.at("uFrom"), at.x, at.y, at.z, at.turn * RAD);
+      gl.uniform4f(programs.flock.at("uBoard"), at.w, at.h, columns, rows);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gate.blocks.reduce((n, block) => n + block.count, 0));
+    }
     if (pings.count > 0) {
       squares(programs.ping);
       gl.uniform1f(programs.ping.at("uReach"), PING_REACH);

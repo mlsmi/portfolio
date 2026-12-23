@@ -641,7 +641,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         ...common,
         keys,
         captions: [null, ...keys.map(captionOf)],
-        way: { back: 0.12, climb: 10, swing: 0, ...CLEARING },
+        // The board it comes from goes dark as its dots take off.
+        way: { back: 0.12, climb: 10, swing: 0, ...CLEARING, props: { ...CLEARING.props!, dims: [0.06, 0.3] } },
         shot: strip ? turning([all, ...each], { back: 0.25, climb: 5, swing: 0 }) : all,
       });
     } else if (kind === "checks" && ribbon && gate) {

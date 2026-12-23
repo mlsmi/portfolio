@@ -34,6 +34,9 @@ const RESTING_AFTER = 10_000;
 const CHOSEN = 1.15;
 const OTHERS = 0.45;
 
+/** The board of dots, on posts that stand there. */
+const boardAt = ([x, y, z, turn]: Plan["stands"][number]) => ({ x, y: y + BOARD.foot, z, turn, w: BOARD.width, h: BOARD_HIGH });
+
 type Ground = {
   /** The element all of the page takes place in, and the part of it that stays in the window. */
   world: HTMLElement;
@@ -294,7 +297,7 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       panels: standing,
       pieces: states,
       board: posts && {
-        at: { x: posts.at[0], y: posts.at[1] + BOARD.foot, z: posts.at[2], turn: posts.at[3], w: BOARD.width, h: BOARD_HIGH },
+        at: boardAt(posts.at),
         // Together with its posts, which the shader eases.
         up: 1 - (1 - clamp01(posts.grown[0] * 1.5)) ** 3,
         flip: board.turned,
@@ -304,6 +307,8 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       // Two products' light at once is a muddy sky: less of it, then.
       air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
       gate,
+      // What the board said takes off and becomes the gate.
+      flock: flight > 0 && here.pieces.has(PLACE.board) && next?.kind === "gate" ? { ...DOTS, at: boardAt(route.stands[PLACE.board]) } : undefined,
       gather: { x: plotX, z: plotZ, much: ramp(ending, 0.1, 0.95) },
       floor: ground,
       dry,

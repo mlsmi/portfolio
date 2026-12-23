@@ -198,7 +198,8 @@ tomorrow that goes up as the form is filled in.
   languages do to a town's name (`dots.ts`), a rack per product with a floor
   for every tool on the wall and the product's own screen on its roof
   (`racks.ts`), and tomorrow's plot.
-  `lib/skyline/gate.ts` is the plane of 4,020 checks. All pure and tested.
+  `lib/skyline/gate.ts` is the plane of 4,020 checks, whose squares come
+  flying from the board of dots (`FLOCK_VS`). All pure and tested.
 - `lib/skyline/labels.ts`: names at things that stand close together step
   out of each other's way. The marks on a set piece (`MARKS` in
   `app/page.tsx`) end where the page's own words come up over them.

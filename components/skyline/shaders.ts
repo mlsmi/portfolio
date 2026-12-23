@@ -663,12 +663,16 @@ void main() {
 /** At most this many products have squares in the gate (renderer.ts). */
 export const MAX_BLOCKS = 8;
 
-/** The gate's squares: which are there, and what of one a pixel covers. */
-const SQUARES = `
+/** The gate, and which squares it has. */
+const FIELD = `
 uniform vec4 uGate;    // left, back, height, pitch
 uniform vec2 uCells;   // columns, rows
 uniform int uBlocks;
-uniform vec3 uBlock[${MAX_BLOCKS}];  // first column, squares, light
+uniform vec3 uBlock[${MAX_BLOCKS}];  // first column, squares, light`;
+
+/** Whether there is a square, and what of it a pixel covers. */
+const SQUARES = `
+${FIELD}
 /** The light of the square at a cell, 0 where there is none. */
 float lightOf(vec2 id) {
   if (id.y < 0. || id.y >= uCells.y) return 0.;
@@ -688,11 +692,14 @@ float cover(vec2 cell, float size) {
   return on.x * on.y;
 }`;
 
-/** The gate assembles from the first test to the last: for how long a square has been there, less than nothing while it is not. */
+/** The gate assembles from the first test to the last: when a square is due, and for how long it has been there, less than nothing while it is not. */
 const BORN = `
 uniform float uBuilt;
+float dueOf(vec2 id) {
+  return (id.x / uCells.x) * .9 + hash(id + 11.) * .12;
+}
 float bornOf(vec2 id) {
-  return uBuilt * 1.25 - (id.x / uCells.x) * .9 - hash(id + 11.) * .12;
+  return uBuilt * 1.25 - dueOf(id);
 }`;
 
 /** A plane of light over the city, one square per test (lib/skyline/gate.ts). */
@@ -733,6 +740,58 @@ void main() {
   // A little solid, so that what is under it steps back.
   float a = on * clamp(level * .9 + .18 + fresh * .5, 0., 1.);
   outColor = vec4(col * on, a) * uOn;
+}`;
+
+/** Its squares come from the board of dots (DOTS_FS): they take off from there one by one, tumble across, and lie down in their places. */
+export const FLOCK_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+uniform mat4 uVP;
+uniform vec4 uFrom;   // the middle of the board's lower edge x, y, z, and its turn
+uniform vec4 uBoard;  // its width and height, its columns and rows
+uniform float uLevel;
+out float vInk, vWhite;
+${HASH}
+${FIELD}
+${BORN}
+void main() {
+  int left = gl_InstanceID;
+  vec3 of = vec3(0.);
+  for (int i = 0; i < uBlocks; i++) {
+    of = uBlock[i];
+    if (left < int(of.y)) break;
+    left -= int(of.y);
+  }
+  vec2 id = vec2(of.x + floor(float(left) / uCells.y), mod(float(left), uCells.y));
+  float seed = hash(id + 19.);
+  float now = uBuilt * 1.25, due = dueOf(id), off = -.5 + .36 * hash(id + 5.);
+  float t = clamp((now - off) / (due - off), 0., 1.);
+  float e = t * t * (3. - 2. * t), air = sin(3.1416 * e);
+  // Off its face first, and then over the city.
+  float peel = 6.75 * t * (1. - t) * (1. - t);
+  vec3 right = vec3(cos(uFrom.w), 0., -sin(uFrom.w));
+  vec2 place = (floor(vec2(hash(id + 3.), hash(id + 7.)) * uBoard.zw) + .5) / uBoard.zw;
+  vec3 from = uFrom.xyz + right * (place.x - .5) * uBoard.x + vec3(0., place.y * uBoard.y, 0.);
+  vec2 cell = uGate.xy + (id + .5) * uGate.w;
+  vec3 at = mix(from, vec3(cell.x, uGate.z, cell.y), e) + air * vec3(sin(seed * 40.) * 2.4, 1.5 + seed * 6., cos(seed * 57.) * 2.4);
+  at += vec3(-right.z, 0., right.x) * peel * (3. + 2.5 * seed);
+  vec3 a = normalize(mix(right, vec3(1., 0., 0.), e));
+  vec3 b = normalize(mix(vec3(0., 1., 0.), vec3(0., 0., 1.), e));
+  float roll = air * (seed - .5) * 9.;
+  b = cos(roll) * b + sin(roll) * cross(a, b);
+  float size = mix(uBoard.x / uBoard.z, uGate.w, e) * ${0.36};
+  vWhite = 1. - e;
+  // From where it lies down on it is one of the gate's.
+  vInk = of.z * mix(1.1, uLevel, e) * smoothstep(0., .06, t) * (1. - smoothstep(0., .07, now - due));
+  gl_Position = vInk > .002 ? uVP * vec4(at + (a * aPos.x + b * aPos.y) * size, 1.) : vec4(2., 2., 2., 1.);
+}`;
+
+export const FLOCK_FS = `#version 300 es
+precision highp float;
+in float vInk, vWhite;
+out vec4 outColor;
+void main() {
+  outColor = vec4(mix(vec3(.404, .878, .957), vec3(.93, 1., 1.), vWhite) * vInk, clamp(vInk * .9 + .1, 0., 1.));
 }`;
 
 /** Where a commit meets the gate the squares round it light up. */

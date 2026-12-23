@@ -241,7 +241,8 @@ export function stagehand(world: HTMLElement) {
 
       const town = kindOf("board");
       if (town >= 0) show(town);
-      else if (!calm && close[PLACE.board] > 0.3 && (board.since += dt + Math.abs(wound) * LEAFS) > SHOWN && board.turned >= 1) show((board.town + 1) % SIGNS.length);
+      // It keeps what it says once the camera leaves: that is what takes off from it.
+      else if (!calm && flight === 0 && close[PLACE.board] > 0.3 && (board.since += dt + Math.abs(wound) * LEAFS) > SHOWN && board.turned >= 1) show((board.town + 1) % SIGNS.length);
       board.turned = calm ? 1 : Math.min(1, board.turned + dt / TURNING);
       add("board", (up) => ({ mode: READS.nothing, grown: [up, 0, 0, 0] }));
 
