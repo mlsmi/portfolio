@@ -226,7 +226,9 @@ tomorrow that goes up as the form is filled in.
 - `components/pick.tsx`: a count that lights up its part of the city
   (`data-world-pick`) is plain words until the city runs (`lib/city.ts`),
   and then a button. A list of them takes one press of the Tab key and the
-  arrows (`lib/roving.ts`), and a press says what it has lit.
+  arrows (`lib/roving.ts`), and a press says what it has lit. On phones
+  the strip's camera turns to what was picked, and to what any other button
+  marked `data-world-acts` does.
 - `lib/skyline/drawing.ts`: the same towers and the same camera as a
   drawing the server makes. The 404 page stands in it.
 - `lib/skyline/governor.ts`: when frames run slow it draws a few empty
@@ -323,8 +325,10 @@ none. How many of the eight products list a tool in their `stack` decides
 where it is: the most used is the ground floor of every rack and the lowest
 line of the wall. In a wide window each name stands level with its floor
 (`data-world-rows` in `words.ts`). Countable project metrics are live (see
-"Live project numbers"); static ones that can grow use floors ("~800"). The
-brief reads the same files, so it never says anything else.
+"Live project numbers"); static ones that can grow use floors ("~800"), and
+measured results ("0.78 s, was 2.97") are read in the product's own notes,
+with the story behind them in `lib/notes.ts`. The brief reads the same files,
+so it never says anything else.
 
 Each product's commit and PR counts (`contributions` in `lib/projects.ts`)
 are a snapshot, refreshed live when a token is set (see "Live project
