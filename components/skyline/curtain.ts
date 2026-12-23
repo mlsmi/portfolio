@@ -1,0 +1,61 @@
+import { ramp } from "@/lib/skyline/route";
+
+import type { Frame } from "./renderer";
+import type { Plan } from "./scenes";
+
+/** How softly the picture gives way to the words, in pixels. */
+const SOFT = 30;
+
+/**
+ * In an upright window the products share a strip of city along its top
+ * (app/styles/strip.css), and their words pass under that. This keeps the
+ * rest of the canvas open to them, lights up each one's words as the camera
+ * leaves for it, and opens on all of the window again after the last.
+ */
+export function curtain(stage: HTMLElement) {
+  const shield = stage.querySelector<HTMLElement>("[data-world-shield]");
+  /** How far into the scenes the words are lit. */
+  let lit = -1;
+  /** Whose set piece something was picked in, and where the page was then. */
+  let picked: { beat: Element | null; y: number } | null = null;
+
+  return {
+    /** What is pointed at or picked, with the page at `y`. */
+    point(target: Element | null, y: number) {
+      const pick = target?.closest("[data-world-pick]");
+      picked = pick ? { beat: pick.closest("[data-beat]"), y } : null;
+    },
+
+    /** What the camera goes by, with the page at `y`: something that was picked in a set piece turns it to that, before the words on it are all in. */
+    reads({ steps, scenes }: Plan, y: number, height: number): number {
+      if (picked && Math.abs(y - picked.y) > height * 0.25) picked = null;
+      const step = picked && steps.find(({ from, until }) => y >= from && y < until);
+      const turn = step?.turns.at(-1);
+      if (!step || turn === undefined || scenes.find(({ enter }) => enter === step.from)?.el !== picked?.beat) return y;
+      return Math.max(y, turn);
+    },
+
+    /** The part of the canvas that is left to the words, and where in the window the picture ends, if it does. */
+    draw({ strip, scenes }: Plan, at: number, flight: number, height: number): { hole?: Frame["hole"]; foot?: number } {
+      if (!strip) return {};
+      const band = strip.el.getBoundingClientRect();
+      const [first, past] = [scenes.findIndex((scene) => scene.strip), scenes.findLastIndex((scene) => scene.strip)];
+      // By then the horizon is down where the last section's words stand.
+      const opens = at > past ? 1 : at === past ? ramp(flight, 0.42, 0.82) : 0;
+      strip.el.dataset.past = String(at > past || (at === past && flight > 0.08));
+      strip.el.dataset.on = String(at >= first || (at === first - 1 && flight > 0.2));
+      const come = flight > 0.08 ? at + 1 : at;
+      if (come !== lit) {
+        lit = come;
+        scenes.forEach((scene, i) => scene.strip && (scene.el.dataset.lit = String(i <= come)));
+      }
+      if (shield) {
+        shield.dataset.on = String(band.top < strip.foot && band.bottom > 0);
+        shield.style.transform = `translateY(${Math.min(0, band.bottom - strip.foot).toFixed(1)}px)`;
+      }
+      if (band.top >= height || opens >= 1) return {};
+      const top = Math.max(band.top, strip.foot);
+      return { hole: { top, bottom: height + 2 * SOFT, soft: SOFT, much: 1 - opens }, foot: opens > 0 ? undefined : top + SOFT / 2 };
+    },
+  };
+}

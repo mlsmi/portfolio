@@ -182,6 +182,9 @@ tomorrow that goes up as the form is filled in.
 - `lib/skyline/route.ts`: which section holds the camera at a scroll
   position, and the flights between them. Pure and unit tested, like the
   camera.
+- `lib/skyline/dolly.ts`: what the camera rides on along that route. It
+  follows the scroll, takes the steps of an upright window by itself, and
+  over a long jump it cuts and lands. Tested too.
 - `lib/skyline/pieces.ts`: the set pieces, built out of blocks of light
   from the products' own data (`lib/cases/`): a rally run as a road with
   its climbs, AI Angels as a tower with a window for every companion and
@@ -208,9 +211,11 @@ tomorrow that goes up as the form is filled in.
   in `lib/motion.ts`), so a section that holds still answers to it, and a
   minute and a half after the last sign of a visitor all of that comes to
   rest (`watchVisitor`).
-  Its crew: `words.ts` (everything textual on the picture), `pointer.ts`,
-  `pictures.ts` (what is on the screens), `stagehand.ts` (the set pieces),
-  `gatekeeper.ts` (the gate).
+  Its crew: `operator.ts` (points the camera), `words.ts` (everything
+  textual on the picture), `pictures.ts` (what is on the screens),
+  `stagehand.ts` (the set pieces), `gatekeeper.ts` (the gate), `curtain.ts`
+  (the strip of upright windows), `pointer.ts` and `travel.ts` (links and
+  the Tab key).
 - `components/pick.tsx`: a count that lights up its part of the city
   (`data-world-pick`) is a button, so the keyboard reaches it too.
 - `lib/skyline/governor.ts`: when frames run slow it draws a few empty
@@ -237,7 +242,7 @@ name of what comes next flies ahead of it, large, and settles in its place
 come up where they belong once the camera is almost there and are gone
 (`--gone`) before it sets off, so nothing slides across the pictures. That
 is scroll-driven CSS on `.pin` and `.beat-copy`; where a browser has none of
-it, the pictures travel with the words instead (`stays` in `skyline.tsx`).
+it, the pictures travel with the words instead (`stays` in `operator.ts`).
 No two flights between the products go the same way (`WAYS`, `WAYS_TALL`),
 and each says when what it leaves goes down and what it is for comes up
 (`Cue` in `route.ts`). A link that leads further than two windows does not
