@@ -6,11 +6,10 @@
   padding-inline: var(--gutter);
   font-size: clamp(2.5rem, 10.5vw, 3.5rem);
   line-height: 0.96;
+  text-wrap: balance;
 }
 
 .trio-tabs {
-  position: relative;
-  z-index: 3;
   display: grid;
   margin-top: 1.25rem;
   padding-inline: var(--gutter);
@@ -18,12 +17,18 @@
 }
 
 .trio-tabs button {
+  position: relative;
   min-height: 2.75rem;
   border-bottom: 1px solid var(--line-strong);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--note);
   font-weight: 500;
   cursor: pointer;
+  transition: color 0.2s;
+}
+
+.trio-tabs button:hover {
+  color: var(--ink);
 }
 
 .trio-tabs button[aria-pressed="true"] {
@@ -49,10 +54,10 @@
 .trio-item {
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 1.25rem;
   border: 1px solid var(--line-strong);
   background: rgb(7 10 18 / 0.94);
-  padding-bottom: 1rem;
+  padding-bottom: 1.125rem;
   scroll-snap-align: start;
 }
 
@@ -68,28 +73,28 @@
   opacity: 1;
 }
 
+.trio-copy {
+  --gap: 1.125rem;
+  display: grid;
+  gap: var(--gap);
+}
+
 .trio-name {
-  font-size: 2.25rem;
+  font-size: 2.5rem;
+  line-height: 0.95;
 }
 
-.trio-figure {
-  margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
+.trio-item .stop-role {
+  font-size: var(--note);
 }
 
-.trio-figure b {
-  margin-right: 0.125rem;
-  color: var(--ink);
-  font-size: 1.5rem;
+.trio-item .stop-pitch {
+  margin-top: 0;
+  font-size: 1rem;
 }
 
-.trio-pitch {
-  margin-top: 0.5rem;
-  color: #b3bfcf;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  text-wrap: pretty;
+.trio-item .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* The rule, and what shows that it is kept. */
@@ -100,8 +105,6 @@
 }
 
 .trio-proof > p {
-  border-top: 1px solid var(--line-strong);
-  padding-top: 0.875rem;
   color: #b3bfcf;
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -113,13 +116,31 @@
   font-weight: 600;
 }
 
-.trio-item .stop-actions {
-  margin-top: auto;
+.visit-site {
+  display: none;
 }
 
+/* Two halves of one row. The address does not fit in one: only screen readers get it there. */
 @media (max-width: 47.99rem) {
+  .trio-item .stop-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .trio-item .button {
-    padding-inline: 0.8125rem;
+    padding-inline: 0.5rem;
+  }
+
+  .visit-host {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .visit-site {
+    display: inline;
   }
 }
 
@@ -130,7 +151,7 @@
   }
 }
 
-/* Wide: three columns whose rows line up, under one long screen. */
+/* Wide, on a plain page: three columns whose rows line up. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .trio-pin {
     display: grid;
@@ -143,7 +164,7 @@
 
   .trio-heading {
     padding: 0;
-    font-size: clamp(2.25rem, min(4.4vw, 7svh), 5rem);
+    font-size: clamp(2.25rem, 4.4vw, 5rem);
   }
 
   .trio-tabs {
@@ -154,16 +175,16 @@
     margin: 0;
     padding: 0;
     overflow: visible;
-    grid-template-rows: repeat(4, auto);
-    align-content: space-between;
+    grid-template-rows: repeat(3, auto);
     grid-auto-columns: minmax(0, 1fr);
-    gap: clamp(0.75rem, 2.2svh, 1.5rem) clamp(1.5rem, 3.4vw, 4rem);
+    gap: 1.5rem clamp(1.5rem, 3.4vw, 4rem);
   }
 
   .trio-item {
     display: grid;
     grid-row: 1 / -1;
     grid-template-rows: subgrid;
+    gap: normal;
     border: 0;
     background: none;
     padding: 0;
@@ -173,6 +194,10 @@
     margin-inline: 0;
   }
 
+  .trio-copy {
+    align-content: start;
+  }
+
   .trio-item .screen {
     --flat: 0;
   }
@@ -180,84 +205,269 @@
   .world[data-live="full"] .trio-item .screen > * {
     opacity: 0;
   }
+}
 
-  .trio-name {
-    font-size: clamp(2rem, min(3.1vw, 5.4svh), 3.25rem);
-  }
+/* Of one that takes turns: whether it can be reached, how far it is to the
+   side, and how much of its exhibit is drawn. */
+@property --slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 
-  .trio-item .stop-actions {
-    margin: 0;
-  }
+@property --draw {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 
-  /* Low windows: the screens give way first, then the lines draw together. */
-  .trio-item .screen {
-    width: 100%;
-    max-height: max(6rem, 100svh - 38rem);
-  }
-
-  @media (max-height: 50rem) {
-    .trio-heading {
-      font-size: clamp(2rem, min(4.4vw, 6svh), 5rem);
+/* Wide, in the city: they take turns. The section holds for three of them,
+   and the camera goes along the row (components/skyline/scenes.ts reads
+   --steps). Decided without waiting for the script, like all that takes up
+   room. */
+@supports (animation-timeline: view()) {
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+    .world:not([data-flat]) .trio {
+      --steps: 3;
+      --hold: 150svh;
+      view-timeline: --beat block;
+      view-timeline-inset: 0px;
     }
 
-    .trio-pitch,
-    .trio-proof > p {
-      font-size: 0.875rem;
-      line-height: 1.45;
-    }
-
-    .trio-pitch {
-      margin-top: 0.25rem;
-    }
-
-    .trio-proof {
-      gap: 0.75rem;
-    }
-
-    .trio-proof > p {
-      padding-top: 0.625rem;
-    }
-
-    .quote {
-      gap: 0.5rem;
-    }
-
-    .grammar :is(th, td) {
-      padding-block: 0.1875rem;
-    }
-  }
-
-  @media (max-height: 43.99rem) {
-    .trio-item header {
+    .world:not([data-flat]) .trio-top {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: 0.75rem;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem 3rem;
     }
 
-    .trio-name {
-      font-size: 2rem;
+    .world:not([data-flat]) .trio-heading {
+      font-size: clamp(1.875rem, min(2.9vw, 5svh), 3.25rem);
     }
 
-    .trio-figure {
+    .world:not([data-flat]) .trio-tabs {
+      display: grid;
+      flex: none;
       margin: 0;
-      font-size: 0.875rem;
+      padding: 0;
     }
 
-    .trio-figure b {
-      font-size: 1.125rem;
+    .world:not([data-flat]) .trio-tabs button {
+      padding-inline: 0.875rem;
+      font-size: 0.9375rem;
+      box-shadow: none;
+    }
+
+    .world:not([data-flat]) .trio-tabs button[aria-pressed="true"] {
+      border-color: var(--line-strong);
+    }
+
+    /* How far through its turn each is. */
+    .world:not([data-flat]) .trio-tabs button::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 2px;
+      background: var(--accent);
+      transform-origin: 0;
+      animation: turn linear both;
+      animation-timeline: --beat;
+      animation-range: contain calc(var(--i, 0) * 100% / 3) contain calc((var(--i, 0) + 1) * 100% / 3);
+    }
+
+    .trio-tabs button:nth-child(2) {
+      --i: 1;
+    }
+
+    .trio-tabs button:nth-child(3) {
+      --i: 2;
+    }
+
+    /* --room is what the screen and the exhibit under it share: the window
+       without everything else that stands above, between and below them. */
+    .world:not([data-flat]) .trio-row {
+      --room: calc(89.6svh - 13rem);
+      grid-template: auto auto / minmax(0, var(--words, 5fr)) minmax(0, 7fr);
+      align-content: safe center;
+      gap: clamp(0.875rem, 2.6svh, 1.625rem) clamp(2.5rem, 4.5vw, 5rem);
+    }
+
+    .world:not([data-flat]) .trio-item {
+      --reach: auto;
+      grid-area: 1 / 1 / -1 / -1;
+      grid-template: subgrid / subgrid;
+      animation:
+        step-in linear both,
+        step-out linear forwards,
+        draw linear both;
+      animation-timeline: --beat, --beat, --beat;
+    }
+
+    .world:not([data-flat]) .trio-item:nth-child(1) {
+      animation-range:
+        entry 0% entry 1%,
+        contain 28% contain 33%,
+        entry 82% contain 11%;
+    }
+
+    .world:not([data-flat]) .trio-item:nth-child(2) {
+      animation-range:
+        contain 35% contain 40%,
+        contain 61% contain 66%,
+        contain 37% contain 49%;
+    }
+
+    .world:not([data-flat]) .trio-item:nth-child(3) {
+      animation-name: step-in, none, draw;
+      animation-range:
+        contain 68% contain 73%,
+        normal,
+        contain 70% contain 82%;
+    }
+
+    .world:not([data-flat]) .trio-item > * {
+      translate: var(--slide);
+    }
+
+    .world:not([data-flat]) .trio-item > .screen-figure {
+      grid-area: 1 / 2;
+      width: min(100%, var(--room) * 0.54 / var(--ratio));
+      translate: none;
+    }
+
+    .world[data-live="full"] .pin .trio-item > :not(.screen-figure),
+    .world[data-live="full"] .pin .trio-item .screen-link {
+      pointer-events: var(--reach);
+    }
+
+    .world:not([data-flat]) .trio-copy {
+      --gap: clamp(0.75rem, 4svh - 0.75rem, 1.75rem);
+      grid-area: 1 / 1 / -1 / 2;
+      align-content: center;
+    }
+
+    .world:not([data-flat]) .trio-name {
+      margin-left: -0.025em;
+      font-size: clamp(2.75rem, min(5.3vw, 12svh), 6rem);
+      line-height: 0.92;
+    }
+
+    .world:not([data-flat]) .trio-item .stop-role {
+      font-size: 0.9375rem;
+    }
+
+    .world:not([data-flat]) .trio-item .stop-pitch {
+      font-size: 1.0625rem;
+    }
+
+    .world:not([data-flat]) .trio-proof {
+      grid-area: 2 / 2;
+      gap: clamp(0.75rem, 2.2svh, 1.25rem);
+      isolation: isolate;
+    }
+
+    .world:not([data-flat]) .trio-proof > p {
+      font-size: 1rem;
+      text-wrap: balance;
+    }
+
+    /* Dark under the screen, for the exhibit to stand on. */
+    .world[data-live="full"] .trio-proof::before {
+      content: "";
+      position: absolute;
+      inset: -0.5rem calc(-1 * var(--gutter)) -3rem -4rem;
+      z-index: -1;
+      background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.82) 2rem, rgb(var(--shade) / 0.9));
+      mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 3rem), transparent);
+    }
+
+    /* What proves it draws itself. */
+    .world:not([data-flat]) .sources svg {
+      width: min(100%, var(--room) * 0.46 * 29 / 8);
+      clip-path: inset(-2px calc((1 - var(--draw)) * 100%) -2px -2px);
+    }
+
+    .world:not([data-flat]) .quote {
+      gap: clamp(0.625rem, 1.8svh, 1rem);
+    }
+
+    .world:not([data-flat]) .quote blockquote {
+      font-size: clamp(1.375rem, min(2.1vw, 3.6svh), 2.25rem);
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+
+    .world:not([data-flat]) .quote mark {
+      background: linear-gradient(var(--accent-soft), var(--accent-soft)) 0 0 / calc(var(--draw) * 100%) 100% no-repeat;
+      box-shadow: none;
+    }
+
+    .world:not([data-flat]) .grammar {
+      font-size: clamp(1rem, min(1.35vw, 2.4svh), 1.375rem);
+    }
+
+    .world:not([data-flat]) .grammar :is(th, td) {
+      padding-block: clamp(0.1875rem, 0.75svh, 0.4375rem);
+    }
+
+    .world:not([data-flat]) .grammar tbody b {
+      opacity: clamp(0, var(--draw) * 5 - var(--row, 0), 1);
+    }
+
+    .grammar tr:nth-child(2) {
+      --row: 1;
+    }
+
+    .grammar tr:nth-child(3) {
+      --row: 2;
+    }
+
+    .grammar tr:nth-child(4) {
+      --row: 3;
+    }
+
+    .world[data-live="full"] .trio-pin::before {
+      background: linear-gradient(
+        to right,
+        rgb(var(--shade) / 0.92) 12%,
+        rgb(var(--shade) / 0.8) 26%,
+        rgb(var(--shade) / 0.42) 35%,
+        rgb(var(--shade) / 0) 44%
+      );
     }
   }
+}
 
-  .world[data-live="full"] .trio-pin::before {
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--shade) / 0.8) 51svh,
-      rgb(var(--shade) / 0) 59svh,
-      rgb(var(--shade) / 0) 66svh,
-      rgb(var(--shade) / 0.6) 78svh,
-      rgb(var(--shade) / 0.9) 90svh,
-      rgb(var(--shade) / 0.92)
-    );
+@media (min-width: 75rem) {
+  .trio-row {
+    --words: 4fr;
+  }
+}
+
+@keyframes step-in {
+  from {
+    --reach: none;
+    --slide: 3rem;
+    opacity: 0;
+  }
+}
+
+@keyframes step-out {
+  to {
+    --reach: none;
+    --slide: -3rem;
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    --draw: 0;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: scaleX(0);
   }
 }

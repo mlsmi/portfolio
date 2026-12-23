@@ -9,8 +9,8 @@ import type { Plan, Scene } from "./scenes";
 /** The gate's light with the city under it, and seen from above. */
 const LEVEL = { gate: 0.42, checks: 0.92 };
 /** Between two commits it stops, and how long one falls. Seconds. */
-const EVERY = 0.42;
-const FALL = 0.6;
+const EVERY = 0.32;
+const FALL = 0.55;
 
 type Moment = {
   scenes: Scene[];

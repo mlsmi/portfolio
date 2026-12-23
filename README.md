@@ -19,8 +19,16 @@ npm run typecheck  # tsc --noEmit
 npm test           # unit tests: GitHub stats, live numbers, calendar geometry, camera, route, set pieces, contact form
 npm run capture    # re-capture live-site screenshots into public/projects/
 npm run smoke      # post-build smoke check: npx tsx scripts/smoke.ts [url]
-npm run behave     # the built page in a real browser, about 80 s: npx tsx scripts/behave.ts [url]
+npm run behave     # the built page in a real browser, about 3 min: npx tsx scripts/behave.ts [url]
 ```
+
+`npm run behave` uses the Chrome on the machine, or the browser that
+`CHROMIUM` points at. It walks the page with the Tab key on a phone and a
+desktop, opens every dialog, follows the links into the three directories,
+reads the calendar and the stack by keyboard, and looks at the page before
+its script runs, on a 30 Hz display, on a machine too slow for the city, on
+a phone held sideways, without motion, without WebGL and without
+JavaScript. Then it prints the brief.
 
 ## GitHub activity data
 
@@ -151,8 +159,9 @@ contributions, one window floor per four. The page is one camera move
 through it: the skyline behind the name, a ride through the year, the
 landing on the real SVG calendar cell on cell, all eight products at once,
 a stop in front of each, the tests and checks as a gate of light over it
-all, the whole row again under the stack, and today's end of it at "Hire
-me", with an empty plot for tomorrow that goes up as the form is filled in.
+all, the whole row again under the stack, and today's end of it, where
+"Hire me" stands behind the city as the name did, with an empty plot for
+tomorrow that goes up as the form is filled in.
 
 - **The stylesheet composes, the camera follows.** `app/world.css` imports
   one file per section from `app/styles/`, which lay the page out like any
@@ -161,17 +170,23 @@ me", with an empty plot for tomorrow that goes up as the form is filled in.
   (`data-world-stage`), the calendar and the horizon end up, and solves the
   camera so that what stands in the city is seen exactly there (`fitShot`
   and `calendarShot` in `lib/skyline/camera.ts`). Move something in the CSS
-  and the shot moves with it, at any window size. No rain falls through
-  small print over the sky (`data-world-dry`), and while a stop holds, its
+  and the shot moves with it, at any window size. While a stop holds, its
   screen in the city is a link to the product (`.screen-link`).
+- **Small print stays dry** (`data-world-dry`, or `"words"` for the box
+  around an element's children): no rain falls through it and no light runs
+  along the floor behind it. A section can have two such places.
 - `lib/skyline/route.ts`: which section holds the camera at a scroll
   position, and the flights between them. Pure and unit tested, like the
   camera.
 - `lib/skyline/pieces.ts`: the set pieces, built out of blocks of light
   from the products' own data (`lib/cases/`): a rally run as a road with
-  its climbs, the admin's pages, routes and pipelines as a wheel, a game's
-  map with every building at its height, and tomorrow's plot.
-  `lib/skyline/gate.ts` is the plane of 4,020 checks. Both pure and tested.
+  its climbs, AI Angels as a tower with a window for every companion and
+  the reply being written on its face (`reply-tower.ts`), the admin's
+  pages, routes and pipelines as a wheel with its sixteen lines running to
+  that tower (`cable.ts`), an import run as a field of tiles that sorts
+  itself (`import-field.ts`), a game's map with every building at its
+  height, and tomorrow's plot. `lib/skyline/gate.ts` is the plane of 4,020
+  checks. All pure and tested.
 - `lib/skyline/labels.ts`: names at things that stand close together step
   out of each other's way. The marks on a set piece (`MARKS` in
   `app/page.tsx`) end where the page's own words come up over them.
@@ -185,8 +200,10 @@ me", with an empty plot for tomorrow that goes up as the form is filled in.
   Its crew: `words.ts` (everything textual on the picture), `pointer.ts`,
   `pictures.ts` (what is on the screens), `stagehand.ts` (the set pieces),
   `gatekeeper.ts` (the gate).
-- `lib/skyline/governor.ts`: frames that run slow first cost resolution; a
-  machine that cannot draw the city at half size gets the plain page.
+- `lib/skyline/governor.ts`: when frames run slow it draws a few empty
+  ones to learn the display's own pace, so a 30 Hz screen keeps its
+  sharpness. What is slow beyond that costs resolution first; a machine
+  that cannot draw the city at half size gets the plain page.
 - `lib/github/calendar.ts`: the cell geometry the SVG and the city share.
   Change it there, never in one of the two.
 
@@ -203,14 +220,18 @@ stacking context. How the page can be:
 A section holds for `--hold` and comes in while the one before still does
 (`--lap`), so a flight takes about two thirds of a window. Meanwhile the
 name of what comes next flies ahead of it, large, and settles in its place
-(`.herald`); the other words come up where they belong once the camera is
-almost there and leave before it sets off, so nothing slides across the
-pictures. That is scroll-driven CSS on `.pin` and `.beat-copy`; where a
-browser has none of it, the pictures travel with the words instead (`stays`
-in `skyline.tsx`). On phones a product's copy is a sheet that slides over
-its screen, and the next screen comes up from below together with its title
-(`hung` in `scenes.ts`). No two flights between the products go the same
-way (`WAYS`).
+(`.herald`, a direct child of the `.cascade` it belongs to); the other words
+come up where they belong once the camera is almost there and are gone
+(`--gone`) before it sets off, so nothing slides across the pictures. That
+is scroll-driven CSS on `.pin` and `.beat-copy`; where a browser has none of
+it, the pictures travel with the words instead (`stays` in `skyline.tsx`).
+The three directories share one hold and take turns in it (`--steps` in
+`trio.css`); a link to one of them, or its name above them, goes to its
+turn (`components/trio-tabs.tsx`). On phones a product's copy is a sheet
+that slides over its screen, and the next screen comes up from below
+together with its title (`hung` in `scenes.ts`); there the directories are
+cards to swipe. No two flights between the products go the same way
+(`WAYS`, `WAYS_TALL`).
 
 Everything readable is server HTML in all four, the details behind each
 product included: those are native dialogs (`components/sheet.tsx`), which
@@ -227,13 +248,14 @@ made from that product's own data (`lib/cases/`, which says where each
 figure comes from; the components are in `components/artefacts/`): a real
 run as the Mars Rally server receives it, which the rover drives in the
 city as the tape plays (`lib/run-clock.ts`), an import run of aiwizard tool
-by tool, the Alien Goats world, the 232 countries of buybitcoinsmart. What
-happens at AI Angels when a model fails mid-sentence is a diagram and says
-so (`lib/failover.ts`). The method section's four catches and the 4,020
-tests and checks come from `lib/cases/` too. All of it is read by hand from
-private repositories, so it carries a date and does not refresh by itself;
-neither do the per-product weeks under the calendar
-(`lib/github/product-days.json`).
+by tool, the Alien Goats world, the 232 countries of buybitcoinsmart. Where
+the city runs, the import and the map stand in it, and the page adds the
+counts under them. What happens at AI Angels when a model fails mid-sentence
+is a diagram and says so (`lib/failover.ts`, `lib/reply.ts`). The method
+section's four catches and the 4,020 tests and checks come from `lib/cases/`
+too. All of it is read by hand from private repositories, so it carries a
+date and does not refresh by itself; neither do the per-product weeks under
+the calendar (`lib/github/product-days.json`).
 
 The display face is Archivo (OFL, `app/fonts/`), one weight, subset to a
 20 KB file with its width axis, which the hero name uses: letters widen near
@@ -242,14 +264,16 @@ the pointer while the line keeps its length.
 ## Content
 
 Copy and data live in `lib/site-config.ts`, `lib/facts.ts` (what the
-owner is open to), `lib/projects.ts`, `lib/notes.ts` (what a product's "All
-details" says beyond its stop: decisions and features), `lib/cases/` and
+owner is open to, and the public links that anyone can check the page
+against), `lib/projects.ts`, `lib/notes.ts` (what a product's "All details"
+says beyond its stop: decisions and features), `lib/cases/`,
+`lib/stack.ts` (what each tool on the wall does in one of the products) and
 `lib/skills.ts`. A public e-mail address goes into `email` in
 `lib/site-config.ts`: while that is empty, the page and the brief show
-none. The size of a word in the stack wall is how many of the eight
-products list it in their `stack`. Countable project metrics are live (see
-"Live project numbers"); static ones that can grow use floors ("~800"). The
-brief reads the same files, so it never says anything else.
+none. A tool's row and size on the wall is how many of the eight products
+list it in their `stack`. Countable project metrics are live (see "Live
+project numbers"); static ones that can grow use floors ("~800"). The brief
+reads the same files, so it never says anything else.
 
 Each product's commit and PR counts (`contributions` in `lib/projects.ts`)
 are a snapshot, refreshed live when a token is set (see "Live project

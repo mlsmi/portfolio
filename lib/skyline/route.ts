@@ -20,6 +20,9 @@ export type Place = {
   flight: number;
 };
 
+/** A link to a section stops at a whole pixel, a fraction of one short of it: that is there. */
+const NEARLY = 1;
+
 export function locate(beats: Beat[], y: number): Place {
   for (let at = 0; at < beats.length; at++) {
     const { enter, leave } = beats[at];
@@ -27,7 +30,7 @@ export function locate(beats: Beat[], y: number): Place {
       return { at, hold: leave > enter ? clamp01((y - enter) / (leave - enter)) : 0, flight: 0 };
     }
     const next = beats[at + 1].enter;
-    if (y < next) return { at, hold: 1, flight: (y - leave) / (next - leave) };
+    if (y <= next - NEARLY) return { at, hold: 1, flight: (y - leave) / (next - leave) };
   }
   return { at: 0, hold: 0, flight: 0 };
 }
@@ -65,18 +68,23 @@ export function ramp(t: number, from: number, to: number): number {
   return smooth((t - from) / (to - from));
 }
 
-/**
- * How far each of `count` screens is up and lit, given which are on at
- * this beat and the next. The ones a flight is heading for rise and light
- * up first; the ones it leaves go dark only then, and are gone before the
- * next words come up. So both pictures stand in the city half way.
- */
+/** When things go and others come, as [from, to] in shares of a flight. */
+export type Cue = Record<"dims" | "sinks" | "rises" | "lights", readonly [number, number]>;
+
+/** The next screens are up before the last are gone. Those go down with their light on, and are out before the next title crosses them. */
+export const SCREENS: Cue = { rises: [0, 0.34], lights: [0.04, 0.36], dims: [0.12, 0.34], sinks: [0.04, 0.34] };
+/** Set pieces share the floor in front of the screens: one is gone before the next comes up. */
+export const PROPS: Cue = { dims: [0.14, 0.34], sinks: [0.04, 0.34], rises: [0.34, 0.68], lights: [0.34, 0.6] };
+
+/** How far each of `count` screens is up and lit, given which are on at this beat and the next. */
 export function screenState(
   count: number,
   here: ReadonlySet<number>,
   next: ReadonlySet<number>,
   flight: number,
+  cue: Cue = SCREENS,
 ): { risen: number[]; power: number[] } {
+  const by = ([from, to]: readonly [number, number]) => ramp(flight, from, to);
   const risen: number[] = [];
   const power: number[] = [];
   for (let i = 0; i < count; i++) {
@@ -86,11 +94,11 @@ export function screenState(
       risen.push(1);
       power.push(1);
     } else if (now) {
-      power.push(1 - ramp(flight, 0.36, 0.68));
-      risen.push(1 - ramp(flight, 0.48, 0.78));
+      power.push(1 - by(cue.dims));
+      risen.push(1 - by(cue.sinks));
     } else if (then) {
-      risen.push(ramp(flight, 0, 0.34));
-      power.push(ramp(flight, 0.06, 0.44));
+      risen.push(by(cue.rises));
+      power.push(by(cue.lights));
     } else {
       risen.push(0);
       power.push(0);

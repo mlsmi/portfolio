@@ -38,10 +38,15 @@
   background: rgb(2 4 9 / 0.7);
 }
 
-/* The page behind it does not scroll, and keeps its width. */
+/* The page behind it does not scroll, and keeps its width: the scrollbar's
+   room stays, where it had any (data-bar, components/site-header.tsx). */
 html:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
+}
+
+html[data-bar="none"]:has(dialog[open]) {
+  scrollbar-gutter: auto;
 }
 
 .sheet-head {
@@ -104,6 +109,7 @@ html:has(dialog[open]) {
   color: #b3bfcf;
   font-size: 0.9375rem;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .sheet-part .story {

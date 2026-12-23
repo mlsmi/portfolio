@@ -6,12 +6,12 @@ import { Trailer } from "@/components/trailer";
 import type { ShownProject } from "@/lib/live";
 
 /**
- * How a product is staged. Its picture on a screen, large (`screen`) or as
- * a low band over its drawing (`band`); or built out of its own data, as
- * the wheel of the admin's parts or the model of a game's world, which has
- * the screen behind it (lib/skyline/pieces.ts).
+ * How a product is staged: its picture on one large screen, or built out of
+ * its own data (lib/skyline/pieces.ts). A tower over its screen with a
+ * window for every companion, the wheel of an admin's parts, a floor of
+ * tiles that sort themselves, or the model of a game's world.
  */
-export type Look = "screen" | "band" | "wheel" | "valley";
+export type Look = "screen" | "tower" | "wheel" | "field" | "valley";
 
 /**
  * One product, one stop on the camera's route: its screen stands in the
@@ -20,14 +20,22 @@ export type Look = "screen" | "band" | "wheel" | "valley";
  * product's own data.
  */
 export function Stop({ project, side, look, children }: { project: ShownProject; side: "left" | "right"; look: Look; children?: ReactNode }) {
-  const built = look === "wheel" || look === "valley" ? look : undefined;
+  const built = look === "screen" ? undefined : look;
+  // The tower's one button belongs to the picture, so it comes before the words.
+  const drawing = children ? <div className="stop-artefact beat-copy front">{children}</div> : null;
   return (
     <section id={project.slug} data-beat="stop" data-side={side} data-look={look} aria-labelledby={`${project.slug}-heading`} className="beat stop">
       <article data-pin className="pin stop-pin">
-        <div data-world-stage={built ? "" : undefined} data-world-piece={built} className="stop-screen">
+        <div
+          data-world-stage={built ? "" : undefined}
+          data-world-piece={built}
+          data-count={look === "tower" ? project.metrics[0].value.replace(/\D/g, "") : undefined}
+          className="stop-screen"
+        >
           <Screen project={project} share={look === "screen" ? 0.6 : 0.52} />
         </div>
-        <div className="stop-copy beat-copy cascade front">
+        {look === "tower" ? drawing : null}
+        <div data-world-dry="words" className="stop-copy beat-copy cascade front">
           <h3 id={`${project.slug}-heading`} className="display herald">
             {project.name}
           </h3>
@@ -43,7 +51,7 @@ export function Stop({ project, side, look, children }: { project: ShownProject;
           <Metrics project={project} />
           <Story project={project} />
         </div>
-        {children ? <div className="stop-artefact beat-copy front">{children}</div> : null}
+        {look === "tower" ? null : drawing}
       </article>
     </section>
   );

@@ -1,3 +1,4 @@
+import { Down } from "@/components/arrows";
 import type { ShownProject } from "@/lib/live";
 import { SITE } from "@/lib/site-config";
 import { numberWord } from "@/lib/words";
@@ -18,7 +19,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
               {numberWord(projects.length)} products, all in production
             </h2>
             <p data-world-dry className="scene-text">
-              {numberWord(solo)} of them I built solo, end to end. On AI Angels and its admin I lead a three-person team. The product
+              {numberWord(solo)} of them I&nbsp;built solo, end to end. On AI Angels and its admin I&nbsp;lead a three-person team. The product
               repositories are private, but you can read{" "}
               <a href={SITE.sourceUrl} target="_blank" rel="noopener noreferrer" className="link">
                 the code of this city
@@ -37,6 +38,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
                 <a href={`#${project.slug}`} data-world-link={i}>
                   <span className="display">{project.name}</span>
                   <span>{project.kind}</span>
+                  <Down />
                 </a>
               </li>
             ))}

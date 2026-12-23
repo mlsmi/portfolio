@@ -17,7 +17,10 @@
   --line-strong: rgb(148 163 184 / 0.28);
 
   --ink: #e7edf6;
-  --muted: #93a1b5;
+  --muted: #a3afc1;
+  /* Captions and side notes: one size where there is room for it. */
+  --small: 0.8125rem;
+  --note: 0.875rem;
   --faint: #5e6b80;
 
   --accent: #67e0f4;
@@ -34,6 +37,19 @@
   --heat-2: rgb(103 224 244 / 0.42);
   --heat-3: rgb(103 224 244 / 0.68);
   --heat-4: #67e0f4;
+}
+
+@media (min-width: 64rem) and (min-height: 52rem) {
+  :root {
+    --small: 0.875rem;
+    --note: 0.9375rem;
+  }
+}
+
+@media (min-width: 80rem) and (min-height: 52rem) {
+  :root {
+    --small: 0.9375rem;
+  }
 }
 
 @theme inline {
@@ -123,6 +139,11 @@ html {
 
   &:hover {
     color: var(--accent);
+  }
+
+  /* More for a finger to hit than there is to see. On text in a line this moves nothing. */
+  @media (pointer: coarse) {
+    padding-block: 0.75rem;
   }
 }
 

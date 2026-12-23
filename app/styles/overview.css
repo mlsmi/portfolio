@@ -1,6 +1,6 @@
 .overview {
-  --hold: 18svh;
-  --lap: 42;
+  --hold: 10svh;
+  --lap: 56;
 }
 
 .overview-pin {
@@ -12,11 +12,11 @@
   .world[data-live="full"] .overview-pin::before {
     background: linear-gradient(
       to bottom,
-      rgb(var(--shade) / 0.72) 40svh,
-      rgb(var(--shade) / 0.6) calc(40svh + 17rem),
-      rgb(var(--shade) / 0) calc(40svh + 24rem),
-      rgb(var(--shade) / 0) calc(100% - 40svh - 22rem),
-      rgb(var(--shade) / 0.8) calc(100% - 40svh - 15rem)
+      rgb(var(--shade) / 0.72) var(--past),
+      rgb(var(--shade) / 0.6) calc(var(--past) + 17rem),
+      rgb(var(--shade) / 0) calc(var(--past) + 24rem),
+      rgb(var(--shade) / 0) calc(100% - var(--past) - 22rem),
+      rgb(var(--shade) / 0.8) calc(100% - var(--past) - 15rem)
     );
   }
 }
@@ -53,6 +53,7 @@
 }
 
 .index a {
+  position: relative;
   display: grid;
   height: 100%;
   min-height: 3.25rem;
@@ -67,7 +68,7 @@
 }
 
 .index a > .display {
-  font-size: clamp(1.125rem, 5vw, 1.25rem);
+  font-size: clamp(1rem, 4.6vw, 1.25rem);
 }
 
 @media (min-width: 40rem) {
@@ -76,9 +77,24 @@
   }
 }
 
-.index a > span:last-child {
+.index a > span:not(.display) {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
+}
+
+.index svg {
+  position: absolute;
+  top: 0.9375rem;
+  right: 0.125rem;
+  color: var(--muted);
+  transition:
+    color 0.25s,
+    translate 0.25s;
+}
+
+.index a:is(:hover, :focus-visible, [data-on="true"]) svg {
+  color: var(--accent);
+  translate: 0 0.1875rem;
 }
 
 .index a:hover,
@@ -116,7 +132,7 @@
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .overview {
     --hold: 40svh;
-    --lap: 35;
+    --lap: 40;
   }
 
   /* Over the low end of the row, clear of the tall towers. */
@@ -137,7 +153,7 @@
     padding-block: clamp(0.375rem, 1.4svh, 0.875rem);
   }
 
-  .index a > span:last-child {
+  .index a > span:not(.display) {
     font-size: 0.9375rem;
   }
 }

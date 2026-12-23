@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { MESSAGE_PARTS } from "@/lib/cases";
 import { CUT, WORDS, alongLine, cutOff, fresh, step, underway, whole } from "@/lib/failover";
 import { motionPaused, onMotionChange } from "@/lib/motion";
+import { setReply } from "@/lib/reply";
 
 const MODELS = ["Model A", "Model B"];
 /** From each model through the classifier to the reply, in per cent of the drawing. */
@@ -21,10 +22,12 @@ const line = (way: number[], from: number, to: number) =>
  * AI Angels: what happens to a reply when its model fails in the middle of
  * a sentence (lib/failover.ts). Two of them stand ready, one writes, and a
  * safety classifier reads every word on its way. The button cuts off
- * whichever is writing. Server HTML and still pages show how it ends.
+ * whichever is writing. Server HTML and still pages show how it ends; in
+ * the 3D city the same reply lights up a tower (lib/skyline/reply-tower.ts),
+ * and only the sentence and the button are left of this.
  */
 export function Failover() {
-  const view = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const reply = useRef(DONE);
   const moving = useRef(false);
   const presses = useRef(0);
@@ -32,7 +35,7 @@ export function Failover() {
   const stateOf = (i: number) => (cut === i ? "cut" : writes === i ? "on" : "off");
 
   useEffect(() => {
-    const el = view.current;
+    const el = root.current;
     if (!el) return;
     const dots = Array.from(el.querySelectorAll<HTMLElement>("[data-dot]"));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,6 +48,7 @@ export function Failover() {
       last = now;
       const was = reply.current;
       const is = (reply.current = step(was, dt));
+      setReply(is);
       if (is.by !== was.by || is.writes !== was.writes || is.cut !== was.cut) show(is);
       const list = underway(is);
       dots.forEach((dot, i) => {
@@ -67,6 +71,7 @@ export function Failover() {
       } else if (visible) {
         dots.forEach((dot) => (dot.hidden = true));
         show((reply.current = whole()));
+        setReply(reply.current);
       }
     };
     const seen = new IntersectionObserver(([entry]) => {
@@ -85,20 +90,20 @@ export function Failover() {
   const press = () => {
     reply.current = moving.current ? cutOff(reply.current, true) : whole(ELSEWHERE[presses.current++ % ELSEWHERE.length]);
     show(reply.current);
+    setReply(reply.current);
   };
 
   return (
-    <div className="artefact failover">
-      <div className="artefact-head">
+    <div ref={root} className="artefact failover">
+      <div data-world-dry className="artefact-head">
         <p className="artefact-title">
-          When a model fails mid-sentence <span className="artefact-aside">A diagram</span>
+          When a model fails mid-sentence, the other goes on from the same word. <span className="artefact-aside">A diagram</span>
         </p>
         <button type="button" className="button" onClick={press}>
           Cut it off
         </button>
       </div>
       <div
-        ref={view}
         role="img"
         aria-label="A diagram. Two models stand ready, one writes the reply, and a safety classifier reads every word on its way. When the one that writes is cut off, the other goes on from the same word."
         className="failover-view"

@@ -1,5 +1,5 @@
 import { type CalendarCell, shortDate } from "@/lib/github/calendar";
-import { type Shot, type Tower, clamp01, project } from "@/lib/skyline/camera";
+import { type Shot, type Tower, type Vec3, clamp01, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { drops } from "@/lib/skyline/labels";
 import { ramp } from "@/lib/skyline/route";
 
@@ -41,12 +41,16 @@ const put = (el: HTMLElement, shows: number, x = 0, y = 0) => {
 
 /**
  * The page's own words that hang on the picture: the hero name standing
- * behind the towers, the flags on single days, the ride's ticker, the names
- * at the screens, the marks on the set pieces and the buttons that stand
- * under their screens (data-world-under).
+ * behind the towers, the last section's words at the end of the city
+ * (`stays`: the stylesheet holds them in the window until the page has
+ * come up to them), the flags on single days, the ride's ticker, the names
+ * at the screens, the marks on the set pieces, and what stands under
+ * something in the city: a product's button under its screen, a count under
+ * its tiles (data-world-under, a screen's number or a set piece's place).
  */
-export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], still: boolean) {
+export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCell[], { still, stays }: { still: boolean; stays: boolean }) {
   const name = find<HTMLElement>(world, "name");
+  const sign = stays && !still ? find<HTMLElement>(world, "sign") : null;
   const ticker = { day: find<HTMLElement>(world, "day"), count: find<HTMLElement>(world, "count"), sum: find<HTMLElement>(world, "sum") };
   const flags = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-flag]")).map((el) => {
     const i = cells.findIndex((c) => c.date === el.dataset.worldFlag);
@@ -56,7 +60,13 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   const shelf = find<HTMLElement>(stage, "marks");
   let ends = "";
   const labels = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-label]"));
-  const under = Array.from(world.querySelectorAll<HTMLElement>("[data-world-under]"), (el) => ({ el, left: 0, x: NaN }));
+  const under = Array.from(world.querySelectorAll<HTMLElement>("[data-world-under]"), (el) => ({
+    el,
+    what: el.dataset.worldUnder ?? "",
+    scene: el.closest("[data-beat]"),
+    left: 0,
+    x: NaN,
+  }));
   const lengths = labels.map(() => 0);
   /** How far down each name hangs from its place, to stay clear of the others. */
   const down = labels.map(() => 0);
@@ -64,6 +74,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   cells.reduce((n, c) => (running.push(n + c.count), n + c.count), 0);
   /** Where the ride's words stand, and until when; no flag may cross them. */
   let taken: Array<{ right: number; top: number; bottom: number; until: number }> = [];
+  /** The hero's small print, which its one flag has to stay under. */
+  const print = world.querySelector<HTMLElement>("[data-beat='hero'] [data-world-dry]");
+  let printed = { left: 0, right: 0, bottom: 0 };
 
   return {
     measure(route: Plan) {
@@ -78,6 +91,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const until = Number(el.parentElement?.dataset.worldWords || 1);
         return { right: box.right + 16, top: box.top - pin - 12, bottom: box.bottom - pin + 12, until };
       });
+      if (print) printed = { left: print.offsetLeft - 16, right: print.offsetLeft + print.offsetWidth + 16, bottom: print.offsetTop + print.offsetHeight + 14 };
       for (const mark of marks) mark.half = (mark.el.firstElementChild as HTMLElement).offsetWidth / 2 + 8;
       if (name && !still) name.style.top = `${(route.name.y - name.offsetHeight).toFixed(1)}px`;
       labels.forEach((el, i) => (lengths[i] = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.offsetWidth));
@@ -105,6 +119,16 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         name.style.visibility = gone >= 1 ? "hidden" : "visible";
       }
 
+      if (sign && route.sign && (here.kind === "finale" || next?.kind === "finale")) {
+        const { anchor } = route.sign;
+        const there = here.kind === "finale";
+        const p = project(vp, anchor, width, height);
+        // Once there they scroll like the page, and only sway with the city.
+        const at = there ? project(viewProjection(toPose(seen), width / height), anchor, width, height) : route.sign;
+        const off = there ? Math.min(0, here.el.getBoundingClientRect().top) : 0;
+        if (p.w > 1) sign.style.transform = `translate3d(${(p.x - at.x).toFixed(2)}px, ${(p.y - off - at.y).toFixed(2)}px, 0) scale(${(at.w / p.w).toFixed(4)})`;
+      }
+
       // One flag at a time: the one nearest to where the ride is.
       const riding = here.kind === "ride" ? 1 : next?.kind === "ride" ? 0 : -1;
       const past = (i: number) => Math.abs(seen.target[0] + 2 - (towers[i]?.x ?? Infinity));
@@ -113,7 +137,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const tower = towers[flag.i];
         if (!tower) continue;
         const p = project(vp, [tower.x, tower.height, tower.z], width, height);
-        const turned = p.x + flag.wide > width;
+        const inHero = here.kind === "hero";
+        const meets = (from: number) => inHero && from < printed.right && from + flag.wide > printed.left;
+        const turned = p.x + flag.wide > width || (meets(p.x) && !meets(p.x - flag.wide));
         const from = p.x - (turned ? flag.wide : 0);
         const crosses = taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
         let want = 0;
@@ -126,8 +152,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         flag.shown = still || (want === 0 && riding !== 1) ? want : flag.shown + (want - flag.shown) * (1 - Math.exp(-dt * 12));
         put(flag.el, flag.shown, p.x, p.y);
         flag.el.dataset.turned = String(turned);
-        // Its pole gets shorter before the label could slide under the header.
-        const cut = Math.max(0, CEILING - p.y - flag.rise);
+        // Its pole gets shorter before the label could slide under the header, or over the small print.
+        const cut = Math.max(0, (meets(from) ? printed.bottom : CEILING) - p.y - flag.rise);
         if (Math.abs(cut - flag.cut) > 0.5) flag.el.style.setProperty("--cut", `${(flag.cut = cut).toFixed(1)}px`);
       }
 
@@ -158,19 +184,20 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       } else {
         labels.forEach((el) => put(el, 0));
       }
-      if (here.kind === "stack" || next?.kind === "stack") {
-        under.forEach((item, i) => {
-          const panel = route.panels[i];
-          const x = panel ? project(vp, [panel.x, 0, panel.z], width, height).x - item.left : 0;
-          if (Math.abs(x - item.x) < 0.2) return;
-          item.x = x;
-          item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
-        });
+      for (const item of under) {
+        if (item.scene !== here.el && item.scene !== next?.el) continue;
+        const panel = route.panels[Number(item.what)];
+        const place: Vec3 | null = panel ? [panel.x, 0, panel.z] : crew.place(route, pieces, item.what);
+        const x = place ? project(vp, place, width, height).x - item.left : 0;
+        if (Math.abs(x - item.x) < 0.2) continue;
+        item.x = x;
+        item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
       }
     },
 
     reset() {
       name?.removeAttribute("style");
+      sign?.removeAttribute("style");
     },
   };
 }

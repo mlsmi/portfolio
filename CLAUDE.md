@@ -28,7 +28,8 @@ projects") builds and deploys every commit that lands on it. Changes go:
 
 ## The gate (run before every PR)
 
-CI is not set up; you are the test runner:
+The same runs on every pull request (`.github/workflows/gate.yml`). Run it
+here first:
 
 ```bash
 npm test            # stats, live numbers, calendar, camera, route, set pieces, contact form (node:test)
@@ -37,7 +38,7 @@ npm run typecheck
 npm run build       # route table must show: / and /brief with 1d revalidate, only /api/contact dynamic
 npm start           # then, in another step:
 npm run smoke       # 23 checks against http://localhost:3000
-npm run behave      # the same build in a real browser: keyboard, dialogs, links, no motion/WebGL/JS, print
+npm run behave      # the same build in a real browser: keyboard, dialogs, links, slow displays, no motion/WebGL/JS, print
 ```
 
 ## Where things live
@@ -45,7 +46,8 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
 - All copy and data: `lib/site-config.ts`, `lib/facts.ts`,
   `lib/projects.ts` (8 projects), `lib/notes.ts` (their "All details"),
   `lib/cases/` (the data behind the drawings and set pieces, dated, read by
-  hand from the products' repos), `lib/skills.ts`.
+  hand from the products' repos), `lib/stack.ts` (the tools on the wall and
+  what each does), `lib/skills.ts`.
   `/brief` reads the same files and must keep printing on one A4 page.
   Countable project metrics are `live` (README "Live project numbers"):
   `lib/live/` reads them from each site's public files per build and daily,
@@ -72,8 +74,9 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
   calendar share `lib/github/calendar.ts`. The hero name sits behind the
   canvas, so nothing around it may open a stacking context. After touching
   any of it, check 1440, 1280x720 and 390 wide (also 390x664, an iPhone with
-  Safari's bars out), reduced motion, no WebGL, no JS, and that `/#contact`
-  still lands on the section.
+  Safari's bars out, 844x390, one on its side, and a tablet such as
+  1180x820), reduced motion, no WebGL, no JS, and that `/#contact` still
+  lands on the section.
 - Motion: every animation is reduced-motion gated and stops with the
   header's pause button (`lib/motion.ts`, the CSS variable `--play`). The
   falling drops are an owner request: keep them. Effects are dependency-free

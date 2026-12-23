@@ -12,7 +12,7 @@ export function Ride({ data }: { data: ContributionData }) {
   return (
     <section data-beat="ride" aria-labelledby="ride-heading" className="beat ride">
       <div data-pin className="pin ride-pin front">
-        <div data-world-words="0.37" className="wrap beat-copy cascade ride-copy">
+        <div data-world-words="0.43" className="wrap beat-copy cascade ride-copy">
           <h2 id="ride-heading" className="display scene-title herald">
             Every tower is one day.
           </h2>

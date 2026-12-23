@@ -16,7 +16,9 @@ const PARTS = IMPORT.parts.map((part, p) => {
 
 /**
  * One real import run of aiwizard: a square for every tool it found, by
- * what became of it. Pointing at an outcome singles its squares out.
+ * what became of it. Pointing at an outcome singles its squares out. In the
+ * 3D city they are tiles on the floor that sort themselves
+ * (lib/skyline/import-field.ts), and each count stands under its own.
  */
 export function ImportRun() {
   return (
@@ -27,9 +29,9 @@ export function ImportRun() {
           <path key={part.key} d={part.d} data-part={part.key} />
         ))}
       </svg>
-      <dl>
-        {PARTS.map((part) => (
-          <div key={part.key} data-part={part.key}>
+      <dl data-world-dry>
+        {PARTS.map((part, i) => (
+          <div key={part.key} data-part={part.key} data-world-pick={`field:${i}`} data-world-under={`field:${part.key}`}>
             <dt>
               <b>{part.label}</b> <span>{part.why}</span>
             </dt>

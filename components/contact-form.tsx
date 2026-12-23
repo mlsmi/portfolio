@@ -77,7 +77,9 @@ export function ContactForm() {
   const count = () => {
     if (!form.current) return;
     const checked = validate(Object.fromEntries(new FormData(form.current)));
-    setPlot({ floors: checked.values ? FIELDS.length : FIELDS.length - FIELDS.filter((f) => checked.errors[f.name]).length });
+    const floors = checked.values ? FIELDS.length : FIELDS.length - FIELDS.filter((f) => checked.errors[f.name]).length;
+    form.current.dataset.floors = String(floors);
+    setPlot({ floors });
   };
 
   if (status === "sent") {
@@ -136,12 +138,26 @@ export function ContactForm() {
           ) : null}
           {status === "sending" ? "Sending" : "Send message"}
         </button>
+        {/* The city is out of sight on a phone by now, so the tower goes up here too. */}
+        <span aria-hidden className="form-tower">
+          {FIELDS.map((field) => (
+            <i key={field.name} />
+          ))}
+        </span>
         <p role="status" className="form-note">
           {note ? (
             <>
               {note}{" "}
               {note.endsWith(":") ? (
                 <>
+                  {SITE.email ? (
+                    <>
+                      <a href={`mailto:${SITE.email}`} className="link">
+                        {SITE.email}
+                      </a>
+                      ,{" "}
+                    </>
+                  ) : null}
                   <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
                     LinkedIn
                   </a>{" "}

@@ -175,7 +175,7 @@ body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
   .site-now,
   .site-hire {
     padding-inline: 0.5rem;
-    font-size: 0.875rem;
+    font-size: var(--note);
   }
 
   .site-hire {
@@ -199,7 +199,9 @@ body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
   .site-hire {
     margin-left: 0.5rem;
   }
+}
 
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   /* Where the city runs, the bar floats: name and links close up over a
      plate of its own. */
   body:has(.world[data-live="full"]) {
@@ -268,7 +270,7 @@ body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
 
 .menu span {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--note);
   text-align: right;
 }
 

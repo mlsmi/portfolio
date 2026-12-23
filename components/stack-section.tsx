@@ -2,6 +2,7 @@ import { Sheet } from "@/components/sheet";
 import { StackWall } from "@/components/stack-wall";
 import { PROJECTS } from "@/lib/projects";
 import { SKILL_GROUPS } from "@/lib/skills";
+import { TOOLS } from "@/lib/stack";
 
 const PRODUCTS = PROJECTS.map(({ slug, name, short, stack }) => ({ slug, name: short ?? name, stack }));
 
@@ -15,7 +16,7 @@ export function StackSection() {
             <h2 id="stack-heading" className="display scene-title herald">
               Stack
             </h2>
-            <p className="scene-text">Everything here runs in production. The bigger the word, the more of the eight run on it.</p>
+            <p className="scene-text">Everything here runs in production. The number says in how many of the eight.</p>
             <div>
               <Sheet id="skills" title="Skills, by field" opener="All skills, by field">
                 {SKILL_GROUPS.map((group) => (
@@ -31,7 +32,7 @@ export function StackSection() {
               </Sheet>
             </div>
           </div>
-          <StackWall products={PRODUCTS} />
+          <StackWall tools={TOOLS} products={PRODUCTS} />
         </div>
       </div>
     </section>

@@ -8,7 +8,7 @@ export function Run() {
   return (
     <section data-beat="run" aria-labelledby="run-heading" className="beat run">
       <div data-pin className="pin run-pin">
-        <div className="run-copy beat-copy cascade front">
+        <div data-world-dry="words" className="run-copy beat-copy cascade front">
           <h4 id="run-heading" className="display scene-title herald">
             The server drives every run again
           </h4>
@@ -18,7 +18,7 @@ export function Run() {
           </p>
         </div>
         <div aria-hidden data-world-stage className="run-stage" />
-        <div className="run-tape beat-copy front">
+        <div data-world-dry className="run-tape beat-copy front">
           <RunTape />
         </div>
       </div>

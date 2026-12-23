@@ -18,12 +18,16 @@ export function Hero({ data }: { data: ContributionData }) {
       AI&nbsp;Angels
     </a>
   );
-  // `more` is left out where a phone's window is too low for it; the sections say it again.
+  // `brief` says the same where a phone's window is too low for the whole of it.
   const proof = [
-    { value: String(PROJECTS.length), label: "products in production, six of them built solo" },
-    { value: data.totalLastYear.toLocaleString("en-US"), label: "GitHub contributions in a year", more: ", my agents\u2019 included" },
-    { value: "130k+", label: <>pages indexed on {angels}</>, more: ", where I lead engineering" },
-    { value: "~4,000", label: "clicks from Google a day", more: <>, on {angels} too</> },
+    { value: String(PROJECTS.length), label: "products in production, six of them built solo", brief: "products live, six built solo" },
+    {
+      value: data.totalLastYear.toLocaleString("en-US"),
+      label: "GitHub contributions in a year, my agents\u2019 included",
+      brief: "contributions a year, agents included",
+    },
+    { value: "130k+", label: <>pages indexed on {angels}, where I&nbsp;lead engineering</>, brief: <>pages indexed on {angels}</> },
+    { value: "~4,000", label: <>clicks from Google a day, on {angels} too</>, brief: <>Google clicks a day, {angels}</> },
   ];
 
   return (
@@ -39,7 +43,7 @@ export function Hero({ data }: { data: ContributionData }) {
             <span className="hero-role front">{SITE.role}</span>
           </h1>
           <p className="hero-pitch front">
-            I ship full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D games. Then I get them found,
+            I ship full-stack products with agentic AI: consumer apps, admin platforms, LLM pipelines and 3D games. Then I&nbsp;get them found,
             on search engines and in LLMs.
           </p>
         </div>
@@ -55,8 +59,8 @@ export function Hero({ data }: { data: ContributionData }) {
           {proof.map((fact) => (
             <div key={fact.value}>
               <dt>
-                {fact.label}
-                {fact.more ? <span className="hero-more">{fact.more}</span> : null}
+                <span className="hero-label">{fact.label}</span>
+                <span className="hero-brief">{fact.brief}</span>
               </dt>
               <dd className="display">{fact.value}</dd>
             </div>

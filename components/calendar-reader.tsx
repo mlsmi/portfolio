@@ -26,12 +26,12 @@ export type ProductDays = { slug: string; name: string; from: string; counts: nu
 type Tip = { x: number; y: number; text: string };
 
 /**
- * Reads the calendar out: a count for the day under the pointer, a tap or
- * a keyboard step. Under it the same weeks by product, one row each, on
- * the calendar's own columns (on a phone just their names); pointing at a
- * product or picking it lights the days its repository took commits. The
- * squares come from the pointer's own position, so the SVG needs no
- * element per day.
+ * Reads the calendar out: a count for the day under the pointer or a tap,
+ * and for the keyboard and screen readers a slider that goes through the
+ * days. Under it the same weeks by product, one row each, on the calendar's
+ * own columns (on a phone just their names); pointing at a product or
+ * picking it lights the days its repository took commits. The squares come
+ * from the pointer's own position, so the SVG needs no element per day.
  */
 export function CalendarReader({
   days: packed,
@@ -48,6 +48,8 @@ export function CalendarReader({
   const [tip, setTip] = useState<Tip | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
+  /** The day the slider stands on, or null before it has moved. */
+  const [day, setDay] = useState<number | null>(null);
   const at = useRef(-1);
 
   const { cells, halves, commits, rows } = useMemo(() => {
@@ -102,6 +104,12 @@ export function CalendarReader({
     });
   }, [lit, cells, halves]);
 
+  const textOf = (index: number) => {
+    if (!product) return tipText(cells[index]);
+    const n = lit?.get(index);
+    return `${n ? `${n.toLocaleString("en-US")} ${n === 1 ? "commit" : "commits"}` : "No commits"} on ${longDate(cells[index].date)}`;
+  };
+
   const show = (index: number) => {
     const cell: CalendarCell | undefined = cells[index];
     at.current = cell ? index : -1;
@@ -114,11 +122,23 @@ export function CalendarReader({
       mark.setAttribute("x", String(half.gutter + (cell.week - half.first) * PITCH));
       mark.setAttribute("y", String(TOP_GUTTER + cell.row * PITCH));
       const box = mark.getBoundingClientRect();
-      const n = lit?.get(index);
-      const text = product ? `${n ? `${n.toLocaleString("en-US")} ${n === 1 ? "commit" : "commits"}` : "No commits"} on ${longDate(cell.date)}` : tipText(cell);
-      setTip({ x: Math.min(Math.max(box.left + box.width / 2, 120), window.innerWidth - 120), y: box.top - 8, text });
+      setTip({ x: box.left + box.width / 2, y: box.top - 8, text: textOf(index) });
     });
     if (!cell) setTip(null);
+  };
+
+  /** Centred over its square, but never past the window's edge. */
+  const settle = (el: HTMLDivElement | null) => {
+    if (!el || !tip) return;
+    const half = el.offsetWidth / 2 + 8;
+    el.style.left = `${Math.max(half, Math.min(tip.x, document.documentElement.clientWidth - half))}px`;
+  };
+
+  const last = cells.length - 1;
+  const read = (index: number) => {
+    if (!cells[index]) return;
+    setDay(index);
+    show(index);
   };
 
   const under = (event: React.PointerEvent): number => {
@@ -157,9 +177,6 @@ export function CalendarReader({
     <div>
       <div
         ref={root}
-        tabIndex={0}
-        role="group"
-        aria-label="Contributions by day. Use the arrow keys to read a day."
         data-picked={product ? "true" : undefined}
         className="calendar-reader"
         onPointerMove={(e) => {
@@ -174,16 +191,26 @@ export function CalendarReader({
           if (e.pointerType === "touch") show(under(e));
         }}
         onContextMenu={(e) => e.preventDefault()}
-        onBlur={() => show(-1)}
-        onKeyDown={(e) => {
-          const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];
-          if (step === undefined) return;
-          e.preventDefault();
-          const next = at.current < 0 ? cells.length - 1 : at.current + step;
-          if (cells[next]) show(next);
-        }}
       >
         {children}
+        <input
+          type="range"
+          className="calendar-keys"
+          aria-label="Read one day. Left and right go by week, up and down by day."
+          aria-valuetext={textOf(day ?? last)}
+          min={0}
+          max={last}
+          value={day ?? last}
+          onChange={(e) => read(Number(e.target.value))}
+          onFocus={() => read(day ?? last)}
+          onBlur={() => show(-1)}
+          onKeyDown={(e) => {
+            const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];
+            if (step === undefined) return;
+            e.preventDefault();
+            read((day ?? last) + step);
+          }}
+        />
       </div>
       <div className="calendar-tools calendar-label" style={{ "--gutter-share": (LEFT_GUTTER / width).toFixed(4) } as React.CSSProperties}>
         <div className="picks" role="group" aria-label="Light the days one product took commits" data-any={product ? "true" : undefined}>
@@ -214,7 +241,8 @@ export function CalendarReader({
             </>
           ) : (
             <>
-              <span className="picks-hint">The same weeks, by product. </span>Pick one to light its days
+              <span className="picks-hint">The same weeks, by product. </span>
+              <span className="picks-ask">Pick one to light its days</span>
             </>
           )}
         </p>
@@ -222,7 +250,7 @@ export function CalendarReader({
       </div>
       {tip
         ? createPortal(
-            <div role="status" className="calendar-tip" style={{ left: tip.x, top: tip.y }}>
+            <div ref={settle} aria-hidden className="calendar-tip" style={{ top: tip.y }}>
               {tip.text}
             </div>,
             document.body,

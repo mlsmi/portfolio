@@ -1,7 +1,7 @@
 /* What the products run on, over the row of their screens. */
 .stack {
-  --hold: 20svh;
-  --lap: 38;
+  --hold: 24svh;
+  --lap: 54;
 }
 
 .stack-pin {
@@ -32,50 +32,76 @@
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 
-/* Ranked: the more products run on it, the bigger it is set. */
+/* One row for each number of products, and the more of them, the bigger. */
 .wall {
-  --step: clamp(0.875rem, min(1.55vw, 2.45svh), 2rem);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 calc(var(--step) * 0.9);
+  --step: clamp(0.75rem, min(1.5vw, 2.4svh), 1.875rem);
+  display: grid;
+  align-content: start;
   font-size: var(--step);
 }
 
-.wall li {
-  line-height: 1;
-  padding-block: 0.09em;
+.tier {
+  display: grid;
+  grid-template-columns: calc(var(--step) * 2.6) minmax(0, 1fr);
+  align-items: baseline;
+  line-height: 1.12;
+}
+
+.tier > p {
+  color: #5d6d86;
+}
+
+.tier ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--step) * 0.85);
+}
+
+.tier[data-tier="0"] {
+  font-size: 3.7em;
+}
+
+.tier[data-tier="1"] {
+  font-size: 3.1em;
+}
+
+.tier[data-tier="2"] {
+  font-size: 2.45em;
+}
+
+.tier[data-tier="3"] {
+  font-size: 2.1em;
+}
+
+.tier[data-tier="4"] {
+  font-size: 1.7em;
+}
+
+.tier[data-tier="5"] {
+  font-size: 1.45em;
+}
+
+.tier button {
   color: #dbe4ef;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
   transition: color 0.3s;
 }
 
-.wall li[data-size="5"] {
-  font-size: 4.2em;
+.tier button[data-on="false"] {
+  color: #94a3b8;
 }
 
-.wall li[data-size="4"] {
-  font-size: 2.9em;
-}
-
-.wall li[data-size="3"] {
-  font-size: 2.05em;
-}
-
-.wall li[data-size="2"] {
-  font-size: 1.5em;
-}
-
-.wall li[data-size="1"] {
-  font-size: 1.15em;
-  letter-spacing: 0;
-}
-
-.wall li[data-on="false"] {
-  color: #8494ab;
-}
-
-.wall li[data-on="true"] {
+.tier button[data-on="true"],
+.tier button:hover {
   color: var(--accent);
+}
+
+.tier button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
 }
 
 /* Dark behind the words, clear over the screens: a narrow window may be
@@ -98,27 +124,24 @@
   }
 }
 
-/* A phone shows what more than one of them runs on. */
-@media (max-width: 47.99rem) {
-  .wall {
-    --step: 0.8125rem;
-  }
-
-  .wall li[data-size="1"] {
-    display: none;
-  }
-}
-
-/* What the row of screens shows right now. */
+/* What it does in one of them. As high as the longest of these, so nothing under it moves. */
 .wall-says {
-  margin-top: clamp(0.5rem, 1.6svh, 1rem);
+  min-height: 5.75rem;
+  margin-top: 0.75rem;
   color: #c3cddb;
-  font-size: clamp(1rem, 1.3vw, 1.25rem);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
-.wall-says b {
+.says-name b {
   color: var(--accent);
   font-weight: 600;
+}
+
+.says-name span {
+  margin-left: 0.25rem;
+  font-size: 1.25rem;
 }
 
 .stack-stage {
@@ -131,8 +154,9 @@
   gap: 0.375rem;
   margin-inline: calc(-1 * var(--gutter));
   overflow-x: auto;
-  padding-inline: var(--gutter);
+  padding-inline: var(--gutter) 3.5rem;
   scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
 }
 
 .stack-products button {
@@ -141,12 +165,29 @@
   border: 1px solid var(--line-strong);
   padding-inline: 0.75rem;
   color: #b3bfcf;
-  font-size: 0.875rem;
+  font-size: var(--note);
   background: rgb(var(--shade) / 0.6);
   cursor: pointer;
   transition:
     color 0.2s,
     border-color 0.2s;
+}
+
+/* From a tablet on there is room for all eight. */
+@media (min-width: 48rem) {
+  .stack-products {
+    margin-inline: 0;
+    overflow: visible;
+    padding: 0;
+    mask-image: none;
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem), (min-width: 48rem) and (max-aspect-ratio: 1/1) {
+  .stack-products button {
+    flex: 1 1 auto;
+    padding-inline: 0.25rem;
+  }
 }
 
 .stack-products button:hover,
@@ -180,11 +221,41 @@
     grid-column: auto;
   }
 
+  .stack-body {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 3rem;
+  }
+
+  .stack-body > :is(.stack-stage, .stack-products) {
+    grid-column: 1 / -1;
+  }
+
+  .wall-says {
+    min-height: 0;
+    align-self: end;
+    margin: 0 0 calc(var(--step, 1rem) * 0.4);
+    font-size: 1.0625rem;
+  }
+
+  .says-name {
+    display: grid;
+    gap: clamp(0.25rem, 1svh, 0.625rem);
+    margin-bottom: clamp(0.5rem, 1.6svh, 1rem);
+  }
+
+  .says-name b {
+    font-size: 1.1875rem;
+  }
+
+  .says-name span {
+    margin-left: 0;
+    font-size: clamp(3rem, min(6.6vw, 11svh), 7.5rem);
+    line-height: 0.9;
+  }
+
   .stack-products {
     flex-wrap: wrap;
-    margin: 0;
-    overflow: visible;
-    padding: 0;
   }
 
   .stack-head .scene-title {

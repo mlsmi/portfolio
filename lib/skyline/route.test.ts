@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, fly, linger, locate, ramp, screenState } from "./route";
+import { type Beat, PROPS, fly, linger, locate, ramp, screenState } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -14,6 +14,7 @@ test("locate holds on a beat, flies between two, and stays at the last", () => {
   assert.deepEqual(locate(BEATS, 0), { at: 0, hold: 0, flight: 0 });
   assert.deepEqual(locate(BEATS, 450), { at: 0, hold: 1, flight: 0.5 });
   assert.deepEqual(locate(BEATS, 900), { at: 1, hold: 0, flight: 0 });
+  assert.deepEqual(locate(BEATS, 899.8), { at: 1, hold: 0, flight: 0 }, "where a link to it stops");
   assert.deepEqual(locate(BEATS, 1400), { at: 1, hold: 0.5, flight: 0 });
   assert.deepEqual(locate(BEATS, 9999), { at: 2, hold: 1, flight: 0 });
 });
@@ -65,7 +66,7 @@ test("fly never dives under the floor", () => {
   for (let t = 0; t <= 1; t += 0.05) assert.ok(toPose(fly(a, a, t, { back: 0.6, climb: -30, swing: 0 })).y > 0.99, `at ${t}`);
 });
 
-test("the next screens rise before they light, and half way both are lit", () => {
+test("the next screens rise before they light, none shines from under the floor, and it is never dark between two", () => {
   const here = new Set([0, 2]);
   const next = new Set([1, 2]);
   const start = screenState(3, here, next, 0);
@@ -73,13 +74,21 @@ test("the next screens rise before they light, and half way both are lit", () =>
   assert.deepEqual(start.risen, [1, 0, 1]);
   for (let t = 0; t <= 1; t += 0.02) {
     const { power, risen } = screenState(3, here, next, t);
-    assert.ok(power[0] + power[1] > 0.99, `dark at ${t}`);
-    assert.ok(risen[0] >= power[0] - 1e-9 && risen[1] >= power[1] - 1e-9, `lit under the floor at ${t}`);
+    assert.ok(power[0] + power[1] > 0.9, `dark at ${t}`);
+    assert.ok(risen[1] >= power[1] - 1e-9, `lit before it is up at ${t}`);
+    assert.ok(risen[0] > 0.01 || power[0] < 0.02, `lit under the floor at ${t}`);
     assert.equal(power[2], 1);
   }
   const end = screenState(3, here, next, 1);
   assert.deepEqual(end.power, [0, 1, 1]);
   assert.deepEqual(end.risen, [0, 1, 1]);
+});
+
+test("two set pieces never stand on the floor at once", () => {
+  for (let t = 0; t <= 1; t += 0.01) {
+    const { risen } = screenState(2, new Set([0]), new Set([1]), t, PROPS);
+    assert.ok(Math.min(...risen) < 0.02, `both up at ${t}`);
+  }
 });
 
 test("lingering slows down around one place, and never turns back", () => {

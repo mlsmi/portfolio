@@ -29,7 +29,7 @@ import { SITE, siteUrl } from "@/lib/site-config";
 export const revalidate = 86400;
 
 /** No two products next to each other are staged the same way. */
-const LOOKS: Record<string, Look> = { marsrally: "screen", aiangels: "band", "aiangels-admin": "wheel", aiwizard: "band", agi: "valley" };
+const LOOKS: Record<string, Look> = { marsrally: "screen", aiangels: "tower", "aiangels-admin": "wheel", aiwizard: "field", agi: "valley" };
 
 /** Each product's own data, drawn. */
 const DRAWINGS = {
@@ -58,6 +58,10 @@ const MARKS: Mark[] = [
   { at: "run:finish", text: "Finish", wide: true },
   { at: "run:refused", strong: "0:31", text: "first check that does not match" },
   { at: "run:lost", strong: "219 m away", text: "where the copy would have ended", wide: true },
+  { at: "tower:a", strong: "Model A", text: "cut off" },
+  { at: "tower:b", strong: "Model B", text: "writes" },
+  { at: "tower:check", strong: "Safety classifier", text: "reads every word", wide: true },
+  { at: "tower:top", text: "A window for every companion", wide: true },
   { at: "valley:start", strong: "Mission District", text: "where everyone starts" },
   { at: "valley:bridge", text: "Golden Gate Bridge", wide: true },
   { at: "valley:alcatraz", strong: "Alcatraz", text: "two of the three bosses" },
@@ -102,7 +106,7 @@ export default async function Home() {
           .filter((p) => p.lead)
           .map((project, i) => (
             <Fragment key={project.slug}>
-              <Stop project={project} side={i % 2 === 0 ? "right" : "left"} look={LOOKS[project.slug] ?? "band"}>
+              <Stop project={project} side={i % 2 === 0 ? "right" : "left"} look={LOOKS[project.slug] ?? "screen"}>
                 {DRAWINGS[project.slug]}
               </Stop>
               {project.slug === "marsrally" ? <Run /> : null}

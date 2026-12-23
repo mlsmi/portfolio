@@ -38,12 +38,12 @@
 .world[data-live="full"] .run-pin::before {
   background: linear-gradient(
     to bottom,
-    rgb(var(--shade) / 0.92) 40svh,
-    rgb(var(--shade) / 0.86) calc(40svh + 14rem),
-    rgb(var(--shade) / 0.62) calc(40svh + 16.5rem),
-    rgb(var(--shade) / 0) calc(40svh + 21rem),
-    rgb(var(--shade) / 0) calc(100% - 40svh - 23rem),
-    rgb(var(--shade) / 0.92) calc(100% - 40svh - 17.5rem)
+    rgb(var(--shade) / 0.92) var(--past),
+    rgb(var(--shade) / 0.86) calc(var(--past) + 14rem),
+    rgb(var(--shade) / 0.62) calc(var(--past) + 16.5rem),
+    rgb(var(--shade) / 0) calc(var(--past) + 21rem),
+    rgb(var(--shade) / 0) calc(100% - var(--past) - 23rem),
+    rgb(var(--shade) / 0.92) calc(100% - var(--past) - 17.5rem)
   );
 }
 
@@ -78,7 +78,7 @@
   grid-template-columns: var(--label) minmax(0, 1fr);
   align-items: center;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1;
 }
 
@@ -128,7 +128,7 @@
   transform: translateX(calc(-100% * var(--at)));
   padding-bottom: 0.25rem;
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }

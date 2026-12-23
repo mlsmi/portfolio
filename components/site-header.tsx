@@ -15,8 +15,9 @@ const SECTIONS = [
   { id: "stack", label: "Stack", what: "What they run on" },
 ];
 
-/** Past this scroll offset (px) the bar gets its plate. */
+/** Past this scroll offset (px) the bar gets its plate, and where the hero's name scrolls with the page before it runs under it. */
 const PLATE_AFTER = 120;
+const PLATE_SOON = 24;
 
 type Stop = { slug: string; name: string; lead: boolean };
 
@@ -60,7 +61,9 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
     let current: HTMLAnchorElement | null = null;
     const sync = () => {
       frame = 0;
-      el.dataset.scrolled = String(window.scrollY > PLATE_AFTER);
+      const name = document.querySelector("[data-world-name]");
+      const soon = window.scrollY > PLATE_SOON && name && getComputedStyle(name).position !== "fixed";
+      el.dataset.scrolled = String(window.scrollY > PLATE_AFTER || Boolean(soon));
       const middle = window.innerHeight * 0.5;
       const at = found.filter(({ section }) => section.getBoundingClientRect().top < middle).pop();
       setNow(at?.label ?? "");
@@ -74,13 +77,19 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(sync);
     };
+    const onResize = () => {
+      const { clientWidth, dataset } = document.documentElement;
+      dataset.bar = window.innerWidth > clientWidth ? "wide" : "none";
+      onScroll();
+    };
+    onResize();
     sync();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [container, rest, home, places]);
 

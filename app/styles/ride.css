@@ -34,7 +34,7 @@
 
 /* The hero's own name has to be out of the way before this one comes. */
 .ride {
-  --hold: 48svh;
+  --hold: 36svh;
   --lap: 15;
 }
 
@@ -89,17 +89,26 @@
 }
 
 /* Darkness for the words to stand on. Every one of these runs on past the
-   window, above and below, and fades there: no edge shows as it scrolls in. */
+   window, above and below, by --past, and fades there: no edge shows as it
+   scrolls in. */
 .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .trio-pin, .stack-pin)::before,
 .world[data-live="full"] .ride-pin::after {
+  --past: 40svh;
   content: "";
   position: absolute;
-  inset: -40svh auto -40svh 50%;
+  inset: calc(-1 * var(--past)) auto calc(-1 * var(--past)) 50%;
   z-index: -1;
   width: 100vw;
   margin-left: -50vw;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent, #000 38svh, #000 calc(100% - 38svh), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--past) * 0.95), #000 calc(100% - var(--past) * 0.95), transparent);
+}
+
+/* Where one makes way like any page, what stands under it has its own words, or a picture. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] :is(.overview-pin, .run-pin)::before {
+    --past: 4rem;
+  }
 }
 
 .world[data-live="full"] .ride-pin::before {
@@ -129,25 +138,25 @@
   .world[data-live="full"] .pin.ride-pin::before {
     animation-range:
       entry 62% entry 96%,
-      contain 28% contain 40%;
+      contain 34% contain 46%;
   }
 
   .world[data-live="full"] .ride-pin .ride-copy > * {
     animation-range:
       entry 72% entry 92%,
-      contain 26% contain 37%;
+      contain 32% contain 43%;
   }
 
   .world[data-live="full"] .ride-pin .ride-copy > .herald {
     animation-range:
       entry 58% entry 95%,
-      contain 26% contain 37%;
+      contain 32% contain 43%;
   }
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .ride {
-    --hold: 110svh;
+    --hold: 76svh;
   }
 
   .world[data-live="full"] .ride-pin::before {

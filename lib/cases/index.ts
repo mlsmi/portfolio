@@ -152,29 +152,29 @@ export const TOWNS: Array<{ name: string; et: string; ruName: string; ru: string
  * buybitcoinsmart's data/tax-research/drafts/G11-LOG.md; Mars Rally's
  * tools/codriver-voice/README.md.
  */
-export const CATCHES: Array<{ claim: string; product: string; caught: string; what: string }> = [
+export const CATCHES: Array<{ said: string; claim: string; caught: string; what: string }> = [
   {
+    said: "Mars Rally's agents said",
     claim: "The leaderboard is done.",
-    product: "Mars Rally Championship",
-    caught: "An audit I asked for",
+    caught: "an audit I asked for",
     what: "None of the agents that built it mentioned that anyone could post a time. Now the server drives every run again before it counts.",
   },
   {
+    said: "An agent's audit of Ilusalong24 said",
     claim: "Unpublish these three branches.",
-    product: "Ilusalong24",
-    caught: "Me",
+    caught: "me",
     what: "All three are real. The rule it has followed since: a second address is not a move unless the salon's own site says so.",
   },
   {
+    said: "buybitcoinsmart's agents said",
     claim: "24 tax guides, fact checked.",
-    product: "buybitcoinsmart",
-    caught: "A second agent, told only to refute",
+    caught: "another agent, told only to refute",
     what: "It struck out 117 more claims that no official page supported. One guide of the 24 was clean.",
   },
   {
-    claim: "501 voice lines, recorded.",
-    product: "Mars Rally Championship",
-    caught: "A speech recogniser",
+    said: "Mars Rally's voice generator said",
+    claim: "501 voice\u00a0lines, recorded.",
+    caught: "a speech recogniser",
     what: "It wrote down what it heard. Four takes said something other than the script, and were recorded again.",
   },
 ];
@@ -186,10 +186,10 @@ export const CATCHES: Array<{ claim: string; product: string; caught: string; wh
  * rules for buybitcoinsmart (scripts/validate-content.ts and rules/).
  */
 export const CHECKS: Array<{ product: string; count: number; what: string }> = [
-  { product: "Mars Rally Championship", count: 1821, what: "tests, from physics to browser" },
+  { product: "Mars Rally", count: 1821, what: "tests, from physics to browser" },
   { product: "aiwizard", count: 1177, what: "test cases" },
   { product: "Ilusalong24", count: 432, what: "test cases" },
-  { product: "Alien Goats Invasion", count: 274, what: "checks on map, economy and races" },
+  { product: "Alien Goats", count: 274, what: "checks on map, economy and races" },
   { product: "buybitcoinsmart", count: 219, what: "rules the content has to pass" },
   { product: "AirdropStop", count: 97, what: "tests and content rules" },
 ];

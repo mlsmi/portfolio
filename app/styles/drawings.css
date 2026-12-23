@@ -21,7 +21,7 @@
 
 .artefact-aside {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   font-weight: 400;
 }
 
@@ -39,7 +39,7 @@
   min-height: 2rem;
   padding-inline: 0.75rem;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   cursor: pointer;
 }
 
@@ -100,14 +100,14 @@
   border: 1px solid var(--line-strong);
   background: #0a0f1b;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1.35;
   text-align: center;
 }
 
 .failover-box b {
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: var(--note);
   font-weight: 600;
 }
 
@@ -183,7 +183,7 @@
   display: grid;
   gap: 0.625rem 1rem;
   margin-top: 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1.4;
 }
 
@@ -205,14 +205,14 @@
 
   .failover .artefact-title {
     margin-bottom: 0.875rem;
-    font-size: 0.875rem;
+    font-size: var(--note);
   }
 
   .failover .button {
     z-index: 2;
     width: 22%;
     padding: 0;
-    font-size: 0.8125rem;
+    font-size: var(--small);
     grid-area: 2 / 1;
     place-self: center start;
   }
@@ -228,7 +228,7 @@
   }
 
   .failover-check b {
-    font-size: 0.8125rem;
+    font-size: var(--small);
   }
 
   .failover-parts > div {
@@ -250,6 +250,128 @@
 @media (min-width: 48rem) {
   .failover-parts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* In the city a tower shows it, the tiles lie on the floor, and the lanes
+   run under the wheel: nothing in a box, and of the first two drawings only
+   the words. Decided without waiting for the script. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+  .world:not([data-flat]) :is(.failover, .import, .crons) {
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+
+  .world:not([data-flat]) :is(.failover-view, .failover-parts, .failover .artefact-aside, .import-squares) {
+    display: none;
+  }
+
+  .world:not([data-flat]) .failover .artefact-head {
+    display: flex;
+    justify-content: start;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+  }
+
+  .world:not([data-flat]) .failover .artefact-title {
+    flex: 0 1 auto;
+    margin: 0;
+    color: #c3cddb;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .world:not([data-flat]) .failover .button {
+    width: auto;
+    padding-inline: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+    .world:not([data-flat]) .failover .artefact-head {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .world:not([data-flat]) .failover .button {
+      flex: none;
+      background: rgb(var(--shade) / 0.8);
+    }
+  }
+
+  /* What became of the tiles, in two columns; why is on the sheet. */
+  @media (max-width: 47.99rem) {
+    .world:not([data-flat]) .import dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem 1.25rem;
+    }
+
+    .world:not([data-flat]) .import dl > div {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    .world:not([data-flat]) .import dt span {
+      display: none;
+    }
+
+    .world:not([data-flat]) .import dl > [data-part="published"] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+    /* Each count under its own tiles (components/skyline/words.ts sets --x). */
+    .world:not([data-flat]) .import dl {
+      position: relative;
+      display: block;
+      height: 5.5rem;
+      font-size: min(var(--small), 0.875rem);
+    }
+
+    .world:not([data-flat]) .import dl > div {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 8.5rem;
+      border: 0;
+      padding: 0;
+      transform: translateX(var(--x, 0));
+    }
+
+    .world:not([data-flat]) .import dl > div:is([data-part="published"], [data-part="known"]) {
+      width: 16rem;
+    }
+
+    .world:not([data-flat]) .import dl > [data-part="empty"] {
+      width: 9.75rem;
+    }
+
+    /* Too close together for more than their names. */
+    @media (max-width: 79.99rem) {
+      .world:not([data-flat]) .import dl {
+        height: 4.5rem;
+      }
+
+      .world:not([data-flat]) .import dl > [data-part="empty"] {
+        width: 6.5rem;
+      }
+
+      .world:not([data-flat]) .import dt span {
+        display: none;
+      }
+    }
+
+    .world:not([data-flat]) .import .artefact-title {
+      order: 1;
+      color: var(--muted);
+      font-weight: 400;
+    }
   }
 }
 
@@ -361,7 +483,7 @@
 .import dl {
   display: grid;
   gap: 0.75rem 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1.35;
 }
 
@@ -465,6 +587,27 @@
     font-size: 1.125rem;
     line-height: 1.2;
   }
+
+  /* In the city there are no squares to stand beside: the counts lose their second line. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-flat]) .import {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .world:not([data-flat]) .import dl {
+      height: 2.625rem;
+    }
+
+    .world:not([data-flat]) .import dl > div {
+      flex-direction: column-reverse;
+      gap: 0.25rem;
+    }
+
+    .world:not([data-flat]) .import dd {
+      font-size: 1.375rem;
+      line-height: 1;
+    }
+  }
 }
 
 /* It counts them in as the section arrives. */
@@ -529,7 +672,7 @@
   gap: 0.625rem;
   border-top: 1px solid var(--line);
   color: #b3bfcf;
-  font-size: 0.8125rem;
+  font-size: var(--small);
   text-align: left;
   cursor: pointer;
   transition:
@@ -561,12 +704,37 @@
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .worldmap {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 2.5rem;
+  }
+
+  .worldmap > svg {
+    width: 20rem;
+  }
+
   .enemies {
     position: relative;
   }
 
-  /* On the picture, under the model it speaks of. */
+  .enemies ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    margin-top: 0.5rem;
+  }
+
+  .enemies button {
+    min-height: clamp(1.75rem, 6svh - 1rem, 2.375rem);
+  }
+
+  /* Under the model, and what it says about it on the picture. */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-flat]) .worldmap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .world:not([data-flat]) .enemies p {
       position: absolute;
       right: 0;
@@ -575,17 +743,23 @@
       text-align: right;
       text-wrap: balance;
     }
-  }
 
-  .enemies ol {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-    margin-top: 0.5rem;
-  }
+    /* As wide as their names need, and the rest shared out. */
+    .world:not([data-flat]) .enemies ol {
+      grid-template-columns: repeat(7, auto);
+      grid-template-rows: repeat(2, auto);
+    }
 
-  .enemies button {
-    min-height: clamp(1.75rem, 6svh - 1rem, 2.375rem);
+    @media (max-width: 75rem) {
+      .world:not([data-flat]) .enemies ol {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(3, auto);
+      }
+
+      .world:not([data-flat]) .enemies button {
+        min-height: 1.75rem;
+      }
+    }
   }
 }
 
@@ -597,9 +771,10 @@
 }
 
 .sources p {
+  text-wrap: balance;
   margin-top: 0.625rem;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
 }
 
 .sources b {
@@ -629,7 +804,7 @@
   border: 1px solid var(--accent);
   padding: 0.125rem 0.625rem;
   color: var(--accent);
-  font-size: 0.875rem;
+  font-size: var(--note);
 }
 
 .quote blockquote {
@@ -646,7 +821,7 @@
 
 .quote figcaption {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
 }
 
 .grammar {
@@ -662,7 +837,7 @@
 }
 
 .grammar thead th {
-  font-size: 0.8125rem;
+  font-size: var(--small);
 }
 
 .grammar th,
@@ -681,6 +856,6 @@
 
 @media (max-width: 90rem) {
   .grammar {
-    font-size: 0.875rem;
+    font-size: var(--note);
   }
 }

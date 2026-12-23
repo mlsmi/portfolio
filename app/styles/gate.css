@@ -1,7 +1,7 @@
 /* Commits fall on the city through a plane of light, one square per test.
    What it stops stands above its story. */
 .gate {
-  --hold: 40svh;
+  --hold: 30svh;
   --lap: 0;
 }
 
@@ -116,7 +116,7 @@
   opacity: 1;
 }
 
-/* What an agent said, struck out, and who struck it. */
+/* What an agent said, and who stopped it. */
 .catches {
   display: grid;
   gap: 1rem 2rem;
@@ -141,58 +141,76 @@
   text-wrap: balance;
 }
 
-.catch-claim s {
-  color: #a9b5c6;
-  text-decoration: none;
-  background: linear-gradient(var(--error), var(--error)) 0 56% / 100% 3px no-repeat;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+.catch-said {
+  margin-bottom: 0.375rem;
+  color: var(--muted);
+  font-size: var(--note);
+  line-height: 1.35;
 }
 
-/* The line is drawn as the claim is read, or, with the gate in view, as
-   the commit hits it (data-hit, components/skyline/skyline.tsx). */
+.catch-claim s {
+  text-decoration: none;
+}
+
+.catch-by {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.catch-by b {
+  margin-right: 0.125rem;
+  background: var(--error);
+  padding: 0.0625rem 0.375rem;
+  color: rgb(var(--shade));
+  font-weight: 600;
+}
+
+/* When its commit hits the gate (data-hit, components/skyline/gatekeeper.ts)
+   a line runs through the claim and leaves again, and who stopped it stays. */
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .world:not([data-live="full"]) .catch-claim s {
-      animation: strike linear both;
-      animation-timeline: view();
-      animation-range: entry 100% cover 46%;
-    }
-  }
-
   .world[data-live="full"] .catch-claim s {
-    transition:
-      background-size 0.5s cubic-bezier(0.3, 0, 0.1, 1),
-      color 0.5s;
+    --strike: max(2px, 0.08em);
+    background: linear-gradient(var(--error), var(--error)) 0 50% / 0% var(--strike) no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 
-  .world[data-live="full"] li[data-hit="false"] s {
-    color: var(--ink);
-    background-size: 0% 3px;
+  .world[data-live="full"] li[data-hit="true"] s {
+    animation: strike 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .world[data-live="full"] .catch-by {
+    transition: clip-path 0.5s 0.35s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+
+  .world[data-live="full"] li[data-hit="false"] .catch-by {
+    clip-path: inset(0 100% 0 0);
+    transition: none;
   }
 }
 
 @keyframes strike {
-  from {
-    background-size: 0% 3px;
+  0% {
+    background-size: 0% var(--strike);
   }
-}
 
-.catch-by {
-  margin-top: 0.5rem;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
+  40%,
+  55% {
+    background-position: 0 50%;
+    background-size: 100% var(--strike);
+  }
 
-.catch-by b {
-  color: var(--accent);
-  font-weight: 600;
-}
+  56% {
+    background-position: 100% 50%;
+    background-size: 100% var(--strike);
+  }
 
-.catch-by span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.875rem;
+  100% {
+    background-position: 100% 50%;
+    background-size: 0% var(--strike);
+  }
 }
 
 .catch-what {
@@ -200,13 +218,13 @@
   color: #b3bfcf;
   font-size: 0.9375rem;
   line-height: 1.55;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .gate {
-    --hold: 36svh;
-    --lap: 35;
+    --hold: 44svh;
+    --lap: 45;
   }
 
   .gate-pin {
@@ -243,6 +261,16 @@
   .catches {
     margin-top: 0;
     padding: 0;
+    grid-template-rows: auto auto auto 1fr;
+    row-gap: 0;
+  }
+
+  /* The four in step, line by line. */
+  .catches li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: normal;
   }
 
   .catch-claim {

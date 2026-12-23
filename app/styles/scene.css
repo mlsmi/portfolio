@@ -41,6 +41,37 @@
   margin-bottom: 0;
 }
 
+/* In a window too low for the flights the city stays, dimmed, behind the
+   rest of the page. */
+@media (prefers-reduced-motion: no-preference) and (max-height: 29.99rem) {
+  @supports (animation-timeline: scroll()) {
+    .world[data-live="still"] .world-view {
+      position: sticky;
+      margin-bottom: -100lvh;
+    }
+
+    .world[data-live="still"] .world-view canvas {
+      animation: recede linear both;
+      animation-timeline: scroll(root);
+      animation-range: 25svh 90svh;
+    }
+
+    .world[data-live="still"] .finale-title {
+      z-index: 3;
+    }
+  }
+
+  .world[data-live="still"] .world-flag {
+    display: none;
+  }
+}
+
+@keyframes recede {
+  to {
+    opacity: 0.2;
+  }
+}
+
 .world[data-flat] .world-view {
   display: none;
 }
@@ -63,13 +94,15 @@
 }
 
 /* A section, the part of it that holds on screen, and for how long.
-   --lap: how much of its way in, in hundredths of the window, it makes
-   while the one before still holds (whose --hold has to be longer). The
-   flight between the two is the rest of it, --leg. */
+   --lap: how much of its way in, in hundredths of the window, it has made
+   (unseen) by the time the one before stops holding. The flight between
+   the two is the rest of it, --leg. --gone: how soon after that the words
+   of the one before are out, in the same measure. */
 .beat {
   --hold: 0svh;
   --lap: 0;
   --leg: calc(100 - var(--lap));
+  --gone: 12;
   position: relative;
   scroll-margin-top: calc(var(--air) * (-5rem - 1px));
 }
@@ -82,6 +115,20 @@
   /* Until the script runs, each slides over the last like a card. */
   .world:not([data-live], [data-flat]) .beat {
     background: var(--bg);
+  }
+
+  /* Not over the foot of the hero, though, which is what a visitor sees
+     first: that card waits for the script, and comes if none does. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-live], [data-flat]) .ride {
+      animation: come-late 1ms 8s backwards;
+    }
+  }
+}
+
+@keyframes come-late {
+  from {
+    visibility: hidden;
   }
 }
 
@@ -121,9 +168,10 @@
 }
 
 /* Between two sections there is only the flight, and the name of what
-   comes next, large, on its way to its place (.herald). The other copy
-   comes up where it will stand, once the camera is nearly there, and is
-   gone before the camera sets off again. The page would carry it along
+   comes next, large, on its way to its place (.herald): it shows once the
+   last screens are dark (SCREENS in lib/skyline/route.ts). The other copy
+   comes up where it will stand from the middle of the flight on, and is
+   gone soon after the camera sets off again. The page would carry it along
    meanwhile, so the pin takes that much back. Whatever has focus is always
    shown, and scrolls like any page. Ranges are shares of the flight. */
 @supports (animation-timeline: view()) {
@@ -150,9 +198,9 @@
       copy-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * (0.62 + var(--n, 0) * 0.04)) * 1%) entry
-        calc((var(--lap) + var(--leg) * (0.88 + var(--n, 0) * 0.025)) * 1%),
-      exit 0% exit calc(18% - var(--n, 0) * 2%);
+      entry calc((var(--lap) + var(--leg) * (0.46 + var(--n, 0) * 0.05)) * 1%) entry
+        calc((var(--lap) + var(--leg) * (0.74 + var(--n, 0) * 0.04)) * 1%),
+      exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
   }
 
   .world[data-live="full"] .pin .herald {
@@ -162,14 +210,24 @@
       copy-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * var(--when, 0.24)) * 1%) entry calc((var(--lap) + var(--leg) * 0.94) * 1%),
-      exit 0% exit 18%;
+      entry calc((var(--lap) + var(--leg) * var(--when, 0.2)) * 1%) entry calc((var(--lap) + var(--leg) * 0.78) * 1%),
+      exit 0% exit calc(var(--gone) * 1%);
   }
 
   .world[data-live="full"] .pin:has(:focus-visible),
   .world[data-live="full"] .beat-copy:focus-within,
   .world[data-live="full"] .cascade:focus-within > * {
     animation: none;
+  }
+}
+
+/* A narrow window has no room beside the words for what comes next, so
+   its flights are short, and its first two sections make way like any page:
+   what they show scrolls off while the next picture comes up under it. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .beat {
+    --gone: 9;
+    --when: 0.22;
   }
 }
 
@@ -182,8 +240,8 @@
       shade-out linear forwards;
     animation-timeline: --beat, --beat;
     animation-range:
-      entry calc((var(--lap) + var(--leg) * 0.4) * 1%) entry calc((var(--lap) + var(--leg) * 0.94) * 1%),
-      exit 0% exit 28%;
+      entry calc((var(--lap) + var(--leg) * 0.3) * 1%) entry calc((var(--lap) + var(--leg) * 0.76) * 1%),
+      exit 0% exit 26%;
   }
 }
 
@@ -218,7 +276,7 @@
 @keyframes herald {
   from {
     opacity: 0;
-    transform: scale(var(--far, 1.75));
+    transform: scale(var(--far, 1.5));
     pointer-events: none;
   }
   20% {
@@ -262,7 +320,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  font-size: 0.875rem;
+  font-size: var(--note);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -356,7 +414,7 @@
   left: 0;
   padding: 0.125rem 0.5rem;
   color: #c3cddb;
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1.35;
   background: rgb(var(--shade) / 0.72);
   transform: translateX(calc(-50% + var(--shift, 0px)));
@@ -461,8 +519,8 @@
 .world-mark[data-world-mark="wheel:hub"] p {
   bottom: auto;
   display: grid;
-  width: calc(var(--unit) * 3.1);
-  height: calc(var(--unit) * 3.1);
+  width: calc(var(--unit) * 3.4);
+  height: calc(var(--unit) * 3.4);
   align-content: center;
   justify-items: center;
   gap: calc(var(--unit) * 0.12);
@@ -470,7 +528,7 @@
   color: #c3cddb;
   font-size: clamp(0.625rem, calc(var(--unit) * 0.215), 1.0625rem);
   line-height: 1.1;
-  background: radial-gradient(closest-side, rgb(var(--shade) / 0.97), rgb(var(--shade) / 0.92) 74%, rgb(var(--shade) / 0));
+  background: radial-gradient(closest-side, rgb(var(--shade) / 0.97) 84%, rgb(var(--shade) / 0));
   transform: translate(-50%, -50%);
 }
 
@@ -483,6 +541,22 @@
 .world-mark[data-world-mark="wheel:hub"] b {
   font-size: 2.5em;
   font-weight: 800;
+}
+
+/* On a phone the hub is hardly larger than its words. */
+@media (max-width: 47.99rem) {
+  .world-mark[data-world-mark="wheel:hub"] p {
+    gap: 0.0625rem;
+    font-size: max(0.625rem, var(--unit) * 0.26);
+  }
+
+  .world-mark[data-world-mark="wheel:hub"] span {
+    gap: 0;
+  }
+
+  .world-mark[data-world-mark="wheel:hub"] b {
+    font-size: 1.9em;
+  }
 }
 
 /* A product's name at the foot of its screen. */

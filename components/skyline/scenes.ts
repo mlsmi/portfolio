@@ -18,10 +18,11 @@ import {
 } from "@/lib/skyline/camera";
 import { type Gate, castToHeight, field, gateCorners, gateShot, hangGate, squareAt } from "@/lib/skyline/gate";
 import { HUB, type Piece } from "@/lib/skyline/pieces";
-import { type Beat, STRAIGHT, type Way, linger } from "@/lib/skyline/route";
+import { type Beat, STRAIGHT, type Way, linger, ramp } from "@/lib/skyline/route";
 
-/** Where the hero name stands: behind the last row of towers. */
-export const NAME_Z = -14;
+/** Where the hero name stands, and the last section's words: behind the last row of towers. */
+const NAME_Z = -14;
+const SIGN_Z = -5.5;
 /** Lens of the hero, and of the landing it ends in. */
 const WIDE_FOV = 24;
 const TALL_FOV = 30;
@@ -43,22 +44,32 @@ const STANDS: Array<[number, number, number, number]> = [
   [36, 11, 0, 7.4],
   [45, 11, 0, 7.4],
 ];
-/** No two flights between the products are the same. */
+/** No two flights between the products are the same. In an upright window they stay close and turn: from far off all of it would be sky. */
 const WAYS: Way[] = [
-  { back: 0.45, climb: 4, swing: 0 }, // down out of the air, from the whole row
+  { back: 0.45, climb: 4, swing: 0, ahead: 0.7 }, // down out of the air, from the whole row
   { back: 0.6, climb: -3, swing: -14 }, // low along the wet floor
-  { back: 1.2, climb: 26, swing: 10 }, // up over the roofs
-  { back: 0.5, climb: 2, swing: -40 }, // round from the side
-  { back: 0.7, climb: 8, swing: 20 },
+  { back: 0.12, climb: 1, swing: 0 }, // a step to the side, along the cable
+  { back: 1, climb: 20, swing: 12 }, // up over the roofs
+  { back: 0.5, climb: 4, swing: -36 }, // round from the side
+];
+const WAYS_TALL: Way[] = [
+  { back: 0.1, climb: 2, swing: 16, ahead: 1 },
+  { back: 0.12, climb: -2, swing: -18, ahead: 1 },
+  { back: 0.12, climb: 1, swing: 8, ahead: 1 },
+  { back: 0.35, climb: 10, swing: 14, ahead: 1 },
+  { back: 0.2, climb: 3, swing: -30, ahead: 1 },
 ];
 /** The gap between a screen's foot and the wet floor. */
 const FOOT = 0.35;
 /** The set pieces (lib/skyline/pieces.ts), in the order the renderer has them. */
-export const PIECES = ["run", "wheel", "valley", "plot"] as const;
+export const PIECES = ["run", "tower", "wheel", "field", "valley", "plot", "cable"] as const;
 export type PieceName = (typeof PIECES)[number];
 export type Pieces = Record<PieceName, Piece>;
-/** The run and the valley lie on the floor in front of their products' screens. */
+/** Each one's number for the renderer. */
+export const PLACE = Object.fromEntries(PIECES.map((name, i) => [name, i])) as Record<PieceName, number>;
+/** The run, the heap that is sorted and the valley lie on the floor in front of their products' screens. */
 const RUN_AT = { wide: [-41.5, 0, 17.2, 0], tall: [-36, 0, 24.5, 0] } as const;
+const FIELD_AT = { wide: [7.2, 0, 16.8, 0], tall: [2, 0, 18.4, 0] } as const;
 const VALLEY_AT = [15, 0, 20.4, 0] as const;
 /** The room under the row of screens for their names, in pixels. */
 const NAMES = 16;
@@ -76,12 +87,14 @@ export type Scene = Beat & {
   shot: (hold: number) => Shot;
   /** The screens that are on. */
   lit: ReadonlySet<number>;
-  /** The set pieces that stand here, by their place in PIECES. The wheel goes with its product's screen instead. */
+  /** Screens that take turns, in that order, and how far along the row of them it is: 0 at the first, 1 at the second. */
+  turns: { order: number[]; at: (hold: number) => number } | null;
+  /** The set pieces that stand here, by their number (PLACE). The wheel goes with its product's screen instead. */
   pieces: ReadonlySet<number>;
   /** How far the air takes their colour. */
   tint: number;
-  /** Its small print over the sky (data-world-dry), and what that goes along with: no rain falls through it. */
-  dry: { on: Element; box: Box } | null;
+  /** Its small print on the picture (data-world-dry), and what that goes along with: no rain falls through it, no light runs behind it. */
+  dry: Array<{ on: Element; box: Box }>;
   /** The first words under its set piece, where some come up over it: the marks on it end above them. */
   floor: Element | null;
   /** How the flight that leads here goes. */
@@ -95,11 +108,16 @@ export type Scene = Beat & {
   hung: { el: HTMLElement; rest: number; over: number; comes: boolean; goes: boolean } | null;
 };
 
+/** Words standing in the city: the middle of their foot, and where in the window and how far away that is at rest. */
+type Sign = { anchor: Vec3; x: number; y: number; w: number };
+
 export type Plan = {
   scenes: Scene[];
   panels: Panel[];
   /** The hero name's place in the world, and where that is at rest. */
-  name: { anchor: Vec3; x: number; y: number; w: number };
+  name: Sign;
+  /** The same for the last section's words, in the view the camera arrives with. */
+  sign: Sign | null;
   fold: [number, number];
   /** The plane the commits have to pass, and where it stops some of them. */
   gate: Gate | null;
@@ -117,6 +135,19 @@ export type City = { weeks: number; towers: Tower[]; peak: Tower; tomorrow: { x:
 
 /** Whether the page has its wide composition (--wide in app/styles/scene.css). */
 export const isWide = (world: HTMLElement) => getComputedStyle(world).getPropertyValue("--wide").trim() === "1";
+
+/** Where on the floor the i-th product's screen stands, or as many widths to the right of its middle. */
+export const footOf = (i: number, right = 0): [number, number] => {
+  const [x, z, turn, width] = STANDS[i % STANDS.length];
+  const [at, , deep] = stood([right * width, 0, 0], [x, 0, z, turn]);
+  return [at, deep];
+};
+
+/** How wide the i-th product's screen is, and how high over the floor its upper edge, given how high it is for its width. */
+export function screenAt(i: number, ratio: number): { width: number; sill: number } {
+  const width = STANDS[i % STANDS.length][3];
+  return { width, sill: FOOT + width * ratio };
+}
 
 /** A point of a set piece, in the world. */
 export function stood([x, y, z]: Vec3, [ax, ay, az, turn]: readonly [number, number, number, number]): Vec3 {
@@ -166,22 +197,25 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     };
   };
 
-  /** Around words that fly in, where they come to rest on their pin, wherever they are right now. */
-  const landed = (words: HTMLElement[]): Scene["dry"] => {
+  /** Where words that fly in come to rest in `on`, wherever they are right now. */
+  const resting = (el: HTMLElement, on: Element): Box => {
+    let [left, top] = [0, 0];
+    for (let at: HTMLElement | null = el; at && at !== on; at = at.offsetParent as HTMLElement | null) {
+      left += at.offsetLeft;
+      top += at.offsetTop;
+    }
+    return { left, top, width: el.offsetWidth, height: el.offsetHeight };
+  };
+  /** The place of some small print on its pin; with "words", around what it holds, where it takes up more room than that. */
+  const landed = (print: HTMLElement): Scene["dry"] => {
+    const words = print.dataset.worldDry === "words" ? (Array.from(print.children) as HTMLElement[]) : [print];
     const shown = words.filter((el) => el.offsetWidth > 0);
-    if (shown.length === 0) return null;
-    const on = pinOf(shown[0], world) ?? world;
-    const edges = shown.map((el) => {
-      let [left, top] = [0, 0];
-      for (let at: HTMLElement | null = el; at && at !== on; at = at.offsetParent as HTMLElement | null) {
-        left += at.offsetLeft;
-        top += at.offsetTop;
-      }
-      return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
-    });
-    const left = Math.min(...edges.map((e) => e.left));
-    const top = Math.min(...edges.map((e) => e.top));
-    return { on, box: { left, top, width: Math.max(...edges.map((e) => e.right)) - left, height: Math.max(...edges.map((e) => e.bottom)) - top } };
+    if (shown.length === 0) return [];
+    const on = pinOf(print, world) ?? world;
+    const boxes = shown.map((el) => resting(el, on));
+    const left = Math.min(...boxes.map((b) => b.left));
+    const top = Math.min(...boxes.map((b) => b.top));
+    return [{ on, box: { left, top, width: Math.max(...boxes.map((b) => b.left + b.width)) - left, height: Math.max(...boxes.map((b) => b.top + b.height)) - top } }];
   };
 
   // ---- the screens ----
@@ -198,14 +232,23 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   // The wheel stands where its product's screen would.
   const wheel = figures.findIndex((el) => el.dataset.worldScreen === "wheel");
   if (wheel >= 0) panels[wheel] = { ...panels[wheel], w: HUB * 2, h: HUB * 2 };
-  const stands: Plan["stands"] = [
-    [...(wide ? RUN_AT.wide : RUN_AT.tall)],
-    wheel >= 0 ? [panels[wheel].x, FOOT + HUB, panels[wheel].z, panels[wheel].turn] : [0, -99, 0, 0],
-    [...VALLEY_AT],
-    [tomorrow.x, 0, tomorrow.z, 0],
-  ];
+  /** At the foot of the screen in the same section, or higher. */
+  const by = (name: PieceName, y: number): Plan["stands"][number] => {
+    const i = figures.findIndex((el) => el.closest(`[data-world-piece="${name}"]`));
+    return i < 0 ? [0, -99, 0, 0] : [panels[i].x, y, panels[i].z, panels[i].turn];
+  };
+  const places: Record<PieceName, Plan["stands"][number]> = {
+    run: [...(wide ? RUN_AT.wide : RUN_AT.tall)],
+    tower: by("tower", 0),
+    wheel: by("wheel", FOOT + HUB),
+    field: [...(wide ? FIELD_AT.wide : FIELD_AT.tall)],
+    valley: [...VALLEY_AT],
+    plot: [tomorrow.x, 0, tomorrow.z, 0],
+    cable: [0, 0, 0, 0],
+  };
+  const stands = PIECES.map((name) => places[name]);
   /** Everything a view of a set piece has to hold. */
-  const reachOf = (name: PieceName) => pieces[name].reach.map((p) => stood(p, stands[PIECES.indexOf(name)]));
+  const reachOf = (name: PieceName) => pieces[name].reach.map((p) => stood(p, places[name]));
   /** All of them in the space a section leaves for the city. */
   const row = (box: Box, angles: { yaw: number; pitch: number; fov: number }) => fitShot(panels.flatMap(panelCorners), box, view, angles);
   const nothing = new Set<number>();
@@ -217,21 +260,23 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const horizon = heroEl && ground ? (ground.getBoundingClientRect().bottom - heroEl.getBoundingClientRect().top) / height : 0.6;
   const span = weeks * SPAN;
   const fov = wide ? WIDE_FOV : TALL_FOV;
-  // The whole year across a wide screen; a tall one frames the months the
-  // towers are in, from far enough back that the name stays clear of them.
-  const shown = wide ? span * 1.02 : Math.min(span, 56);
-  const distance = shown / 2 / (Math.tan((fov * Math.PI) / 360) * aspect) + 4;
-  const target: Vec3 = [wide ? 0 : Math.min(peak.x - 6, (span - shown) / 2), 0, 0];
-  const rest = aim(
-    shot(target, { yaw: wide ? -11 : -16, pitch: wide ? 7 : 8, distance, fov }),
-    [target[0], 0, NAME_Z],
-    { x: 0.5, y: horizon },
-    aspect,
-  );
-  // The name is scaled about the middle of its foot.
+  // The whole year across a wide screen; a tall one frames the months up to
+  // the best day, so that the highest towers stand in the gap beside the name.
+  const across = wide || aspect > 1.3;
+  const lens = across ? WIDE_FOV : TALL_FOV;
+  const shown = across ? span * 1.02 : Math.min(span, 60);
+  const distance = shown / 2 / (Math.tan((lens * Math.PI) / 360) * aspect) + 4;
+  const target: Vec3 = [across ? 0 : peak.x - shown * 0.42, 0, 0];
+  const from = shot(target, { yaw: across ? -11 : -16, pitch: across ? 7 : 8, distance, fov: lens });
+  const rest = aim(from, [target[0], 0, NAME_Z], { x: 0.5, y: horizon }, aspect);
+  if (!across && name) rest.sx = aim(from, [peak.x, 0, peak.z], { x: Math.min(0.955, (name.offsetLeft + name.offsetWidth + width) / 2 / width) }, aspect).sx;
+  /** Words whose foot has its middle here in the window, standing behind the city, that far back. */
+  const standing = (seen: Shot, foot: { x: number; y: number }, z: number): Sign => {
+    const anchor = castToDepth(toPose(seen), foot, view, z);
+    return { anchor, ...foot, w: project(viewProjection(toPose(seen), aspect), anchor, width, height).w };
+  };
   const nameX = name ? name.offsetLeft + name.offsetWidth / 2 : width / 2;
-  const anchor = castToDepth(toPose(rest), { x: nameX, y: horizon * height }, view, NAME_Z);
-  const at = project(viewProjection(toPose(rest), aspect), anchor, width, height);
+  let sign: Sign | null = null;
 
   // ---- the ride ----
   const reach = span / 2 - 6;
@@ -276,12 +321,14 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       enter,
       leave: Math.max(enter, leave),
       lit: nothing,
+      turns: null,
       pieces: nothing,
       tint: 0,
-      dry: landed(Array.from(el.querySelectorAll<HTMLElement>("[data-world-dry]"))),
+      dry: Array.from(el.querySelectorAll<HTMLElement>("[data-world-dry]")).flatMap(landed).slice(0, 2),
       floor: under ? after.firstElementChild : null,
       way: STRAIGHT,
-      hung: holds ? { el: pin, rest: 0, over, comes, goes: false } : null,
+      // Upright, these two make way like any page (app/styles/stop.css).
+      hung: holds ? { el: pin, rest: 0, over, comes, goes: !wide && (kind === "overview" || kind === "run") } : null,
     };
 
     if (kind === "hero") {
@@ -325,6 +372,26 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         });
         continue;
       }
+      const steps = Number(getComputedStyle(el).getPropertyValue("--steps"));
+      if (steps > 1) {
+        // One after the other: the camera goes along the row of them.
+        const shots = here.map((i) => (yaw: number) => fitShot(panelCorners(panels[i]), boxes[i], view, { yaw, pitch: 3.4, fov: 34 }));
+        const [first, last] = [shots.map((from) => from(5)), shots.map((from) => from(-5))];
+        const at = (u: number) => shots.slice(1).reduce((sum, _, i) => sum + ramp(u, (i + 1) / steps - 0.07, (i + 1) / steps + 0.07), 0);
+        scenes.push({
+          ...common,
+          lit: new Set(here),
+          turns: { order: here, at },
+          tint: 0.7,
+          way: { back: 0.4, climb: 9, swing: -12 },
+          shot: (u) => {
+            const along = at(u);
+            const [a, b] = [Math.floor(along), Math.ceil(along)];
+            return mixShot(mixShot(first[a], first[b], along - a), mixShot(last[a], last[b], along - a), u);
+          },
+        });
+        continue;
+      }
       const left = Math.min(...here.map((i) => boxes[i].left));
       const right = Math.max(...here.map((i) => boxes[i].left + boxes[i].width));
       const first = boxes[here[0]];
@@ -346,10 +413,15 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const corners = name === "wheel" ? reachOf(name) : name ? [...panelCorners(subject), ...reachOf(name)] : panelCorners(subject);
       // Turned toward the side the copy is on.
       const side = here.length > 1 || !wide ? 0 : (left + right) / 2 / width > 0.5 ? 1 : -1;
-      const from = (yaw: number, pitch: number) => fitShot(corners, box, view, { yaw: yaw - subject.turn, pitch, fov: wide ? 34 : 40 });
-      const shots = {
-        run: () => rest,
-        plot: () => rest,
+      // Tiles lie close to the counts under them.
+      const sit = name === "field" && wide ? 1 : 0.5;
+      const steep = Math.min(31, Math.max(20, (height - 500) / 13));
+      const from = (yaw: number, pitch: number) => fitShot(corners, box, view, { yaw: yaw - subject.turn, pitch, fov: wide ? 34 : 40 }, sit);
+      const shots: Partial<Record<PieceName, Scene["shot"]>> = {
+        // From low down, so it towers, and from the side its windows go round.
+        tower: wide ? between(from(-19, 5), from(-9, 3)) : between(from(-24, 6), from(-10, 4)),
+        // From above, or a floor full of tiles is a line; a low window has less room for it.
+        field: wide ? between(from(-3, steep), from(3, steep - 3)) : between(from(-12, 42), from(8, 37)),
         wheel: wide ? between(from(-31, 7), from(-13, 4)) : between(from(-26, 6), from(20, 5)),
         // Wide, it turns the way that keeps its near corner off the words under it.
         valley: wide ? between(from(20, 34), from(34, 29)) : between(from(18, 40), from(-8, 34)),
@@ -358,11 +430,12 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         ...common,
         ...(rider ? { leave: top + el.offsetHeight - height * 0.95, hung: { el: rider, rest: parseFloat(getComputedStyle(rider).top) || 0, over: 0, comes: true, goes: true } } : null),
         lit: new Set(here),
-        pieces: name === "valley" ? new Set([PIECES.indexOf(name)]) : nothing,
+        // The cable lies between the wheel and the tower, and stays from the one to the other.
+        pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.cable] : [])]) : nothing,
         // Three colours at once would only make a grey sky.
         tint: here.length > 1 ? 0.3 : 1,
-        way: here.length > 1 ? { back: 0.4, climb: 9, swing: -12 } : wide ? WAYS[here[0] % WAYS.length] : { ...WAYS[here[0] % WAYS.length], ahead: 1 },
-        shot: name ? shots[name] : here.length > 1 ? between(from(1.5, 3.6), from(-1.5, 3)) : wide ? between(from(side * 13.5, 4.6), from(side * 8.5, 3.4)) : between(from(7, 5), from(-5, 5)),
+        way: here.length > 1 ? { back: 0.4, climb: 9, swing: -12 } : (wide ? WAYS : WAYS_TALL)[here[0] % WAYS.length],
+        shot: (name && shots[name]) ?? (here.length > 1 ? between(from(1.5, 3.6), from(-1.5, 3)) : wide ? between(from(side * 13.5, 4.6), from(side * 8.5, 3.4)) : between(from(7, 5), from(-5, 5))),
       });
     } else if (kind === "run" && stage) {
       // The first product's own run: on a wide window its screen stays on behind it.
@@ -371,7 +444,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       scenes.push({
         ...common,
         lit: wide ? new Set([0]) : nothing,
-        pieces: new Set([PIECES.indexOf("run")]),
+        pieces: new Set([PLACE.run]),
         tint: 0.8,
         way: { back: 0.12, climb: 6, swing: -10 },
         shot: wide ? between(from(-9, 30), from(7, 24)) : between(from(-7, 34), from(5, 28)),
@@ -411,27 +484,30 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         aim(shot([tomorrow.x, 0, tomorrow.z], { yaw, pitch, fov: wide ? 30 : 38, distance }), [tomorrow.x, 0, tomorrow.z], foot, aspect);
       // A narrow window has its words across all of it: the camera steps
       // back until the towers cover no more than their feet.
-      const words = pinned(el.querySelector("h2") ?? stage);
+      const words = resting(el.querySelector<HTMLElement>("[data-world-sign]") ?? stage, el);
       const clear = (s: Shot) => {
         const vp = viewProjection(toPose(s), aspect);
         return towers.every((t) => {
           const p = project(vp, [t.x, t.height, t.z], width, height);
-          return p.w <= 0 || p.x < words.left || p.x > words.left + words.width || p.y > words.top - top + words.height * 0.6;
+          return p.w <= 0 || p.x < words.left || p.x > words.left + words.width || p.y > words.top + words.height * 0.6;
         });
       };
       let back = 48;
       while (!wide && back < 130 && !(clear(from(30, 8, back)) && clear(from(24, 7, back * 0.92)))) back += 4;
+      const [first, last] = wide ? [from(27, 7, 34), from(20, 6, 32)] : [from(30, 8, back), from(24, 7, back * 0.92)];
+      sign = standing(first, { x: words.left + words.width / 2, y: words.top + words.height }, SIGN_Z);
       scenes.push({
         ...common,
         enter: top,
         leave: top + el.offsetHeight - height * 0.5,
-        pieces: new Set([PIECES.indexOf("plot")]),
-        way: { back: 0.3, climb: 5, swing: 10 },
-        hung: { el, rest: 0, over: 0, comes: true, goes: true },
-        shot: wide ? between(from(27, 7, 34), from(20, 6, 32)) : between(from(30, 8, back), from(24, 7, back * 0.92)),
+        pieces: new Set([PLACE.plot]),
+        // Straight for the words at the end of the city.
+        way: { back: 0, climb: 3, swing: 0, ahead: 0.7 },
+        hung: { el, rest: 0, over: 0, comes: false, goes: true },
+        shot: between(first, last),
       });
     }
   }
 
-  return { scenes, panels, name: { anchor, x: at.x, y: at.y, w: at.w }, fold: landing?.fold ?? [0, 0], gate, stops, stands, wheel, ride };
+  return { scenes, panels, name: standing(rest, { x: nameX, y: horizon * height }, NAME_Z), sign, fold: landing?.fold ?? [0, 0], gate, stops, stands, wheel, ride };
 }

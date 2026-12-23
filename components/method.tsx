@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 
+import { Out } from "@/components/arrows";
 import { CATCHES, CHECKS } from "@/lib/cases";
+import { OPEN_TO_ANYONE } from "@/lib/facts";
 import { SQUARE, field, shade } from "@/lib/skyline/gate";
 import { AI_TOOLS } from "@/lib/skills";
 
@@ -40,7 +42,7 @@ function Ribbon({ rows, id }: { rows: number; id: string }) {
  * How the work is done. Commits rain on the city and have to pass a plane
  * of light, one square per test (lib/skyline/gate.ts). It stops four, and
  * under each stands what an agent claimed and who found out. Then the same
- * plane from above, counted.
+ * plane from above, counted, and what anyone can look into from outside.
  */
 export function Method() {
   return (
@@ -69,12 +71,12 @@ export function Method() {
           <ol className="catches beat-copy">
             {CATCHES.map((item) => (
               <li key={item.claim} data-world-catch>
+                <p className="catch-said">{item.said}</p>
                 <p className="display catch-claim">
                   <s>{item.claim}</s>
                 </p>
                 <p className="catch-by">
-                  Caught by <b>{item.caught}</b>
-                  <span>{item.product}</span>
+                  <b>Stopped</b> by {item.caught}
                 </p>
                 <p className="catch-what">{item.what}</p>
               </li>
@@ -85,10 +87,25 @@ export function Method() {
       <section data-beat="checks" aria-labelledby="checks-heading" className="beat checks">
         <div data-pin className="pin checks-pin">
           <div className="wrap checks-body">
-            <h3 id="checks-heading" className="checks-total beat-copy cascade">
-              <b className="display herald">{TOTAL.toLocaleString("en-US")}</b>{" "}
-              <span>tests and checks guard the six products I built solo, one square each</span>
-            </h3>
+            <div className="checks-head">
+              <h3 id="checks-heading" className="checks-total beat-copy cascade">
+                <b className="display herald">{TOTAL.toLocaleString("en-US")}</b>{" "}
+                <span>tests and checks guard the six products I&nbsp;built solo, one square each</span>
+              </h3>
+              <div className="checks-open beat-copy">
+                <p>You can look for yourself</p>
+                <ul>
+                  {OPEN_TO_ANYONE.map((item) => (
+                    <li key={item.url}>
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        {item.label}
+                        <Out />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
             <div className="checks-ribbon">
               <Ribbon rows={30} id="wide" />
               <Ribbon rows={48} id="tall" />

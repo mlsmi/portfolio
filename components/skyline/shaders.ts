@@ -34,6 +34,20 @@ vec2 facing(int i, vec2 p) {
   return vec2(max(abs(d.x * c - d.y * s) - uLightAt[i].w * .85, 0.), d.x * s + d.y * c);
 }`;
 
+/** Where small print stands on the picture: nothing small and bright may cross it. */
+const DRY = `
+uniform vec4 uDry[4];  // left, bottom, right, top in pixels
+uniform vec4 uKeep;    // how far to keep off each of the four
+uniform float uSoft;   // how soft their edges are
+float dry() {
+  float kept = 0.;
+  for (int i = 0; i < 4; i++) {
+    vec2 past = max(uDry[i].xy - gl_FragCoord.xy, gl_FragCoord.xy - uDry[i].zw);
+    kept = max(kept, uKeep[i] * (1. - smoothstep(0., uSoft, max(past.x, past.y))));
+  }
+  return kept;
+}`;
+
 /** One box per day. uMirror = -1 draws the city's reflection. */
 export const TOWER_VS = `#version 300 es
 precision highp float;
@@ -181,6 +195,7 @@ uniform vec2 uGlass;  // opacity near the city, far from it
 out vec4 outColor;
 ${HASH}
 ${LIGHTS}
+${DRY}
 /** Traffic: now and then a light runs down a street, trailing its tail. */
 float traffic(float along, float street) {
   float r = hash(vec2(street, 7.3));
@@ -209,7 +224,7 @@ void main() {
   col += cyan * (street * .075 + spill * .34);
   vec2 at = floor(c + .5);
   float cars = max(line.y * traffic(p.x, at.y), line.x * traffic(p.y, at.x + 40.));
-  col += mix(cyan, vec3(.86, .97, 1.), cars) * cars * uBuild * (1. - smoothstep(.2, .7, fade)) * exp(-off * .07) * .8;
+  col += mix(cyan, vec3(.86, .97, 1.), cars) * cars * uBuild * (1. - smoothstep(.2, .7, fade)) * exp(-off * .07) * .8 * (1. - dry());
   for (int i = 0; i < uLights; i++) {
     float h = uLightHue[i].w;
     vec2 f = facing(i, p);
@@ -293,7 +308,9 @@ void main() {
  * Blocks of any size at any angle: the set pieces built from the products'
  * own data (lib/skyline/pieces.ts). uMode says what is read off them:
  * 0 nothing, 1 a run up to uRead, 2 a light going round each ring,
- * 3 the one kind that uRead picks out (-1: all).
+ * 3 the one kind that uRead picks out (-1: all), 4 a reply on its way from
+ * one of two models (reply-tower.ts), 5 a heap that is sorted, uRead of it
+ * so far (import-field.ts).
  */
 export const SOLID_VS = `#version 300 es
 precision highp float;
@@ -306,8 +323,9 @@ layout(location=5) in vec4 iMeta;  // when it goes up, its place, its part, how 
 uniform mat4 uVP;
 uniform vec4 uAt;      // where the piece stands, and its turn
 uniform vec4 uGrown;   // per part: how far it has gone up
-uniform vec4 uSpun;    // per part: how far it has gone round, 0..1
-uniform vec4 uHead;    // where the third part is, and its turn
+uniform vec4 uSpun;    // per part: how far it has gone round, 0..1; of a reply: who writes it, who was cut off
+uniform vec4 uHead;    // where the third part is, and its turn; of a reply: how far each word on its way is; the kind picked out of a heap
+uniform uvec2 uWords;  // a bit for each word of a reply: arrived, and written by the second model
 uniform float uMirror, uTime, uRead, uShine;
 uniform int uMode;
 out vec3 vWorld, vNormal, vLocal;
@@ -326,14 +344,30 @@ void main() {
   int part = int(iMeta.z + .5);
   float t = clamp(uGrown[part] * 1.5 - iMeta.x * .5, 0., 1.);
   float up = 1. - pow(1. - t, 3.);
-  vec3 size = vec3(iSize.x, iSize.y * up, iSize.z);
-  vec3 p = aPos * size, n = aNormal;
-  p.xy = leaned(p.xy, iSize.w);
-  n.xy = leaned(n.xy, iSize.w);
-  p = turned(p, iAt.w);
-  n = turned(n, iAt.w);
+  float turn = iAt.w, lean = iSize.w, tall = iSize.y, solid = iMeta.w;
   vec3 at = iAt.xyz;
+  vec3 ink = iInk.rgb;
   float light = iInk.a;
+  if (uMode == 5) {
+    // Each lies where it came in, and hops home in its turn.
+    float s = clamp(uRead * 1.8 - iMeta.x * .8, 0., 1.);
+    float went = s * s * (3. - 2. * s), home = smoothstep(.62, 1., s);
+    at += vec3(turn, 0., lean) * (1. - went);
+    at.y += sin(went * 3.1416) * (.5 + .9 * fract(iAt.x * 7.3 + iAt.z * 3.1));
+    turn = lean = 0.;
+    tall = mix(.08, tall, home);
+    ink = mix(vec3(.55, .68, .8), ink, home);
+    light = mix(.42, light, home) * (uHead.x < 0. ? 1. : abs(iMeta.y - uHead.x) < .5 ? 1.35 : .24);
+    // Now and then a check goes over what stands.
+    if (iSize.y > .5) light *= 1. + home * .5 * exp(-pow((fract(uTime * .085) * 2.2 - .4 - iMeta.x) * 9., 2.));
+    solid = mix(1., solid, home);
+  }
+  vec3 size = vec3(iSize.x, tall * up, iSize.z);
+  vec3 p = aPos * size, n = aNormal;
+  p.xy = leaned(p.xy, lean);
+  n.xy = leaned(n.xy, lean);
+  p = turned(p, turn);
+  n = turned(n, turn);
   if (uMode == 1) {
     if (part == 2) {
       p = turned(p + at, uHead.w);
@@ -352,6 +386,36 @@ void main() {
     float loose = step(iSize.y, .3);
     at.xz += vec2(sin(uTime * (.3 + seed * .5) + seed * 40.), cos(uTime * (.26 + seed * .4) + seed * 23.)) * .07 * loose;
     light *= uRead < 0. ? 1. : abs(iMeta.y - uRead) < .5 ? 1.8 : .1;
+  } else if (uMode == 4) {
+    // What stands on something goes up and down with it.
+    at.y *= up;
+    vec3 second = vec3(.95, .98, 1.);
+    if (part == 2) {
+      // A word of the reply: dark until it is there, then in its writer's colour.
+      uint word = 1u << uint(iMeta.y + .5);
+      if ((uWords.y & word) != 0u) ink = second;
+      light *= (uWords.x & word) != 0u ? 1. : .09;
+    } else if (part == 1) {
+      bool post = iMeta.y > 9.;
+      // 0 and 1 are the models' own ways, 2 is where both go.
+      float line = post ? iMeta.y - 10. : floor(iMeta.y * .5);
+      float mine = line > 1.5 ? uSpun.x : line;
+      bool cut = line == uSpun.y;
+      float on = mine == uSpun.x ? 1. : 0.;
+      ink = cut ? vec3(.949, .443, .514) : mine < .5 ? iInk.rgb : second;
+      if (post) {
+        light *= line > 1.5 ? .85 : cut ? .7 : .3 + .7 * on;
+      } else {
+        float along = iMeta.y - line * 2.;
+        float words = 0.;
+        for (int i = 0; i < 4; i++) words += exp(-pow((along - uHead[i]) * 34., 2.));
+        light *= cut ? .5 * step(.5, fract(along * 16.)) : .13 + on * (.3 + 1.5 * words);
+      }
+    } else if (iMeta.y >= 0.) {
+      // A window: somebody is always up.
+      float seed = fract(sin(iMeta.y * 12.9898) * 43758.5453);
+      light *= .3 + .8 * smoothstep(-.6, .8, sin(uTime * (.2 + seed * .5) + seed * 40.));
+    }
   }
   p += at;
   if (uMode == 2) {
@@ -367,8 +431,8 @@ void main() {
   vLocal = aPos;
   vSize = size;
   vFace = aNormal;
-  vInk = vec4(iInk.rgb, light * uShine * smoothstep(0., .25, t));
-  vSolid = iMeta.w;
+  vInk = vec4(ink, light * uShine * smoothstep(0., .25, t));
+  vSolid = solid;
   gl_Position = up <= 0. ? vec4(2., 2., 2., 1.) : uVP * vec4(p, 1.);
 }`;
 
@@ -433,19 +497,14 @@ precision highp float;
 in vec2 vUv;
 flat in vec4 vInk;
 uniform float uAlpha;
-uniform vec4 uDry[2];  // where small print stands: left, bottom, right, top in pixels
-uniform vec3 uKeep;    // how far the rain keeps off each of the two, and how soft the edge is
 out vec4 outColor;
-float dry(vec4 box) {
-  vec2 out2 = max(box.xy - gl_FragCoord.xy, gl_FragCoord.xy - box.zw);
-  return 1. - smoothstep(0., uKeep.z, max(out2.x, out2.y));
-}
+${DRY}
 void main() {
   float x = 1. - abs(vUv.x);
   float tail = pow(1. - vUv.y, 2.2);
   float head = smoothstep(.1, 0., vUv.y);
   float a = x * (tail * .55 + head) * vInk.a * uAlpha;
-  a *= 1. - max(uKeep.x * dry(uDry[0]), uKeep.y * dry(uDry[1]));
+  a *= 1. - dry();
   outColor = vec4(mix(vInk.rgb, vec3(.93, 1., 1.), head * .85) * a, a * .5);
 }`;
 
@@ -629,7 +688,8 @@ void main() {
   // the distance to the floor, so the two meet.
   float up = (vUv.y * 2. - 1. - uSky.x) * uSky.y;
   float air = up > 0. ? .66 * exp(-up * 8.) + .34 * exp(-up * 2.6) : 1. - exp(uSky.w / min(up, -1e-4));
-  c += uHaze * air * uSky.z * (1. - s.a * (up > 0. ? .9 : .72)) * (1. - picture);
+  // What stands in it takes on some, less the higher it rises: no step at the horizon.
+  c += uHaze * air * uSky.z * (1. - s.a * mix(.72, .9, smoothstep(0., .3, up))) * (1. - picture);
   s.a = mix(s.a, 1., picture);
   // A breath of grain on the city; in the sky just enough to hide banding.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.0055, .012, s.a) * step(.001, uGlow);

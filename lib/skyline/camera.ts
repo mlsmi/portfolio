@@ -170,12 +170,15 @@ export function panelCorners(p: Panel): Vec3[] {
 /**
  * Stand where `points` just fill `box` (CSS pixels of the view), seen from
  * the given angles: as near as they fit, then the lens slid over the box.
+ * Where the box is higher than they need, `sit` is how far down in it they
+ * are: 0 at its top, 1 on its floor.
  */
 export function fitShot(
   points: Vec3[],
   box: Box,
   view: { width: number; height: number },
   angles: { yaw: number; pitch: number; fov: number },
+  sit = 0.5,
 ): Shot {
   const middle = (i: number) => (Math.min(...points.map((p) => p[i])) + Math.max(...points.map((p) => p[i]))) / 2;
   const target: Vec3 = [middle(0), middle(1), middle(2)];
@@ -197,11 +200,12 @@ export function fitShot(
     else far = distance;
   }
   const b = bounds(far);
+  const spare = Math.max(0, box.height - (b.bottom - b.top));
   return shot(target, {
     ...angles,
     distance: far,
     sx: ((box.left + box.width / 2 - (b.left + b.right) / 2) / view.width) * 2,
-    sy: -((box.top + box.height / 2 - (b.top + b.bottom) / 2) / view.height) * 2,
+    sy: -((box.top + box.height / 2 + spare * (sit - 0.5) - (b.top + b.bottom) / 2) / view.height) * 2,
   });
 }
 

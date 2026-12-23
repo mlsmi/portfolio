@@ -35,6 +35,8 @@ const DROPS = 34;
 const FALL = 34;
 /** As many more fall through the gate while it is there. */
 const SHOWER = 90;
+/** And how many fall on tomorrow's plot, once the camera has arrived there. */
+const GATHER = 12;
 /** The most commits the gate stops (lib/cases CATCHES). */
 const STOPS = 4;
 /** What a commit is coloured by: passed, not looked at yet, stopped. */
@@ -78,7 +80,9 @@ export type Frame = {
   /** 0..1: how much light is in the air at all. */
   air?: number;
   gate?: GateState;
-  /** Where small print stands on the picture, two places at most, and 0..1 how far the rain keeps off it. */
+  /** Commits still to be written: they gather over this plot, 0..1 how far. */
+  gather?: { x: number; z: number; much: number };
+  /** Where small print stands on the picture, four places at most, and 0..1 how far the rain and the floor's lights keep off it. */
   dry?: Array<{ box: Box; much: number }>;
 };
 
@@ -100,8 +104,8 @@ export type GateState = {
   stops: Array<{ x: number; z: number; fallen: number; since: number }>;
 };
 
-/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out. */
-export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3 } as const;
+/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted. */
+export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5 } as const;
 
 /** One set piece (lib/skyline/pieces.ts) as it stands right now. */
 export type PieceState = {
@@ -112,12 +116,14 @@ export type PieceState = {
   at: [number, number, number, number];
   /** Per part, 0..1: how far it has gone up. */
   grown: [number, number, number, number];
-  /** Per part, in turns: how far it has gone round. */
+  /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). */
   spun?: [number, number, number, number];
-  /** How far a run has been read (0..1), or the kind that is picked out (-1: all). */
+  /** How far a run has been read or a heap sorted (0..1), or the kind that is picked out (-1: all). */
   read?: number;
-  /** Where the third part of a run is, and its turn in radians. */
+  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of a heap: the kind picked out (-1: all). */
   head?: [number, number, number, number];
+  /** A bit for each word of a reply: arrived, and written by the second model. */
+  words?: [number, number];
   shine: number;
 };
 
@@ -134,6 +140,9 @@ type Slab = { at: Panel; tex: WebGLTexture; look: Look | null; crop: Region; asp
 
 /** A falling commit. `extra` ones only ever fall through the gate. */
 type Drop = { x: number; z: number; roof: number; phase: number; speed: number; extra: boolean };
+
+/** Many boxes at once: what they are drawn from, and the buffer that is theirs alone. */
+type Boxes = { vao: WebGLVertexArrayObject; own: WebGLBuffer };
 
 type Program = { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
 type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
@@ -213,19 +222,19 @@ export class SkylineRenderer {
   private vaos: Record<"tower" | "ground" | "drop" | "ping" | "screen", WebGLVertexArrayObject>;
   private programs: Record<"tower" | "ground" | "solid" | "drop" | "gate" | "ping" | "panel" | "down" | "up" | "composite", Program>;
   private slabs: Slab[] = [];
-  private pieces: Array<{ vao: WebGLVertexArrayObject; count: number }> = [];
-  private box = boxMesh();
+  private pieces: Array<Boxes & { count: number }> = [];
+  /** The unit box every tower and block is an instance of. */
+  private box: { vertices: WebGLBuffer; indices: WebGLBuffer; count: number };
   private eye = document.createElement("canvas");
   private lightAt = new Float32Array(MAX_LIGHTS * 4);
   private lightHue = new Float32Array(MAX_LIGHTS * 4);
   private spill: WebGLTexture;
-  private indexCount: number;
   private rain: Drop[];
   private shower: Drop[] = [];
   private gate: Gate | null = null;
   private blocks = new Float32Array(MAX_BLOCKS * 3);
   /** Eight floats each, written anew every frame. */
-  private falling = { data: new Float32Array((DROPS + SHOWER + STOPS) * 8), buffer: null as WebGLBuffer | null, count: 0 };
+  private falling = { data: new Float32Array((DROPS + SHOWER + STOPS + GATHER) * 8), buffer: null as WebGLBuffer | null, count: 0 };
   private pings = { data: new Float32Array((DROPS + SHOWER + STOPS) * 8), buffer: null as WebGLBuffer | null, count: 0 };
   private msaa: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null = null;
   private scene: Target | null = null;
@@ -245,7 +254,6 @@ export class SkylineRenderer {
       premultipliedAlpha: true,
       antialias: false,
       depth: false,
-      powerPreference: "high-performance",
     });
     if (!gl) throw new Error("WebGL2 unavailable");
     this.gl = gl;
@@ -280,7 +288,11 @@ export class SkylineRenderer {
     }
     this.rain = [...dropOf].map(([i, d]) => ({ x: this.towers[i].x, z: this.towers[i].z, roof: this.towers[i].height, ...d, extra: false }));
 
-    this.indexCount = this.box.indices.length;
+    const { vertices, indices } = boxMesh();
+    const mesh = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    this.box = { vertices: this.buffer(vertices), indices: mesh, count: indices.length };
     const instances = new Float32Array(
       cells.flatMap((cell, i) => {
         const t = this.towers[i];
@@ -290,7 +302,7 @@ export class SkylineRenderer {
       }),
     );
 
-    const tower = this.boxes(instances, 2);
+    const { vao: tower } = this.boxes(instances, 2);
 
     const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
     const ground = this.vao();
@@ -346,8 +358,11 @@ export class SkylineRenderer {
   /** The blocks each set piece is made of; Frame.pieces says which stand where. */
   setPieces(pieces: Piece[]) {
     const { gl } = this;
-    for (const { vao } of this.pieces) gl.deleteVertexArray(vao);
-    this.pieces = pieces.map(({ data, count }) => ({ vao: this.boxes(data, STRIDE / 4), count }));
+    for (const { vao, own } of this.pieces) {
+      gl.deleteVertexArray(vao);
+      gl.deleteBuffer(own);
+    }
+    this.pieces = pieces.map(({ data, count }) => ({ ...this.boxes(data, STRIDE / 4), count }));
     gl.bindVertexArray(null);
   }
 
@@ -497,17 +512,16 @@ export class SkylineRenderer {
   }
 
   /** The unit box, once for every instance; its attributes come in fours from location 2 on. */
-  private boxes(instances: Float32Array, fours: number): WebGLVertexArrayObject {
+  private boxes(instances: Float32Array, fours: number): Boxes {
     const { gl, box } = this;
     const vao = this.vao();
-    this.buffer(box.vertices);
+    gl.bindBuffer(gl.ARRAY_BUFFER, box.vertices);
     this.attribute(0, 3, 24, 0);
     this.attribute(1, 3, 24, 12);
-    this.buffer(instances);
+    const own = this.buffer(instances);
     for (let i = 0; i < fours; i++) this.attribute(2 + i, 4, fours * 16, i * 16, 1);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, box.indices, gl.STATIC_DRAW);
-    return vao;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, box.indices);
+    return { vao, own };
   }
 
   private attribute(index: number, size: number, stride: number, offset: number, divisor = 0) {
@@ -557,7 +571,8 @@ export class SkylineRenderer {
     this.canvas.height = this.height = h;
     this.freeTargets();
 
-    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+    // Two samples a pixel are enough where two pixels make up one on the page.
+    const samples = Math.min(ratio >= 1.5 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) as number);
     const color = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, color);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
@@ -611,6 +626,19 @@ export class SkylineRenderer {
       }
     };
 
+    const { ratio } = this;
+    const [edges, much] = [new Float32Array(16), new Float32Array(4)];
+    frame.dry?.slice(0, 4).forEach(({ box: { left, top, width, height }, ...print }, i) => {
+      const foot = this.height - (top + height) * ratio;
+      edges.set([left * ratio, foot, (left + width) * ratio, foot + height * ratio], i * 4);
+      much[i] = print.much;
+    });
+    const keepOff = (p: Program) => {
+      gl.uniform4fv(p.at("uDry"), edges);
+      gl.uniform4fv(p.at("uKeep"), much);
+      gl.uniform1f(p.at("uSoft"), 28 * ratio);
+    };
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.fbo);
     gl.viewport(0, 0, this.width, this.height);
     gl.clearColor(0, 0, 0, 0);
@@ -639,7 +667,7 @@ export class SkylineRenderer {
 
     if (night) {
       gl.uniform1f(t.at("uMirror"), -1);
-      gl.drawElementsInstanced(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0, this.towers.length);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, this.towers.length);
       this.drawPanels(frame, vp, haze, -1);
       this.drawPieces(frame, vp, haze, lamps, -1);
 
@@ -660,6 +688,7 @@ export class SkylineRenderer {
       gl.bindTexture(gl.TEXTURE_2D, this.spill);
       gl.uniform1i(g.at("uSpill"), 0);
       lamps(g);
+      keepOff(g);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.depthMask(true);
     }
@@ -667,7 +696,7 @@ export class SkylineRenderer {
     gl.useProgram(t.id);
     gl.bindVertexArray(vaos.tower);
     gl.uniform1f(t.at("uMirror"), 1);
-    gl.drawElementsInstanced(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0, this.towers.length);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, this.towers.length);
 
     if (night) {
       this.drawPanels(frame, vp, haze, 1);
@@ -675,7 +704,7 @@ export class SkylineRenderer {
     }
 
     const rain = Math.min(1, Math.max(0, build * 3 - 2)) * Math.max(0, 1 - land * 3);
-    this.fall(time, tall, frame.gate);
+    this.fall(time, tall, frame);
     if (this.gate && frame.gate && frame.gate.on > 0.004) this.drawGate(this.gate, frame.gate, vp, time);
     if (rain > 0 && this.falling.count > 0) {
       const d = programs.drop;
@@ -690,14 +719,7 @@ export class SkylineRenderer {
       // Never thinner than about two pixels, however far away.
       gl.uniform2f(d.at("uStreak"), Math.max(0.07, focus * 0.0011), Math.max(2.6, focus * 0.034));
       gl.uniform1f(d.at("uAlpha"), rain);
-      const { ratio } = this;
-      const [a, b] = [0, 1].map((i) => frame.dry?.[i] ?? { box: { left: 0, top: 0, width: 0, height: 0 }, much: 0 });
-      const edges = [a, b].flatMap(({ box: { left, top, width, height } }) => {
-        const foot = this.height - (top + height) * ratio;
-        return [left * ratio, foot, (left + width) * ratio, foot + height * ratio];
-      });
-      gl.uniform4fv(d.at("uDry"), edges);
-      gl.uniform3f(d.at("uKeep"), a.much, b.much, 28 * ratio);
+      keepOff(d);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.falling.count);
       gl.depthMask(true);
     }
@@ -728,7 +750,7 @@ export class SkylineRenderer {
   }
 
   /** Where every commit is right now, and the light of those that just met the gate. */
-  private fall(time: number, tall: number, state?: GateState) {
+  private fall(time: number, tall: number, { gate: state, gather }: Frame) {
     const { falling, pings, gate } = this;
     falling.count = pings.count = 0;
     const put = (to: typeof falling, at: number[], ink: readonly number[], last: number) => {
@@ -752,6 +774,13 @@ export class SkylineRenderer {
         if (since < 2) put(pings, [drop.x, drop.z, since * 5.5, 0.5 * Math.exp(-since * 2.4)], PASSED, 0.95 * Math.exp(-since * 2.8));
       }
       if (shows > 0.004) put(falling, [drop.x, y, drop.z, shows], ink, 1);
+    }
+    for (let k = 0; k < (gather && gather.much > 0.004 ? GATHER : 0); k++) {
+      const { x, z, much } = gather!;
+      const t = (time * (0.13 + seeded(k + 210) * 0.09) + seeded(k + 230)) % 1;
+      const far = 0.4 * seeded(k + 250) + (1 - much) * (8 + 22 * seeded(k + 270));
+      const way = seeded(k + 290) * Math.PI * 2;
+      put(falling, [x + Math.cos(way) * far, (1 - t) * FALL * 0.7, z + Math.sin(way) * far, clamp01(t / 0.18) * much], PASSED, 1);
     }
     if (!gate || on <= 0.004) return;
     const { stops, shown } = state ?? { stops: [], shown: 0 };
@@ -817,7 +846,7 @@ export class SkylineRenderer {
     gl.uniform1f(p.at("uAlpha"), alpha);
     gl.uniform1f(p.at("uTime"), time);
     lamps(p);
-    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], shine } of pieces) {
+    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], shine } of pieces) {
       const made = this.pieces[piece];
       if (!made || !grown.some((g) => g > 0.002)) continue;
       gl.bindVertexArray(made.vao);
@@ -826,9 +855,10 @@ export class SkylineRenderer {
       gl.uniform4fv(p.at("uGrown"), grown);
       gl.uniform4fv(p.at("uSpun"), spun);
       gl.uniform4fv(p.at("uHead"), head);
+      gl.uniform2ui(p.at("uWords"), words[0], words[1]);
       gl.uniform1f(p.at("uRead"), read);
       gl.uniform1f(p.at("uShine"), shine);
-      gl.drawElementsInstanced(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0, made.count);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.box.count, gl.UNSIGNED_SHORT, 0, made.count);
     }
   }
 

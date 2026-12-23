@@ -14,6 +14,10 @@
     margin-top: 1.5rem;
   }
 
+  .stack-products {
+    margin-top: 1.5rem;
+  }
+
   .ride,
   .if-flying {
     display: none;
@@ -33,6 +37,10 @@
   margin-top: 1.5rem;
 }
 
+.world[data-flat] .stack-products {
+  margin-top: 1.5rem;
+}
+
 .world[data-flat] .ride,
 .world[data-flat] .if-flying {
   display: none;
@@ -40,6 +48,35 @@
 
 .world[data-flat] .if-plain {
   display: inline;
+}
+
+/* The button that cuts a model off, the run's switch and the way through the
+   stack need the script: without it they are not there. */
+/* Nothing to press that would do nothing. */
+@media (scripting: none) {
+  .failover .button,
+  .run .switch,
+  .wall-says,
+  .stack-products,
+  .picks-ask,
+  .trio-tabs,
+  .form-tower {
+    display: none;
+  }
+
+  /* These are read even so. */
+  .tier button,
+  .enemies button,
+  .pick {
+    pointer-events: none;
+  }
+
+  /* Names to press; on a wide page they are rows of weeks. */
+  @media (max-width: 47.99rem), (max-aspect-ratio: 1/1) {
+    .picks {
+      display: none;
+    }
+  }
 }
 
 /* On paper: the copy, without the staging. */

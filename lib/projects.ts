@@ -91,7 +91,7 @@ export const PROJECTS: Project[] = [
     short: "Mars Rally",
     kind: "3D game",
     pitch:
-      "Browser rally racing on Mars: deterministic physics, online multiplayer, server-verified leaderboards and rover upgrades.",
+      "Browser rally racing on Mars: deterministic physics, online multiplayer, rover upgrades and leaderboards the server checks.",
     url: "https://marsrallychampionship.com",
     visit: "Play the game",
     metrics: [
@@ -133,7 +133,7 @@ export const PROJECTS: Project[] = [
     name: "AI Angels",
     kind: "AI companions",
     pitch:
-      "AI companions on the web and Telegram. I lead the engineering: architecture, code reviews and a three-person team.",
+      "AI companions on the web and Telegram. I\u00a0lead the engineering: architecture, code reviews and a three-person team.",
     url: "https://www.aiangels.io",
     role: "Engineering lead, 3-person team",
     metrics: [

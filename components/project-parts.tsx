@@ -1,3 +1,4 @@
+import { Out } from "@/components/arrows";
 import { Sheet } from "@/components/sheet";
 import { longDate, monthYear } from "@/lib/github/calendar";
 import type { ShownProject } from "@/lib/live";
@@ -53,14 +54,22 @@ export function Story({ project }: { project: ShownProject }) {
   );
 }
 
-export function Visit({ project }: { project: ShownProject }) {
+/** `short`: where a phone has no room for the address, it reads "Visit site" there. */
+export function Visit({ project, short }: { project: ShownProject; short?: boolean }) {
   if (!project.url) return null;
   return (
     <a href={project.url} target="_blank" rel="noopener noreferrer" className="button button-solid">
-      {project.visit ?? `Visit ${host(project.url)}`}
-      <svg aria-hidden viewBox="0 0 12 12" className="size-3">
-        <path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
+      {project.visit ?? (
+        <span>
+          Visit <span className={short ? "visit-host" : undefined}>{host(project.url)}</span>
+          {short ? (
+            <span aria-hidden className="visit-site">
+              site
+            </span>
+          ) : null}
+        </span>
+      )}
+      <Out />
     </a>
   );
 }

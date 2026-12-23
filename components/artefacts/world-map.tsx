@@ -46,10 +46,10 @@ export function WorldMap() {
           The game&apos;s own map, 128 by 128 tiles, with every building at its height.{" "}
           <span className="if-flying">Point at an enemy to see where it lives.</span>
         </p>
-        <ol>
+        <ol data-world-dry>
           {ENEMIES.map((enemy, i) => (
             <li key={enemy.name}>
-              <button type="button" data-world-pick={i}>
+              <button type="button" data-world-pick={`valley:${i}`}>
                 <i aria-hidden style={{ opacity: heat(enemy.level) }} />
                 <span>{enemy.name}</span>
                 <b>

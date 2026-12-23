@@ -5,7 +5,7 @@
 }
 
 .run {
-  --hold: 32svh;
+  --hold: 22svh;
   --lap: 0;
 }
 
@@ -27,6 +27,7 @@
 }
 
 .stop-role {
+  text-wrap: balance;
   margin-top: calc(0.75rem - var(--gap));
   color: var(--accent);
   font-size: 0.9375rem;
@@ -57,7 +58,7 @@
 
 .metrics dt {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
   line-height: 1.4;
   text-wrap: balance;
 }
@@ -103,8 +104,8 @@
   gap: 0.5rem;
 }
 
-/* Three do not fit beside one another on a phone: the first gets a row of its own. */
-@media (max-width: 47.99rem) {
+/* Three do not fit beside one another on a phone, nor in half a tablet: the first gets a row of its own. */
+@media (max-width: 47.99rem), (min-width: 64rem) and (max-width: 79.99rem) and (min-aspect-ratio: 1/1) {
   .stop-actions:has(> .button ~ .button ~ .button) > .button {
     flex: 1 1 auto;
   }
@@ -141,12 +142,12 @@
   }
 
   /* What is built gets more room than a picture. */
-  .world:not([data-flat]) :is([data-look="wheel"], [data-look="valley"]) .stop-screen {
+  .world:not([data-flat]) .stop:not([data-look="screen"]) .stop-screen {
     height: 42svh;
     padding: 0;
   }
 
-  .world:not([data-flat]) :is([data-look="screen"], [data-look="wheel"], [data-look="valley"]) .stop-copy {
+  .world:not([data-flat]) .stop:not([data-look="field"]) .stop-copy {
     padding-bottom: 3.5rem;
     background: linear-gradient(
       to bottom,
@@ -157,13 +158,16 @@
     );
   }
 
-  /* One drawing each: a set piece is one, and where a drawing tells the
-     story, its words are in the details. */
-  .world:not([data-flat]) :is([data-look="screen"], [data-look="band"]) {
-    --story: none;
+  /* This one's story starts here, and the run after it tells the rest. */
+  .world:not([data-flat]) .stop[data-look="screen"] {
     --sheet-story: grid;
   }
 
+  .world:not([data-flat]) .stop[data-look="screen"] .stop-copy > .story > :not(:first-child) {
+    display: none;
+  }
+
+  /* One drawing each: these set pieces need none beside them. */
   .world:not([data-flat]) :is([data-look="wheel"], [data-look="valley"]) .stop-artefact {
     display: none;
   }
@@ -179,15 +183,30 @@
     background: linear-gradient(to top, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 3rem);
   }
 
+  /* The caption stands on the floor in front of the tower, and the words under it follow at once. */
+  .world:not([data-flat]) .stop[data-look="tower"] .stop-artefact {
+    margin-top: -2.25rem;
+    padding-block: 2.5rem 0;
+    background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 2.5rem);
+  }
+
+  .world:not([data-flat]) .stop[data-look="tower"] .stop-copy {
+    padding-top: 1.75rem;
+    background: linear-gradient(to bottom, rgb(var(--shade) / 0.94) calc(100% - 3.5rem), rgb(var(--shade) / 0));
+  }
+
   /* An upright tablet has room for all of it. */
   @media (min-width: 48rem) {
     .world:not([data-flat]) .stop-pin {
       min-height: 100svh;
     }
 
-    .world:not([data-flat]) :is([data-look="screen"], [data-look="band"]) {
-      --story: grid;
+    .world:not([data-flat]) .stop[data-look="screen"] {
       --sheet-story: none;
+    }
+
+    .world:not([data-flat]) .stop[data-look="screen"] .stop-copy > .story > :not(:first-child) {
+      display: block;
     }
   }
 
@@ -197,23 +216,50 @@
   .world[data-live="full"] .stop .cascade > *,
   .world[data-live="full"] .stop .beat-copy,
   .world[data-live="full"] .trio .cascade > *,
+  .world[data-live="full"] .trio .beat-copy,
   .world[data-live="full"] .trio .herald,
   .world[data-live="full"] .trio .screen-note {
     animation: none;
   }
 
-  /* These hold, but after something that does not: there is nothing to fly
-     away from, so they come in like any page. */
-  .world[data-live="full"] :is(.stop + .run, .trio + .gate) .pin {
+  /* The gate holds, but after something that does not: there is nothing to
+     fly away from, so it comes in like any page. */
+  .world[data-live="full"] .trio + .gate .pin {
     animation: stay-out linear;
     animation-timeline: --beat;
     animation-range: exit 0% exit 30%;
   }
 
-  .world[data-live="full"] :is(.stop + .run, .trio + .gate) :is(.beat-copy:not(.cascade), .cascade > *) {
+  .world[data-live="full"] .trio + .gate :is(.beat-copy:not(.cascade), .cascade > *) {
     animation: copy-out linear forwards;
     animation-timeline: --beat;
-    animation-range: exit 0% exit calc(18% - var(--n, 0) * 2%);
+    animation-range: exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
+  }
+
+  /* The index leaves like one, with the first product coming up under it.
+     The run does both (scenes.ts has the same: `comes` and `goes`). */
+  .world[data-live="full"] .overview .pin {
+    animation: stay-in linear;
+    animation-timeline: --beat;
+    animation-range: entry calc((var(--lap) + var(--leg) * 0.2) * 1%) entry 100%;
+  }
+
+  .world[data-live="full"] .overview .overview-pin::before {
+    animation: shade-in linear both;
+    animation-timeline: --beat;
+  }
+
+  .world[data-live="full"] .overview :is(.beat-copy:not(.cascade), .cascade > *) {
+    animation-name: copy-in;
+  }
+
+  .world[data-live="full"] .overview .pin .herald {
+    animation-name: herald;
+  }
+
+  .world[data-live="full"] .stop + .run :is(.pin, .beat-copy, .cascade > *),
+  .world[data-live="full"] .stop + .run .run-pin::before {
+    animation: none;
   }
 
   /* Gone with the screen it belongs to, once the copy has covered that. */
@@ -224,13 +270,77 @@
   }
 }
 
+/* A phone held sideways: the whole picture, and the words beside it. */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 29.99rem) {
+  .stop-pin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem 1.75rem;
+    align-items: start;
+    padding-block: 1.5rem;
+  }
+
+  .stop-screen,
+  .stop-artefact {
+    grid-column: 1;
+    margin-top: 0;
+  }
+
+  .stop .stop-copy {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .stop-copy h3 {
+    font-size: 3rem;
+  }
+}
+
 /* Wide: copy on one side, on the other what the product is shown with. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  /* Each at its own pace: longer where something happens on the stage, a
+     short hop where the next stands right beside the last. The names grow
+     down from their first line, clear of the header, and wait where the
+     words before them stood on the same side. */
   .stop,
   .run,
   .trio {
-    --hold: 40svh;
-    --lap: 35;
+    --hold: 56svh;
+    --lap: 45;
+    --from: 0%;
+  }
+
+  .stop[data-look="screen"] {
+    --hold: 52svh;
+    --lap: 38;
+  }
+
+  .run {
+    --hold: 66svh;
+    --lap: 50;
+    --when: 0.34;
+  }
+
+  .stop[data-look="tower"] {
+    --hold: 62svh;
+  }
+
+  .stop[data-look="wheel"] {
+    --hold: 48svh;
+    --lap: 60;
+    --when: 0.4;
+  }
+
+  /* The counts wait until the tiles they are under are near their places. */
+  .stop[data-look="field"] .stop-artefact {
+    --n: 5;
+  }
+
+  .trio {
+    --lap: 40;
+    --when: 0.3;
   }
 
   .stop-pin {
@@ -280,18 +390,33 @@
     grid-template-areas: "copy screen";
   }
 
-  /* A low, wide screen, and the drawing under it at least as large. */
-  .stop[data-look="band"] .stop-pin {
-    grid-template-rows: minmax(calc(18rem - var(--air) * 9rem), 1fr) auto;
-  }
+  /* Its screen stands behind the tiles, which take the whole width; the words have the corner beside it. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) {
+    .world:not([data-flat]) .stop[data-look="field"] .stop-pin {
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "screen copy"
+        "artefact artefact";
+    }
 
-  .stop[data-look="band"] .stop-screen {
-    align-content: end;
-  }
+    .world:not([data-flat]) .stop[data-look="field"] .stop-screen {
+      grid-column: 1 / -1;
+      align-content: start;
+      justify-content: start;
+    }
 
-  @media (min-height: 48rem) {
-    .stop[data-look="band"] .stop-artefact {
-      min-height: calc((100svh - 8.5rem) * 6 / 11);
+    .world:not([data-flat]) .stop[data-look="field"] .stop-screen .screen-figure {
+      width: 52cqw;
+    }
+
+    .world:not([data-flat]) .stop[data-look="field"] .stop-copy {
+      align-content: start;
+    }
+
+    /* The counts under the tiles tell it. */
+    .world:not([data-flat]) .stop[data-look="field"] {
+      --story: none;
+      --sheet-story: grid;
     }
   }
 
@@ -312,6 +437,10 @@
 
   .stop-copy h3 {
     font-size: clamp(3rem, min(7vw, 15svh - 2.25rem), 7.5rem);
+  }
+
+  .stop-pitch {
+    text-wrap: balance;
   }
 
   .stop:is([data-look="screen"], [data-look="valley"]) .stop-copy h3 {
@@ -341,13 +470,19 @@
     }
   }
 
+  @media (max-width: 84rem) {
+    .stop-actions .button {
+      padding-inline: 0.6875rem;
+    }
+  }
+
   @media (max-height: 50rem) {
     .stop-pin {
       padding-block: 4.875rem 1rem;
     }
 
     .story > div {
-      font-size: 0.875rem;
+      font-size: var(--note);
       line-height: 1.45;
     }
   }
@@ -377,6 +512,19 @@
 
   .world[data-live="full"] .stop[data-side="left"] .stop-pin::before {
     background: linear-gradient(to left, var(--shadow));
+  }
+
+  .world[data-live="full"] .stop[data-look="field"] .stop-pin::before {
+    background:
+      radial-gradient(var(--dark, 48% 56% at 84% 24%), rgb(var(--shade) / 0.92) 34%, rgb(var(--shade) / 0)),
+      linear-gradient(to top, rgb(var(--shade) / 0.9) 6%, rgb(var(--shade) / 0) 20%);
+  }
+
+  /* In a low window the copy comes down to where the tiles begin. */
+  @media (max-height: 50rem) {
+    .stop[data-look="field"] .stop-pin {
+      --dark: 46% 54% at 84% 34%;
+    }
   }
 
   .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {

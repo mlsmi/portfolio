@@ -1,54 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { motionPaused, onMotionChange } from "@/lib/motion";
+import type { Tool } from "@/lib/stack";
 
 type Entry = { slug: string; name: string; stack: string[] };
-type Tool = { name: string; in: number[] };
+/** A tool, or one of the products, by its place in the list. */
+type Choice = { tool: number } | { product: number };
 
 /** How long the wall stays on one tool before it shows the next. */
-const EVERY = 2600;
+const EVERY = 3600;
 
-/** Every tool with the products it is behind, the most used first. */
-export function rank(products: Entry[]): Tool[] {
-  const names = [...new Set(products.flatMap((p) => p.stack))];
-  return names
-    .map((name) => ({ name, in: products.flatMap((p, i) => (p.stack.includes(name) ? [i] : [])) }))
-    .sort((a, b) => b.in.length - a.in.length);
-}
-
-/** Five sizes of type, by how many of the products run on it. */
-const size = (count: number) => (count > 6 ? 5 : count > 4 ? 4 : count > 2 ? 3 : count);
+const same = (a: Choice | null, b: Choice) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Every technology the products run on, as one wall of type over the
- * screens it lights: a tool shows the products it is behind, a product
- * what it runs on (data-world-only, read by components/skyline). Left
- * alone, the wall goes through the tools by itself.
+ * What the products run on, one row for each number of them, over the
+ * screens it lights: a tool shows the products it is behind and what it
+ * does in one, a product what it runs on (data-world-only, read by
+ * components/skyline). The wall goes through the tools by itself until
+ * somebody picks one.
  */
-export function StackWall({ products }: { products: Entry[] }) {
-  const tools = rank(products);
+export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[] }) {
   const root = useRef<HTMLDivElement>(null);
   const [tour, setTour] = useState<number | null>(null);
-  const [tool, setTool] = useState<string | null>(null);
-  const [product, setProduct] = useState<number | null>(null);
-  const [peek, setPeek] = useState<number | null>(null);
-  const picked = peek ?? product;
-  const own = tool !== null || picked !== null;
+  const [picked, setPicked] = useState<Choice | null>(null);
+  const [peek, setPeek] = useState<Choice | null>(null);
+  /** Whoever has picked something once is not shown around again. */
+  const [own, setOwn] = useState(false);
+  const waits = own || peek !== null;
 
-  // Round the tools that some products share, each set of products once, while nobody is choosing.
-  const round = tools.filter(
-    (t, i) => t.in.length > 1 && t.in.length < products.length && tools.findIndex((other) => other.in.join() === t.in.join()) === i,
-  );
-  const stops = round.length;
   useEffect(() => {
     const el = root.current;
-    if (!el || own) return;
+    if (!el || waits) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer = 0;
     let visible = false;
-    const next = () => setTour((at) => (at === null ? 0 : (at + 1) % stops));
+    const next = () => setTour((at) => (at === null ? 0 : (at + 1) % tools.length));
     const wake = () => {
       window.clearInterval(timer);
       if (visible && !still.matches && !motionPaused()) timer = window.setInterval(next, EVERY);
@@ -64,58 +52,95 @@ export function StackWall({ products }: { products: Entry[] }) {
       seen.disconnect();
       off();
     };
-  }, [own, stops]);
+  }, [waits, tools.length]);
 
-  const shown = own ? tools.find((t) => t.name === tool) : tour === null ? undefined : round[tour];
-  const only = picked !== null && tool === null ? [picked] : (shown?.in ?? []);
-  const says =
-    picked !== null && tool === null
-      ? { name: products[picked].name, text: `runs on ${products[picked].stack.length} of these` }
-      : shown
-        ? { name: shown.name, text: `in ${shown.in.length} of the ${products.length}` }
-        : { name: "Bigger", text: "means behind more of the products" };
+  const shown: Choice | null = peek ?? picked ?? (own || tour === null ? null : { tool: tour });
+  const tool = shown && "tool" in shown ? tools[shown.tool] : null;
+  const product = shown && "product" in shown ? products[shown.product] : null;
+  const only = tool ? tool.in : shown && "product" in shown ? [shown.product] : [];
+
+  const pick = (choice: Choice) => {
+    setOwn(true);
+    setPicked(same(picked, choice) ? null : choice);
+  };
+  /** Shows a choice for as long as the mouse or the keyboard is on it. */
+  const over = (choice: Choice) => ({
+    "aria-pressed": same(picked, choice),
+    onClick: () => pick(choice),
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") setPeek(choice);
+    },
+    onPointerLeave: () => setPeek(null),
+    onFocus: (e: React.FocusEvent) => {
+      if (e.target.matches(":focus-visible")) setPeek(choice);
+    },
+    onBlur: () => setPeek(null),
+  });
+
+  const tiers = [...new Set(tools.map((t) => t.in.length))];
 
   return (
     <div ref={root} data-world-only={only.join(",")} className="stack-body">
-      <ul data-world-dry className="wall display beat-copy front" onPointerLeave={() => setTool(null)}>
-        {tools.map((t) => (
-          <li
-            key={t.name}
-            data-size={size(t.in.length)}
-            data-on={picked !== null && tool === null ? t.in.includes(picked) : shown ? t === shown : undefined}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setTool(t.name)}
-          >
-            {t.name}
-            <span className="sr-only">, in {t.in.length} products</span>
-          </li>
+      <div data-world-dry className="wall beat-copy front">
+        {tiers.map((count, tier) => (
+          <div key={count} data-tier={tier} className="tier display">
+            <p>
+              <span className="sr-only">In </span>
+              {count}
+              <span className="sr-only"> of the {products.length}:</span>
+            </p>
+            <ul>
+              {tools.map((t, i) =>
+                t.in.length === count ? (
+                  <li key={t.name}>
+                    <button
+                      type="button"
+                      data-on={product ? product.stack.includes(t.name) : tool ? t === tool : undefined}
+                      {...over({ tool: i })}
+                    >
+                      {t.name}
+                    </button>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </div>
         ))}
-      </ul>
-      <p aria-hidden data-world-dry className="wall-says beat-copy front">
-        <b>{says.name}</b> {says.text}
-      </p>
+      </div>
+      <div data-world-dry aria-live={own ? "polite" : "off"} className="wall-says beat-copy front">
+        {tool ? (
+          <Says name={tool.name} much={`${tool.in.length} of the ${products.length}`}>
+            {tool.does}
+          </Says>
+        ) : product ? (
+          <Says name={product.name} much={`${product.stack.length} tools`}>
+            {product.stack.join(", ")}
+          </Says>
+        ) : (
+          <Says name="Pick a tool" much="or a product">
+            One lights the screens it is behind, the other what it runs on.
+          </Says>
+        )}
+      </div>
       <div aria-hidden data-world-stage className="stack-stage" />
       <div role="group" aria-label="Show what one product runs on" className="stack-products beat-copy front">
         {products.map((p, i) => (
-          <button
-            key={p.slug}
-            type="button"
-            data-world-under={i}
-            aria-pressed={product === i}
-            data-on={only.includes(i)}
-            onClick={() => {
-              setTool(null);
-              setProduct(product === i ? null : i);
-            }}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(i)}
-            onPointerLeave={() => setPeek(null)}
-          >
+          <button key={p.slug} type="button" data-world-under={i} data-on={only.includes(i)} {...over({ product: i })}>
             {p.name}
           </button>
         ))}
       </div>
-      <p aria-live="polite" className="sr-only">
-        {product !== null ? `${products[product].name} runs on ${products[product].stack.join(", ")}` : null}
-      </p>
     </div>
+  );
+}
+
+function Says({ name, much, children }: { name: string; much?: string; children: ReactNode }) {
+  return (
+    <>
+      <p className="says-name">
+        <b>{name}</b> {much ? <span className="display">{much}</span> : null}
+      </p>
+      <p>{children}</p>
+    </>
   );
 }

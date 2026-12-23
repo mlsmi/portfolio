@@ -3,11 +3,12 @@ import type { Vec3 } from "./camera";
 /**
  * The set pieces: a product's own data built out of blocks of light and
  * standing in the city next to its screen. Pure and unit tested;
- * components/skyline/renderer.ts draws them, scenes.ts frames them.
+ * components/skyline/renderer.ts draws them, scenes.ts frames them. Two
+ * more are in reply-tower.ts and import-field.ts.
  */
 
 /** One block. It stands on its foot, and grows from there. */
-type Block = {
+export type Block = {
   /** The middle of its foot. */
   at: Vec3;
   /** Along, up, across. */
@@ -42,13 +43,13 @@ export const STRIDE = 16;
 
 /** The page's accent, what it has refused, and the green and red of Alien Goats' own picture. */
 export const CYAN: Vec3 = [0.404, 0.878, 0.957];
-const ICE: Vec3 = [0.86, 0.97, 1];
+export const ICE: Vec3 = [0.86, 0.97, 1];
 export const CORAL: Vec3 = [0.949, 0.443, 0.514];
 const GREEN: Vec3 = [0.16, 0.86, 0.42];
 const LIME: Vec3 = [0.62, 1, 0.66];
 const RED: Vec3 = [1, 0.33, 0.24];
 
-function build(blocks: Block[], reach: Vec3[], marks: Record<string, Vec3>): Piece {
+export function build(blocks: Block[], reach: Vec3[], marks: Record<string, Vec3>): Piece {
   const data = new Float32Array(blocks.length * STRIDE);
   blocks.forEach((b, i) => {
     data.set([...b.at, b.turn ?? 0, ...b.size, b.lean ?? 0, ...b.ink, b.light, b.order ?? 0, b.place ?? -1, b.part ?? 0, b.solid ?? 0], i * STRIDE);
@@ -57,7 +58,7 @@ function build(blocks: Block[], reach: Vec3[], marks: Record<string, Vec3>): Pie
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const between = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+export const between = (a: Vec3, b: Vec3, t: number): Vec3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 /** In fours, fives or threes, as the data files keep them. */
 export function groups(list: number[], size: number): number[][] {
   return Array.from({ length: Math.floor(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));

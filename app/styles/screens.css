@@ -41,7 +41,7 @@
 .screen-note {
   margin-top: 0.5rem;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--small);
 }
 
 @supports (animation-timeline: view()) {

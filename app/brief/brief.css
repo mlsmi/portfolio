@@ -214,7 +214,7 @@
   }
 
   .brief-facts > div {
-    grid-template-columns: 15mm 1fr;
+    grid-template-columns: 17mm 1fr;
     gap: 2mm;
     margin: 0;
     padding-block: 2.5pt;
