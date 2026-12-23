@@ -31,9 +31,10 @@ const NAMED = 2.9;
 const JUDGING = 1 / 3.4;
 const RESTING = 1 / 16;
 const JUDGED = 2.12;
-/** How long the board shows a town, and takes to turn to the next, in seconds. */
+/** How long the board shows a town, and takes to turn to the next, in seconds. Scrolling counts for more here: it takes one through all four. */
 const SHOWN = 4.6;
 const TURNING = 1.5;
+const LEAFS = 3.4;
 
 type Moment = {
   here: Scene;
@@ -42,6 +43,8 @@ type Moment = {
   flight: number;
   clock: number;
   dt: number;
+  /** Seconds that scrolling adds to that, or takes back (`wind` in lib/skyline/route.ts). */
+  wound: number;
   /** Nothing may move: everything is at once where it is going. */
   calm: boolean;
   /** Of the product screens, one of which the wheel stands in for. */
@@ -79,6 +82,8 @@ export function stagehand(world: HTMLElement) {
   const stance: Stance = { spun: FIRST, leans: LEANS };
   let told = { at: -1, since: Infinity, asked: false };
   let recent: number[] = [];
+  /** How long the wheel has been turning, in seconds. */
+  let turning = 0;
   /** How many times the light of the review has gone round. */
   let rounds = 0;
   /** The board: the town it shows, how far its dots have turned to it, and for how long it has. */
@@ -107,7 +112,10 @@ export function stagehand(world: HTMLElement) {
   };
 
   return {
-    update(route: Plan, pieces: Pieces, { here, next, hold, flight, clock, dt, calm, lit, globe }: Moment): PieceState[] {
+    update(route: Plan, pieces: Pieces, { here, next, hold, flight, clock, dt, wound, calm, lit, globe }: Moment): PieceState[] {
+      /** What goes round goes back with the page; the rest only goes on. */
+      const on = dt + Math.abs(wound);
+      if (!calm) turning += dt + wound;
       const { risen, power } = screenState(PIECES.length, here.pieces, next?.pieces ?? here.pieces, flight, next?.way.props ?? PROPS);
       // Some only go up once the camera turns to them.
       const turned = here.turns ? ramp(hold, 0.16, 0.8) : 1;
@@ -153,7 +161,7 @@ export function stagehand(world: HTMLElement) {
       if (screen >= 0) {
         add(
           "wheel",
-          (up) => ({ mode: READS.rounds, grown: [up, up, up, 0], spun: [clock * SPEEDS[0], clock * SPEEDS[1], clock * SPEEDS[2], 0] }),
+          (up) => ({ mode: READS.rounds, grown: [up, up, up, 0], spun: [turning * SPEEDS[0], turning * SPEEDS[1], turning * SPEEDS[2], 0] }),
           lit.risen[screen],
           lit.power[screen] * lit.shine[screen],
         );
@@ -161,7 +169,7 @@ export function stagehand(world: HTMLElement) {
       // Once somebody has seen it sorted it stays so, whichever way they come back.
       if (risen[PLACE.field] <= 0.002) sorted = Math.floor(sorted);
       else if (calm) sorted = 1;
-      else if (close[PLACE.field] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + dt / SORTING);
+      else if (close[PLACE.field] > 0.3 || sorted > 0) sorted = Math.min(1, sorted + on / SORTING);
       add("field", (up) => ({ mode: READS.sorting, grown: [up, 0, 0, 0], read: sorted, head: [kindOf("field"), 0, 0, 0] }));
       add("cable", (up) => ({
         mode: READS.reply,
@@ -178,16 +186,16 @@ export function stagehand(world: HTMLElement) {
       });
 
       // It holds still under a pointer, and says what that is on.
-      const on = globe ? pieces.globe.countryAt(untold(globe, stance)) : -1;
+      const under = globe ? pieces.globe.countryAt(untold(globe, stance)) : -1;
       const quoted = kindOf("globe") !== 0;
       const other = told.at >= 0 && !COUNTRIES[told.at].source === quoted;
       if (calm) stance.spun = FIRST;
-      else if (!globe && risen[PLACE.globe] > 0) stance.spun += dt * SPIN;
-      if (globe) told = { at: on, since: 0, asked: true };
+      else if (!globe && risen[PLACE.globe] > 0) stance.spun += (dt + wound) * SPIN;
+      if (globe) told = { at: under, since: 0, asked: true };
       else if (told.asked || told.since > NAMED || other) {
         recent = [...recent, told.at].slice(-14);
         told = { at: nextCountry(pieces.globe.middles, quoted), since: 0, asked: false };
-      } else told.since = calm ? NAMED / 2 : told.since + dt;
+      } else told.since = calm ? NAMED / 2 : told.since + on;
       add("globe", (up) => ({
         mode: READS.globe,
         grown: [up, up, clamp01(up * 1.35 - 0.35), 0],
@@ -198,7 +206,7 @@ export function stagehand(world: HTMLElement) {
 
       if (risen[PLACE.rings] <= 0.002) rounds = 0;
       else if (calm) rounds = JUDGED;
-      else if (close[PLACE.rings] > 0.3 || rounds > 0) rounds += dt * (rounds < 2 ? JUDGING : RESTING);
+      else if (close[PLACE.rings] > 0.3 || rounds > 0) rounds += on * (rounds < 2 ? JUDGING : RESTING);
       // The lamp is so much higher than its rings that it would be left behind when they go down: it shrinks as they go. The cube undoes how the shader lets things grow.
       const left = clamp01(1 - ((1 - risen[PLACE.rings]) * route.depths[PLACE.rings]) / TALL);
       const lamp = left < 1 ? (1 - Math.cbrt(1 - left)) / 1.5 : 1;
@@ -206,7 +214,7 @@ export function stagehand(world: HTMLElement) {
 
       const town = kindOf("board");
       if (town >= 0) show(town);
-      else if (!calm && close[PLACE.board] > 0.3 && (board.since += dt) > SHOWN) show((board.town + 1) % SIGNS.length);
+      else if (!calm && close[PLACE.board] > 0.3 && (board.since += dt + Math.abs(wound) * LEAFS) > SHOWN && board.turned >= 1) show((board.town + 1) % SIGNS.length);
       board.turned = calm ? 1 : Math.min(1, board.turned + dt / TURNING);
       add("board", (up) => ({ mode: READS.nothing, grown: [up, 0, 0, 0] }));
 

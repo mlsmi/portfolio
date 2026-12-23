@@ -28,5 +28,29 @@ export function onMotionChange(listener: () => void): () => void {
   return () => window.removeEventListener(EVENT, listener);
 }
 
+/**
+ * Scrolling winds up whatever moves by itself, so nothing on the page ever
+ * stands while somebody scrolls: these are the seconds it has added so far.
+ * components/skyline/skyline.tsx counts them (`wind` in
+ * lib/skyline/route.ts says how many).
+ */
+export const wound = { seconds: 0 };
+
+/** The clock of something that moves by itself. */
+export function stopwatch() {
+  let [last, had] = [0, 0];
+  return {
+    /** Seconds since it was last read, at most a tenth, and those that scrolling has added on top. */
+    read(now: number): number {
+      const gone = last ? Math.min(0.1, (now - last) / 1000) + wound.seconds - had : 0;
+      [last, had] = [now, wound.seconds];
+      return gone;
+    },
+    reset() {
+      last = 0;
+    },
+  };
+}
+
 /** Runs before first paint (app/layout.tsx), so a paused page never moves. */
 export const MOTION_BOOT = `try{if(localStorage.getItem("${KEY}")==="paused")document.documentElement.dataset.motion="paused"}catch(e){}`;

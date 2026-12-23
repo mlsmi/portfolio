@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring, viewAt, views } from "./route";
+import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring, viewAt, views, wind } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -101,6 +101,13 @@ test("in steps the camera rests on a view, and never in a flight", () => {
     assert.ok(follow(STEPS, turn) - follow(STEPS, turn - 1) > 600 * flight);
   }
   assert.ok(Math.abs(follow(STEPS, 3999.999) - 3400) < 0.01);
+});
+
+test("scrolling winds the clocks both ways, and a jump does not make them race", () => {
+  assert.equal(wind(0, 900, 1 / 60), 0);
+  assert.ok(Math.abs(wind(9, 900, 1 / 60) - 0.09) < 1e-9);
+  assert.equal(wind(-9, 900, 1 / 60), -wind(9, 900, 1 / 60));
+  assert.equal(wind(5000, 900, 1 / 60), 0.1);
 });
 
 test("the spring gets there without going past, however long a frame takes", () => {

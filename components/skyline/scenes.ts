@@ -8,7 +8,6 @@ import {
   aim,
   calendarShot,
   castToDepth,
-  clamp01,
   fitShot,
   mixShot,
   panelCorners,
@@ -568,7 +567,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       scenes.push({
         ...stop,
         sign: subject === panels[of] ? null : { of, at: subject },
-        shot: name && shots[name] ? staged(shots[name]) : wide ? between(from(side * 13.5, 4.6), from(side * 8.5, 3.4)) : between(from(7, 5), from(-5, 5)),
+        // Past the screen alone it goes by further, so that the city moves behind it.
+        shot: name && shots[name] ? staged(shots[name]) : wide ? between(from(side * 21, 6.4), from(side * 4, 2.8)) : between(from(7, 5), from(-5, 5)),
       });
     } else if (kind === "run" && stage) {
       // The first product's own run: its screen stays on behind it, and lights the ground.

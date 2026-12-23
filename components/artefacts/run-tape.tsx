@@ -3,7 +3,7 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 
 import { RUN } from "@/lib/cases";
-import { motionPaused, onMotionChange } from "@/lib/motion";
+import { motionPaused, onMotionChange, stopwatch } from "@/lib/motion";
 import { setRunClock } from "@/lib/run-clock";
 
 const LANES = [
@@ -73,14 +73,13 @@ export function RunTape() {
     const stop = changed ? REFUSED_AT : SECONDS;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const state = run.current;
+    const watch = stopwatch();
     let raf = 0;
-    let last = 0;
     let visible = false;
 
     const tick = (now: number) => {
       raf = 0;
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-      last = now;
+      const dt = watch.read(now);
       if (state.held > 0) state.held -= dt;
       else if (state.at < stop) {
         state.at = Math.min(stop, state.at + dt * (changed ? SPEED.changed : SPEED.driven));
@@ -95,7 +94,8 @@ export function RunTape() {
     };
     const wake = () => {
       cancelAnimationFrame(raf);
-      raf = last = 0;
+      raf = 0;
+      watch.reset();
       if (still.matches || motionPaused()) {
         state.at = stop;
         state.ghost = 1;
@@ -121,7 +121,7 @@ export function RunTape() {
       state.held = motionPaused() || still.matches ? 0 : HOLD_SECONDS * 0.6;
       show(changed);
       if (!raf && visible && !motionPaused() && !still.matches) {
-        last = 0;
+        watch.reset();
         raf = requestAnimationFrame(tick);
       }
     };

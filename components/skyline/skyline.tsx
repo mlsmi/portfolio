@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Flag } from "@/lib/cases/flags";
 import { type PackedDays, calendarCells, shortDate, unpackDays, weekCount } from "@/lib/github/calendar";
-import { motionPaused, onMotionChange } from "@/lib/motion";
+import { motionPaused, onMotionChange, wound } from "@/lib/motion";
 import { onPlot } from "@/lib/plot";
 import { onReply } from "@/lib/reply";
 import { onRunClock } from "@/lib/run-clock";
 import { type Shot, cellToWorld, clamp01, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { castToHeight } from "@/lib/skyline/gate";
 import { fresh, govern } from "@/lib/skyline/governor";
-import { approach, fly, follow, locate, ramp, screenState, spring, STRAIGHT, viewAt } from "@/lib/skyline/route";
+import { approach, fly, follow, locate, ramp, screenState, spring, STRAIGHT, viewAt, wind } from "@/lib/skyline/route";
 
 import { gatekeeper } from "./gatekeeper";
 import { pictures } from "./pictures";
@@ -153,6 +153,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const shield = stage.querySelector<HTMLElement>("[data-world-shield]");
     let y = still ? 0 : scrolled();
     let speed = 0;
+    /** Where the page itself is, smoothed: it winds the clocks. */
+    let rolled = y;
     /** Where the page has jumped to, until the camera is there too. */
     let landing = NaN;
     /** Whose set piece something was picked in, and where the page was then. */
@@ -249,6 +251,10 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         speed = cuts ? 0 : (y - was) / dt;
       }
       if (Math.abs(goal - y) < 0.4) [y, speed] = [goal, 0];
+      const before = rolled;
+      rolled = cuts || calm ? read : rolled + (read - rolled) * (1 - Math.exp(-dt * 11));
+      const more = cuts || calm ? 0 : wind(rolled - before, height, dt);
+      wound.seconds += Math.abs(more);
       drift.x += (pointer.state.x - drift.x) * (1 - Math.exp(-dt * 3.2));
       drift.y += (pointer.state.y - drift.y) * (1 - Math.exp(-dt * 3.2));
 
@@ -357,7 +363,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const standing = signs.length ? panels.map((panel, i) => signs.findLast((sign) => sign.of === i)?.at ?? panel) : panels;
       if (at >= 1 || flight > 0.6) pics.load();
       pics.show(screens.power, clock);
-      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
+      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, wound: more, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
       const { board } = crew;
       if (board.version !== shown) {
         shown = board.version;

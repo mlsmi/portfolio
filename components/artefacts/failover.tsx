@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { MESSAGE_PARTS } from "@/lib/cases";
 import { CUT, WORDS, alongLine, cutOff, fresh, step, underway, whole } from "@/lib/failover";
-import { motionPaused, onMotionChange } from "@/lib/motion";
+import { motionPaused, onMotionChange, stopwatch } from "@/lib/motion";
 import { setReply } from "@/lib/reply";
 
 const MODELS = ["Model A", "Model B"];
@@ -39,15 +39,13 @@ export function Failover() {
     if (!el) return;
     const dots = Array.from(el.querySelectorAll<HTMLElement>("[data-dot]"));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const watch = stopwatch();
     let raf = 0;
-    let last = 0;
     let visible = false;
 
     const tick = (now: number) => {
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-      last = now;
       const was = reply.current;
-      const is = (reply.current = step(was, dt));
+      const is = (reply.current = step(was, watch.read(now)));
       setReply(is);
       if (is.by !== was.by || is.writes !== was.writes || is.cut !== was.cut) show(is);
       const list = underway(is);
@@ -63,7 +61,7 @@ export function Failover() {
     };
     const wake = () => {
       cancelAnimationFrame(raf);
-      last = 0;
+      watch.reset();
       moving.current = visible && !still.matches && !motionPaused();
       if (moving.current) {
         if (reply.current.own && reply.current.by.length === WORDS.length) reply.current = fresh();

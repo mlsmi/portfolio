@@ -91,6 +91,16 @@ export function spring(at: number, speed: number, goal: number, stiff: number, d
   return [goal + (off + push) * gone, (speed - stiff * push) * gone];
 }
 
+/** What a window's height of scrolling adds to the clock of what moves by itself, in seconds, and how many times as fast that goes at most. */
+const WINDS = 9;
+const FASTER = 6;
+
+/** The seconds that scrolling by `moved` in one frame adds, or takes back. */
+export function wind(moved: number, height: number, dt: number): number {
+  const most = FASTER * dt;
+  return Math.min(most, Math.max(-most, (moved / height) * WINDS));
+}
+
 /** How a flight leaves the straight line, at its middle. */
 export type Way = {
   /** Draws back by this much of the distance. */
