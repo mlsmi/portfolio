@@ -50,6 +50,14 @@
   font-size: 1.0625rem;
 }
 
+/* For adults: whoever opens it at work knows before they do. */
+.adults {
+  border: 1px solid currentColor;
+  padding: 0.0625rem 0.3125rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
 .chip {
   min-height: 2.25rem;
   border: 1px solid var(--line-strong);

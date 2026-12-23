@@ -4,6 +4,7 @@ import productDays from "@/lib/github/product-days.json";
 import { busiestWeek, dailyAverage, longestStreak, togetherInAWeek } from "@/lib/github/stats";
 import type { ActivityResult } from "@/lib/github/types";
 import { SITE } from "@/lib/site-config";
+import { numberWord } from "@/lib/words";
 
 /**
  * Where the skyline lands: the calendar is the same year seen from above.
@@ -26,7 +27,7 @@ export function GithubActivity({ activity }: { activity: ActivityResult }) {
       label: streak.start && streak.end ? `days in a row, ${shortDate(streak.start)} to ${going ? "today" : shortDate(streak.end)}` : "days in a row",
     },
     { value: week.count.toLocaleString("en-US"), label: week.end ? `in the busiest seven days, to ${shortDate(week.end)}` : "in the busiest seven days" },
-    { value: String(together.products), label: `of these products in a single week, ${together.weeks} times` },
+    { value: String(together.products), label: `products worked on in one week, ${numberWord(together.weeks).toLowerCase()} times this year` },
   ];
 
   return (

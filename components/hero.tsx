@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { FallingDrops } from "@/components/falling-drops";
 import { HeroName } from "@/components/hero-name";
 import { YearSilhouette } from "@/components/year-silhouette";
+import { CHECKS } from "@/lib/cases";
 import type { ContributionData } from "@/lib/github/types";
 import { PROJECTS } from "@/lib/projects";
 import { SITE } from "@/lib/site-config";
@@ -24,16 +25,20 @@ export function Hero({ data }: { data: ContributionData }) {
   const proof = [
     { value: String(PROJECTS.length), lines: ["products in production,", "six of them built solo"], brief: "products live, six built solo" },
     {
+      value: CHECKS.reduce((n, check) => n + check.count, 0).toLocaleString("en-US"),
+      lines: ["tests and checks", "guard those six"],
+      brief: "tests and checks guard those six",
+    },
+    {
       value: data.totalLastYear.toLocaleString("en-US"),
       lines: ["GitHub contributions in a year,", "my agents’ included"],
       brief: "contributions a year, agents included",
     },
     {
-      value: "130k+",
-      lines: [<Fragment key="on">pages indexed on {angels},</Fragment>, <Fragment key="as">where I&nbsp;lead engineering</Fragment>],
-      brief: <>pages indexed on {angels}</>,
+      value: "~4,000",
+      lines: [<Fragment key="on">clicks from Google a day on {angels},</Fragment>, <Fragment key="as">where I&nbsp;lead engineering</Fragment>],
+      brief: <>Google clicks a day, {angels}</>,
     },
-    { value: "~4,000", lines: ["clicks from Google a day,", <Fragment key="on">on {angels} too</Fragment>], brief: <>Google clicks a day, {angels}</> },
   ];
 
   return (

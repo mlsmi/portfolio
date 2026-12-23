@@ -93,6 +93,7 @@ export default async function Brief() {
                   {project.url ? (
                     <a href={project.url} className="link">
                       {host(project.url)}
+                      {project.adults ? " (18+)" : null}
                     </a>
                   ) : (
                     <span>Internal</span>

@@ -275,10 +275,10 @@
   }
 
   .hero-proof {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 8fr);
   }
 
-  .hero-proof > :nth-child(even) {
+  .hero-proof > :is(:nth-child(2), :nth-child(3)) {
     display: none;
   }
 }

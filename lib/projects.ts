@@ -61,6 +61,10 @@ export type Project = {
   role?: string;
   /** The month of its repository's first commit (GitHub, read 2026-12-23). */
   since?: string;
+  /** The month it was built up again from nothing. */
+  again?: string;
+  /** Its site is for adults, which its button says before anyone opens it at work. */
+  adults?: true;
   /** Absent for internal systems, which are drawn instead (`scale`). */
   picture?: Picture;
   /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
@@ -140,6 +144,7 @@ export const PROJECTS: Project[] = [
     pitch:
       "AI companions on the web and Telegram. I\u00a0lead the engineering: architecture, code reviews and a three-person team.",
     url: "https://www.aiangels.io",
+    adults: true,
     role: "Engineering lead, 3-person team",
     metrics: [
       { live: "aiangels.companions", label: "companions with chat and voice" },
@@ -365,6 +370,7 @@ export const PROJECTS: Project[] = [
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
     since: "2024-07",
+    again: "2026-10",
   },
   {
     slug: "ilusalong24",

@@ -12,6 +12,7 @@ export function host(url: string): string {
 
 /** Who made it, and since when. */
 export function roleOf(project: ShownProject): string {
+  if (project.since && project.again) return `Built solo in ${monthYear(project.since)}, again since ${monthYear(project.again)}`;
   const role = project.role ?? "Built solo, end to end";
   return project.since ? `${role}, since ${monthYear(project.since)}` : role;
 }
@@ -64,6 +65,7 @@ export function Visit({ project }: { project: ShownProject }) {
           {host(project.url)}
         </span>
       )}
+      {project.adults ? <span className="adults">18+</span> : null}
       <Out />
     </a>
   );

@@ -183,27 +183,28 @@ export const TOWNS: Town[] = [
 ];
 
 /**
- * What agents got wrong, and what caught it. Sources, in order: Mars
- * Rally's public blog post on building with agents and lib/changelog.ts;
- * Mars Rally's tools/codriver-voice/README.md; Ilusalong24's
- * docs/imports/2026-11-11-address-audit.md; buybitcoinsmart's
- * data/tax-research/drafts/G11-LOG.md. They stand in the order of their
- * products' squares, so that no line crosses another.
+ * What agents got wrong, and what caught it. Sources, in order, all in the
+ * products' own repositories: how the co-driver's takes were checked;
+ * aiwizard's record of a refresh of 135 reviews on 11 December 2026 (118
+ * written, 12 without a page to read, 5 held back for their prices);
+ * Ilusalong24's address audit of 11 November 2026; buybitcoinsmart's log of
+ * its tax guides. They stand in the order of their products' squares, so
+ * that no line crosses another.
  */
 export const CATCHES: Array<{ product: string; said: string; claim: string; caught: string; what: string }> = [
-  {
-    product: "Mars Rally",
-    said: "Mars Rally’s agents said",
-    claim: "The leaderboard is done.",
-    caught: "an audit I asked for",
-    what: "None of the agents that built it mentioned that anyone could post a time. I reset every board. Now the server drives a run again before it counts.",
-  },
   {
     product: "Mars Rally",
     said: "Mars Rally’s voice generator said",
     claim: "501 voice\u00a0lines, recorded.",
     caught: "a speech recogniser",
-    what: "It wrote down what it heard. Four takes said something other than the script, so they were thrown out and recorded again.",
+    what: "Nobody listens to 501 takes, so it wrote down what it heard. Four said something other than the script. They were thrown out and recorded again.",
+  },
+  {
+    product: "aiwizard",
+    said: "aiwizard’s reviewer said",
+    claim: "These are the prices.",
+    caught: "a price check",
+    what: "In five of 135 reviews the pricing held a number from no page the model had read. None of the five went live. The rule: no source, no\u00a0price.",
   },
   {
     product: "Ilusalong24",

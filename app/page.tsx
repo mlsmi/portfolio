@@ -83,7 +83,7 @@ const MARKS: Mark[] = [
   { at: "valley:start", strong: "Mission District", text: "where everyone starts", wide: true },
   { at: "valley:bridge", text: "Golden Gate Bridge", wide: true },
   { at: "valley:alcatraz", strong: "Alcatraz", text: "two of the three bosses", wide: true },
-  { at: "valley:loop", strong: "The Infinite Loop", text: "the third", wide: true },
+  { at: "valley:loop", strong: "The Infinite Loop", text: "the third boss", wide: true },
   { at: "valley:data", text: "The Data Center", wide: true },
   { at: "valley:home", strong: "Mission District", text: "where it lives" },
   { at: "globe:country", strong: "Estonia", text: COUNTRIES.find((country) => country.name === "Estonia")?.source },
