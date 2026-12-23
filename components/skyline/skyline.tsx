@@ -91,8 +91,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     const still = queries.some((query) => query.matches);
     const touch = window.matchMedia("(pointer: coarse)").matches;
     // Between two sections scroll timelines hold the copy where it stands
-    // (.pin in app/world.css). Without them it travels with the page, and
-    // the picture that belongs to it goes along.
+    // (.pin in app/styles/scene.css). Without them it travels with the page,
+    // and the picture that belongs to it goes along.
     const stays = CSS.supports("animation-timeline: view()");
     world.dataset.live = still ? "still" : "full";
 
@@ -270,6 +270,10 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         // Two products' light at once is a muddy sky: less of it, then.
         air: here.tint === 1 || next?.tint === 1 ? 1 - 0.45 * Math.sin(Math.PI * ramp(flight, 0.08, 0.9)) : 1,
         gate,
+        dry: [
+          { box: here.dry, much: 1 - ramp(flight, 0, 0.3) },
+          { box: next?.dry, much: ramp(flight, 0.5, 0.85) },
+        ].flatMap(({ box, much }) => (box ? [{ box, much }] : [])),
       };
       if (!landed) renderer.render(frame);
 
@@ -393,7 +397,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         <div key={mark.at} data-world-mark={mark.at} data-wide={mark.wide} className="world-mark">
           <p>
             {mark.strong ? <b>{mark.strong}</b> : null}
-            {mark.text}
+            {mark.text ? <span data-says>{mark.text}</span> : null}
             {mark.figures?.map(([figure, what]) => (
               <span key={what}>
                 <b className="display">{figure}</b> {what}

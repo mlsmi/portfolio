@@ -9,8 +9,13 @@ import type { Pieces } from "./scenes";
 /** Metres of the rally stage to one unit of the city, and how much its climbs are raised. */
 const ROAD = { metres: 47.6, lift: 1.6 };
 
-/** The set pieces, built from the products' own data. `wide` lays the run out from left to right. */
+/**
+ * The set pieces, built from the products' own data. `wide` lays the run
+ * out from left to right, and has room for a thread of light beside the
+ * last words; on a narrow window that ends under them.
+ */
 export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]): Pieces {
+  const tallest = Math.max(...towers.map((tower) => tower.height));
   const [pages = 0, routes = 0, crons = 0] = (world.querySelector<HTMLElement>("[data-world-screen='wheel']")?.dataset.scale ?? "")
     .split(",")
     .map((n) => Number(n) || 0);
@@ -22,6 +27,6 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
       ENEMIES.map((enemy) => enemy.level),
       MAP.spawn,
     ),
-    plot: plotPiece(Math.max(...towers.map((tower) => tower.height))),
+    plot: plotPiece(tallest, wide ? tallest : 3),
   };
 }

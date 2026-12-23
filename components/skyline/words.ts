@@ -132,6 +132,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           put(el, 0);
           continue;
         }
+        if (mark.says) write(el.querySelector("[data-says]"), mark.says);
         const p = project(vp, mark.at, width, height);
         // World units to pixels where it stands, for what has to keep its size against the piece.
         el.style.setProperty("--unit", `${(height / (2 * Math.tan((seen.fov * Math.PI) / 360) * Math.max(1, p.w))).toFixed(2)}px`);

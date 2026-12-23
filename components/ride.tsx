@@ -16,7 +16,9 @@ export function Ride({ data }: { data: ContributionData }) {
           <h2 id="ride-heading" className="display scene-title herald">
             Every tower is one day.
           </h2>
-          <p className="scene-text">As tall as what shipped on it, by me and the agents I direct.</p>
+          <p data-world-dry className="scene-text">
+            As tall as what shipped on it, by me and the agents I direct.
+          </p>
           <p>
             <a href="#work" className="link ride-skip">
               Skip to the work

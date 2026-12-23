@@ -161,7 +161,9 @@ me", with an empty plot for tomorrow that goes up as the form is filled in.
   (`data-world-stage`), the calendar and the horizon end up, and solves the
   camera so that what stands in the city is seen exactly there (`fitShot`
   and `calendarShot` in `lib/skyline/camera.ts`). Move something in the CSS
-  and the shot moves with it, at any window size.
+  and the shot moves with it, at any window size. No rain falls through
+  small print over the sky (`data-world-dry`), and while a stop holds, its
+  screen in the city is a link to the product (`.screen-link`).
 - `lib/skyline/route.ts`: which section holds the camera at a scroll
   position, and the flights between them. Pure and unit tested, like the
   camera.

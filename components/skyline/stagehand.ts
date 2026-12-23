@@ -34,8 +34,10 @@ export function stagehand(world: HTMLElement) {
   let high = 0;
   /** What the camera leans after on the run: the rover, a little late. */
   let lead: Vec3 | null = null;
-  /** How much the wheel is the one thing to look at, 0..1. */
-  let alone = 0;
+  /** Per piece: how far the camera has arrived at it, 0..1. Its words wait for that. */
+  let close = PIECES.map(() => 0);
+  /** How far the valley's place names have made way for an enemy that is picked, 0..1. */
+  let aside = 0;
 
   return {
     update(route: Plan, pieces: Pieces, { here, next, flight, clock, dt, calm, lit }: Moment): PieceState[] {
@@ -55,8 +57,12 @@ export function stagehand(world: HTMLElement) {
         });
       }
       const screen = route.wheel;
-      const its = (scene?: Scene) => scene?.kind === "stop" && scene.lit.has(screen);
-      alone = its(here) ? 1 - ramp(flight, 0, 0.16) : its(next) ? ramp(flight, 0.8, 1) : 0;
+      close = PIECES.map((_, i) => {
+        // The wheel goes with its product's screen.
+        const its = (scene?: Scene) => (i === wheel ? scene?.kind === "stop" && scene.lit.has(screen) : scene?.pieces.has(i));
+        return its(here) ? 1 - ramp(flight, 0, 0.16) : its(next) ? ramp(flight, 0.8, 1) : 0;
+      });
+      aside += ((picked >= 0 ? 1 : 0) - aside) * (calm ? 1 : 1 - Math.exp(-dt * 14));
       if (screen >= 0 && lit.risen[screen] > 0.002) {
         const up = lit.risen[screen];
         states.push({
@@ -94,19 +100,19 @@ export function stagehand(world: HTMLElement) {
       return (lead = was.map((v, c) => v + (goal[c] - v) * by) as Vec3);
     },
 
-    /** Where a mark stands, and how much of it shows. */
-    mark(route: Plan, pieces: Pieces, name: string, states: PieceState[]): { at: Vec3; shows: number } | null {
+    /** Where a mark stands, how much of it shows, and what it says by now if that changes. */
+    mark(route: Plan, pieces: Pieces, name: string, states: PieceState[]): { at: Vec3; shows: number; says?: string } | null {
       const [which, key] = name.split(":");
       const i = PIECES.indexOf(which as (typeof PIECES)[number]);
       const state = states.find((s) => s.piece === i);
       const point = pieces[which as (typeof PIECES)[number]]?.marks[key];
       if (!state || !point) return null;
-      let shows = clamp01(state.grown[0] * 5 - 4) * clamp01(state.shine);
+      let shows = clamp01(state.grown[0] * 5 - 4) * clamp01(state.shine) * close[i];
       if (name === "run:refused" && runClock.refused < 0) shows = 0;
       if (name === "run:lost") shows *= clamp01(runClock.ghost * 12 - 11);
-      if (which === "valley" && picked >= 0) shows *= 0.25;
-      if (which === "wheel") shows *= alone;
-      return { at: stood(point, route.stands[i]), shows };
+      if (which === "valley") shows *= 1 - aside;
+      const says = which !== "plot" ? undefined : plot.sent ? "This one is yours." : plot.floors > 0 ? "Going up as you write." : "Nothing stands here yet.";
+      return { at: stood(point, route.stands[i]), shows, says };
     },
 
     point(target: Element | null): boolean {

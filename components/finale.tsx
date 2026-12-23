@@ -10,8 +10,8 @@ import { SITE } from "@/lib/site-config";
  * The end of the year, and past it an empty plot: tomorrow. It goes up as
  * the form is filled in (lib/plot.ts) and stands where data-world-stage
  * is. The words stand on the horizon behind it, as the name does in the
- * hero, so nothing around them may open a stacking context (app/world.css
- * .world).
+ * hero, so nothing around them may open a stacking context
+ * (app/styles/scene.css .world).
  */
 export function Finale() {
   return (
@@ -50,26 +50,23 @@ export function Finale() {
               </dd>
             </div>
           ))}
-        </dl>
-        <ul className="finale-links front">
-          <li>
-            <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
-              LinkedIn
-            </a>
-          </li>
-          <li>
-            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="link">
-              GitHub
-            </a>
-          </li>
-          {SITE.email ? (
-            <li>
-              <a href={`mailto:${SITE.email}`} className="link">
-                {SITE.email}
+          <div>
+            <dt>Elsewhere</dt>
+            <dd className="finale-links">
+              <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
+                LinkedIn
               </a>
-            </li>
-          ) : null}
-        </ul>
+              <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="link">
+                GitHub
+              </a>
+              {SITE.email ? (
+                <a href={`mailto:${SITE.email}`} className="link">
+                  {SITE.email}
+                </a>
+              ) : null}
+            </dd>
+          </div>
+        </dl>
       </div>
     </section>
   );

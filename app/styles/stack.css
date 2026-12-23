@@ -78,6 +78,26 @@
   color: var(--accent);
 }
 
+/* Dark behind the words, clear over the screens: a narrow window may be
+   any height, so there it ends where the words do. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] .stack-body::before {
+    content: "";
+    grid-area: 1 / 1 / 3 / 2;
+    margin: -14rem -50vw -4rem;
+    background: linear-gradient(to bottom, rgb(var(--shade) / 0.9), rgb(var(--shade) / 0.84) calc(100% - 8rem), rgb(var(--shade) / 0));
+    pointer-events: none;
+  }
+
+  .wall {
+    grid-area: 1 / 1;
+  }
+
+  .wall-says {
+    grid-area: 2 / 1;
+  }
+}
+
 /* A phone shows what more than one of them runs on. */
 @media (max-width: 47.99rem) {
   .wall {
@@ -203,7 +223,6 @@
     }
   }
 
-  /* Dark behind the words, clear over the screens. */
   .world[data-live="full"] .stack-pin::before {
     background: linear-gradient(to bottom, rgb(var(--shade) / 0.9), rgb(var(--shade) / 0.82) 52%, rgb(var(--shade) / 0) 70%);
   }

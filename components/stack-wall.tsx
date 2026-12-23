@@ -77,7 +77,7 @@ export function StackWall({ products }: { products: Entry[] }) {
 
   return (
     <div ref={root} data-world-only={only.join(",")} className="stack-body">
-      <ul className="wall display beat-copy front" onPointerLeave={() => setTool(null)}>
+      <ul data-world-dry className="wall display beat-copy front" onPointerLeave={() => setTool(null)}>
         {tools.map((t) => (
           <li
             key={t.name}

@@ -301,7 +301,7 @@ export function valleyPiece(map: Valley, levels: number[], spawn: readonly numbe
  * it the tower that goes up when somebody writes (lib/plot.ts). `tall` is
  * the best day so far, which is as high as it can get.
  */
-export function plotPiece(tall: number): Piece {
+export function plotPiece(tall: number, thread = tall): Piece {
   const side = 1.5;
   const blocks: Block[] = [];
   for (const way of [-1, 1]) {
@@ -309,7 +309,7 @@ export function plotPiece(tall: number): Piece {
     blocks.push({ at: [(way * side) / 2, 0, 0], size: [0.07, 0.07, side + 0.07], ink: ICE, light: 1.1, solid: 1 });
   }
   // A thread of light says where it will stand.
-  blocks.push({ at: [0, 0, 0], size: [0.045, tall, 0.045], ink: CYAN, light: 0.34, solid: 1 });
+  blocks.push({ at: [0, 0, 0], size: [0.045, thread, 0.045], ink: CYAN, light: 0.34, solid: 1 });
   blocks.push({ at: [0, 0, 0], size: [1, tall, 1], ink: CYAN, light: 1, solid: 0.55, part: 1 });
   return build(blocks, [[-side / 2, 0, 0], [side / 2, tall, 0]], { top: [0, tall, 0], foot: [0, 0, side / 2] });
 }

@@ -433,12 +433,19 @@ precision highp float;
 in vec2 vUv;
 flat in vec4 vInk;
 uniform float uAlpha;
+uniform vec4 uDry[2];  // where small print stands: left, bottom, right, top in pixels
+uniform vec3 uKeep;    // how far the rain keeps off each of the two, and how soft the edge is
 out vec4 outColor;
+float dry(vec4 box) {
+  vec2 out2 = max(box.xy - gl_FragCoord.xy, gl_FragCoord.xy - box.zw);
+  return 1. - smoothstep(0., uKeep.z, max(out2.x, out2.y));
+}
 void main() {
   float x = 1. - abs(vUv.x);
   float tail = pow(1. - vUv.y, 2.2);
   float head = smoothstep(.1, 0., vUv.y);
   float a = x * (tail * .55 + head) * vInk.a * uAlpha;
+  a *= 1. - max(uKeep.x * dry(uDry[0]), uKeep.y * dry(uDry[1]));
   outColor = vec4(mix(vInk.rgb, vec3(.93, 1., 1.), head * .85) * a, a * .5);
 }`;
 

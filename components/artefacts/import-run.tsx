@@ -21,7 +21,7 @@ const PARTS = IMPORT.parts.map((part, p) => {
 export function ImportRun() {
   return (
     <div className="artefact import">
-      <p className="artefact-title">One import run, 21 October 2026: 1,197 tools found</p>
+      <p className="artefact-title">One import run, 21&nbsp;October&nbsp;2026: 1,197&nbsp;tools&nbsp;found</p>
       <svg viewBox={`0 0 ${COLUMNS * PITCH - (PITCH - CELL)} ${ROWS * PITCH - (PITCH - CELL)}`} aria-hidden className="import-squares">
         {PARTS.map((part) => (
           <path key={part.key} d={part.d} data-part={part.key} />

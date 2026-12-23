@@ -50,8 +50,9 @@
 }
 
 .ride-copy .scene-text {
-  max-width: 22rem;
+  max-width: 17rem;
   margin-top: 1rem;
+  text-wrap: balance;
 }
 
 .ride-skip {
@@ -152,11 +153,11 @@
   .world[data-live="full"] .ride-pin::before {
     background: linear-gradient(
       to right,
-      rgb(var(--shade) / 0.9),
-      rgb(var(--shade) / 0.8) 14%,
-      rgb(var(--shade) / 0.56) 27%,
-      rgb(var(--shade) / 0.26) 39%,
-      rgb(var(--shade) / 0.07) 50%,
+      rgb(var(--shade) / 0.92),
+      rgb(var(--shade) / 0.88) 14%,
+      rgb(var(--shade) / 0.74) 26%,
+      rgb(var(--shade) / 0.34) 38%,
+      rgb(var(--shade) / 0.08) 50%,
       rgb(var(--shade) / 0) 60%
     );
   }

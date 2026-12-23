@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
  * (components/skyline/renderer.ts).
  *
  * Pure CSS, no JavaScript: only `transform` and `opacity` animate
- * (app/world.css: .drop), so the layer is composited without layout or
+ * (app/styles/hero.css: .drop), so the layer is composited without layout or
  * paint per frame. Every value is a constant, so server and client always
  * agree. Negative delays mean the first paint already shows drops mid-fall.
  * Half the streaks are hidden on phones (7 layers instead of 14), and the

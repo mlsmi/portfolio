@@ -82,8 +82,9 @@ export default async function Home() {
 
   return (
     // One scene from top to bottom: the city, and everything that happens
-    // in it (app/world.css). Neither .world's children nor <main> may open
-    // a stacking context, or the name could not stand behind the towers.
+    // in it (app/styles/scene.css). Neither .world's children nor <main>
+    // may open a stacking context, or the name could not stand behind the
+    // towers.
     <div className="world">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
       <Skyline

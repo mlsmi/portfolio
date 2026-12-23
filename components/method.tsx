@@ -51,7 +51,7 @@ export function Method() {
             <h2 id="method-heading" className="display herald">
               Agents write. <br />I decide what ships.
             </h2>
-            <p>
+            <p data-world-dry>
               {AI_TOOLS.slice(0, 3).join(", ")} and {AI_TOOLS[3]} write most of the code in the city above. My part is the specification,
               the checks, and saying no. Four times that mattered.
             </p>

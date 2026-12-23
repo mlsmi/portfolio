@@ -31,7 +31,7 @@ export function TrioTabs({ names }: { names: string[] }) {
   };
 
   return (
-    <div ref={root} role="group" aria-label="Show one directory" className="trio-tabs">
+    <div ref={root} data-world-dry role="group" aria-label="Show one directory" className="trio-tabs">
       {names.map((name, i) => (
         <button key={name} type="button" aria-pressed={at === i} onClick={() => go(i)}>
           {name}

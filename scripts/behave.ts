@@ -63,19 +63,21 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
   return { page, errors, close: () => context.close() };
 }
 
-/** What has focus: whether it is on screen, not covered and not faded. */
+/** What has focus: whether it is on screen, not faded, and what a finger would meet there. */
 const focused = (page: Page) =>
   page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
-    const box = el.getBoundingClientRect();
+    // A link that runs over two lines has its middle beside it: its first line, then.
+    const box = el.getClientRects()[0] ?? el.getBoundingClientRect();
     let shows = 1;
     // A slider is laid over the drawing it moves, which shows its focus.
     for (let at = el.matches("input[type=range]") ? el.parentElement : el; at; at = at.parentElement) shows *= Number(getComputedStyle(at).opacity);
     const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, box.left + box.width / 2)), box.top + box.height / 2);
     return {
       name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 40),
-      seen: box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && !!hit && (el.contains(hit) || hit.contains(el)),
+      seen: box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && !!hit && el.contains(hit),
+      met: hit ? `${hit.tagName.toLowerCase()}.${hit.getAttribute("class") ?? ""}`.slice(0, 40) : "nothing",
       shows,
     };
   });
@@ -96,7 +98,7 @@ async function tabThrough(page: Page) {
       at = (await focused(page)) ?? at;
     }
     stops++;
-    if (!at.seen || at.shows < 0.9) lost.push(`${at.name}: ${at.seen ? `opacity ${at.shows.toFixed(2)}` : "covered or off screen"}`);
+    if (!at.seen || at.shows < 0.9) lost.push(`${at.name}: ${at.seen ? `opacity ${at.shows.toFixed(2)}` : `off screen, or a finger meets ${at.met}`}`);
   }
   return { stops, lost };
 }
@@ -124,6 +126,20 @@ async function dialogs(page: Page) {
   return { count: ids.length, wrong };
 }
 
+/** The three directories, a row to swipe on a phone: which one shows after a tap on each name. */
+async function directories(page: Page) {
+  const names = page.locator(".trio-tabs button");
+  const shown: string[] = [];
+  for (const i of [1, 2, 0]) {
+    // Fails by itself where something else would take the tap.
+    await names.nth(i).tap({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    const at = await page.evaluate(() => Array.from(document.querySelectorAll(".trio-tabs button"), (el) => el.getAttribute("aria-pressed")).indexOf("true"));
+    shown.push(at === i ? "right" : `tap on ${i + 1}, shows ${at + 1}`);
+  }
+  return shown;
+}
+
 /** Words a visitor can neither see nor scroll to: faded, or cut off at the side. */
 const unread = (page: Page) =>
   page.evaluate(() => {
@@ -148,9 +164,13 @@ async function flying(browser: Browser, name: string, setup: Setup) {
   const { page, errors, close } = await open(browser, setup);
   check(`${name}: the city runs`, (await page.evaluate(() => document.querySelector<HTMLElement>(".world")?.dataset.live)) === "full");
   const tabs = await tabThrough(page);
-  check(`${name}: all ${tabs.stops} stops of the Tab key are in view`, tabs.stops > 40 && tabs.lost.length === 0, tabs);
+  check(`${name}: all ${tabs.stops} stops of the Tab key are in view and take a click`, tabs.stops > 40 && tabs.lost.length === 0, tabs);
   const sheets = await dialogs(page);
   check(`${name}: ${sheets.count} dialogs open, hold focus and give it back`, sheets.count >= 8 && sheets.wrong.length === 0, sheets.wrong);
+  if (setup.touch) {
+    const shown = await directories(page);
+    check(`${name}: a tap on a directory's name shows it`, shown.every((one) => one === "right"), shown);
+  }
 
   const gameplay = page.getByRole("link", { name: /Watch gameplay/i }).first();
   await gameplay.focus();

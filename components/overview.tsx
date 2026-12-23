@@ -17,7 +17,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
             <h2 id="work-heading" className="display scene-title herald">
               {numberWord(projects.length)} products, all in production
             </h2>
-            <p className="scene-text">
+            <p data-world-dry className="scene-text">
               {numberWord(solo)} of them I built solo, end to end. On AI Angels and its admin I lead a three-person team. The product
               repositories are private, but you can read{" "}
               <a href={SITE.sourceUrl} target="_blank" rel="noopener noreferrer" className="link">

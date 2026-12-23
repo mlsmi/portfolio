@@ -10,7 +10,7 @@ import { SITE } from "@/lib/site-config";
  * (components/skyline/skyline.tsx draws the city in front of it and moves
  * it with the camera); the copy sits on the wet floor in front. The layers
  * are z-indexed one by one, so nothing here may open a stacking context
- * around the name (app/world.css .world).
+ * around the name (app/styles/scene.css .world).
  */
 export function Hero({ data }: { data: ContributionData }) {
   const angels = (
@@ -63,7 +63,7 @@ export function Hero({ data }: { data: ContributionData }) {
           ))}
         </dl>
       </div>
-      <p className="hero-caption front">
+      <p data-world-dry className="hero-caption front">
         The city is my last year on GitHub, one tower per day.{" "}
         <a href="#activity">
           <span className="if-flying">Scroll to fly through it</span>

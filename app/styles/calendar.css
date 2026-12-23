@@ -194,6 +194,7 @@
 }
 
 .activity-total .display {
+  margin-left: -0.02em;
   color: var(--ink);
   font-size: clamp(4.5rem, min(12vw, 18svh), 11rem);
   line-height: 0.8;

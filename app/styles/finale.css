@@ -1,5 +1,6 @@
 .finale {
   --title: clamp(7rem, 38vw, 17rem);
+  --stage: 21svh;
   position: relative;
   display: grid;
   padding-top: calc(var(--air) * 5.5rem);
@@ -15,7 +16,7 @@
 .world[data-live="full"] .finale::before {
   content: "";
   position: absolute;
-  inset: calc(5.5rem + var(--title) * 0.56 + 15svh) 0 0;
+  inset: calc(5.5rem + var(--title) * 0.56 + var(--stage) * 0.72) 0 0;
   z-index: 2;
   background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.72) 9rem, rgb(var(--shade) / 0.86));
   pointer-events: none;
@@ -41,7 +42,7 @@
 
 .finale-stage {
   grid-area: 1 / 1 / auto / -1;
-  height: calc(var(--air) * 21svh);
+  height: calc(var(--air) * var(--stage));
   margin-top: calc(var(--air) * var(--title) * 0.56);
 }
 
@@ -57,6 +58,7 @@
 .finale-copy p:last-child {
   color: var(--ink);
   font-weight: 500;
+  text-wrap: balance;
 }
 
 .form {
@@ -176,6 +178,7 @@
 .finale-brief {
   display: grid;
   gap: 0.75rem;
+  text-wrap: balance;
   border-top: 1px solid var(--line-strong);
   padding-top: 0.875rem;
   color: #b3bfcf;
@@ -194,32 +197,34 @@
   gap: 0 1.5rem;
 }
 
+/* A finger's height, without spreading the rows. */
 .finale-links a {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
+  position: relative;
+}
+
+.finale-links a::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.5rem;
 }
 
 /* Wide: one window from the city down to the footer. The city takes all
    the room the words leave. */
 @media (min-width: 64rem) {
   .finale {
+    --title: min(27vw, 37svh);
+    --stage: 16.5svh;
     min-height: calc(var(--air) * (100svh - 3.75rem));
-  }
-
-  .finale {
-    --title: min(27vw, 39svh);
   }
 
   .finale-body {
     grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-rows: auto auto 1fr auto;
     grid-template-areas:
       "stage stage"
       "copy form"
-      ". form"
-      "brief form"
-      "facts facts";
+      "facts form"
+      "brief form";
     gap: clamp(0.75rem, 2.4svh, 1.5rem) clamp(3rem, 6vw, 7rem);
   }
 
@@ -232,7 +237,6 @@
 
   .finale-stage {
     width: 66%;
-    height: calc(var(--air) * 19svh);
   }
 
   .form {
@@ -273,28 +277,22 @@
   }
 
   .finale-facts {
-    display: grid;
     grid-area: facts;
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
-    border-top: 1px solid var(--line-strong);
-    margin-right: 14rem;
-    column-gap: 2rem;
-  }
-
-  .finale-links {
-    grid-area: facts;
-    justify-self: end;
-    align-self: end;
   }
 
   .finale-facts > div {
-    grid-template-columns: auto auto;
-    border: 0;
-    padding-block: 0.875rem 0;
+    padding-block: clamp(0.3125rem, 0.9svh, 0.625rem);
   }
 
   .world .footer {
     padding-block: 0.875rem 1.125rem;
+  }
+}
+
+/* A low window has the words and the form to show first. */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .finale {
+    --title: min(27vw, 31svh);
+    --stage: 14.5svh;
   }
 }

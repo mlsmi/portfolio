@@ -78,6 +78,8 @@ export type Scene = Beat & {
   pieces: ReadonlySet<number>;
   /** How far the air takes their colour. */
   tint: number;
+  /** Its small print over the sky (data-world-dry), as it stands while the section holds: no rain falls through it. */
+  dry: Box | null;
   /** How the flight that leads here goes. */
   way: Way;
   /**
@@ -109,7 +111,7 @@ export type Plan = {
 /** What the route has to know about the city: its length, its days, the tallest of them, and where tomorrow goes. */
 export type City = { weeks: number; towers: Tower[]; peak: Tower; tomorrow: { x: number; z: number } };
 
-/** Whether the page has its wide composition (--wide in app/world.css). */
+/** Whether the page has its wide composition (--wide in app/styles/scene.css). */
 export const isWide = (world: HTMLElement) => getComputedStyle(world).getPropertyValue("--wide").trim() === "1";
 
 /** A point of a set piece, in the world. */
@@ -158,6 +160,17 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       width: box.width,
       height: box.height,
     };
+  };
+
+  /** The same for words that fly in: where they come to rest, wherever they are right now. */
+  const landed = (el: HTMLElement): Box => {
+    const pin = pinOf(el, world);
+    const box: Box = { left: 0, top: pin ? Math.max(0, parseFloat(getComputedStyle(pin).top) || 0) : 0, width: el.offsetWidth, height: el.offsetHeight };
+    for (let at: HTMLElement | null = el; at && at !== pin && at !== world; at = at.offsetParent as HTMLElement | null) {
+      box.left += at.offsetLeft;
+      box.top += at.offsetTop;
+    }
+    return box;
   };
 
   // ---- the screens ----
@@ -242,6 +255,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     const leave = holds ? top + el.offsetHeight - pin.offsetHeight + over : top + el.offsetHeight - height * 0.78;
     // After one that does not hold there is nothing to fly away from: it comes in like any page.
     const comes = holds && scenes.length > 0 && scenes[scenes.length - 1].hung?.goes === true;
+    const print = el.querySelector<HTMLElement>("[data-world-dry]");
     const common = {
       kind,
       el,
@@ -252,6 +266,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       lit: nothing,
       pieces: nothing,
       tint: 0,
+      dry: print?.offsetWidth ? landed(print) : null,
       way: STRAIGHT,
       hung: holds ? { el: pin, rest: 0, over, comes, goes: false } : null,
     };

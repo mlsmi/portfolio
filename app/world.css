@@ -7,10 +7,10 @@
  * camera to match, so moving something here moves the shot.
  *
  * How the page can be:
- *   plain            no JS, no WebGL (data-flat), or a very low window:
- *                    ordinary sections with their pictures
- *   data-live=still  reduced motion: the same, with one still 3D frame
- *                    behind the hero
+ *   plain            no JS, or no WebGL (data-flat): ordinary sections
+ *                    with their pictures
+ *   data-live=still  reduced motion, or a very low window: the same, with
+ *                    one still 3D frame behind the hero
  *   data-live=full   the 3D city runs, sections hold while the camera is
  *                    on them, and the pictures step back for the screens
  *                    that stand in the city

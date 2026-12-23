@@ -1,5 +1,5 @@
 import { type CalendarCell, calendarHalves, weekCount } from "@/lib/github/calendar";
-import { type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, clamp01, viewProjection } from "@/lib/skyline/camera";
+import { type Box, type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, clamp01, viewProjection } from "@/lib/skyline/camera";
 import type { Gate } from "@/lib/skyline/gate";
 import { type Piece, STRIDE } from "@/lib/skyline/pieces";
 
@@ -78,6 +78,8 @@ export type Frame = {
   /** 0..1: how much light is in the air at all. */
   air?: number;
   gate?: GateState;
+  /** Where small print stands on the picture, two places at most, and 0..1 how far the rain keeps off it. */
+  dry?: Array<{ box: Box; much: number }>;
 };
 
 /** The gate over the city (lib/skyline/gate.ts), all from 0 to 1. */
@@ -231,6 +233,8 @@ export class SkylineRenderer {
   private upChain: Target[] = [];
   private width = 0;
   private height = 0;
+  /** Device pixels per CSS px. */
+  private ratio = 1;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -546,6 +550,7 @@ export class SkylineRenderer {
   resize(width: number, height: number, ratio: number) {
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
+    this.ratio = ratio;
     if (w === this.width && h === this.height) return;
     const { gl } = this;
     this.canvas.width = this.width = w;
@@ -685,6 +690,14 @@ export class SkylineRenderer {
       // Never thinner than about two pixels, however far away.
       gl.uniform2f(d.at("uStreak"), Math.max(0.07, focus * 0.0011), Math.max(2.6, focus * 0.034));
       gl.uniform1f(d.at("uAlpha"), rain);
+      const { ratio } = this;
+      const [a, b] = [0, 1].map((i) => frame.dry?.[i] ?? { box: { left: 0, top: 0, width: 0, height: 0 }, much: 0 });
+      const edges = [a, b].flatMap(({ box: { left, top, width, height } }) => {
+        const foot = this.height - (top + height) * ratio;
+        return [left * ratio, foot, (left + width) * ratio, foot + height * ratio];
+      });
+      gl.uniform4fv(d.at("uDry"), edges);
+      gl.uniform3f(d.at("uKeep"), a.much, b.much, 28 * ratio);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.falling.count);
       gl.depthMask(true);
     }

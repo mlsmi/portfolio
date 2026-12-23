@@ -123,6 +123,13 @@
   }
 }
 
+/* A finger may start its swipe anywhere on them. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] .pin.trio-pin :is(.trio-tabs, .trio-item) {
+    pointer-events: auto;
+  }
+}
+
 /* Wide: three columns whose rows line up, under one long screen. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .trio-pin {
