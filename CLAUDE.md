@@ -37,7 +37,7 @@ npm run lint
 npm run typecheck
 npm run build       # route table must show: / and /brief with 1d revalidate, only /api/contact dynamic
 npm start           # then, in another step:
-npm run smoke       # 23 checks against http://localhost:3000
+npm run smoke       # 24 checks against http://localhost:3000
 npm run behave      # the same build in a real browser: keyboard, dialogs, links, slow displays, no scroll animations/motion/WebGL/JS, print
 ```
 

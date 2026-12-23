@@ -548,6 +548,20 @@
   }
 }
 
+/* Where the form begins right under it, on its other side. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 50rem),
+  (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-width: 79.99rem) {
+  .world-mark[data-world-mark="plot:foot"]::before {
+    left: calc(var(--unit, 0px) * -1.42 - 1.5rem);
+    background: linear-gradient(to right, var(--ink), transparent);
+  }
+
+  .world-mark[data-world-mark="plot:foot"] p {
+    left: calc(var(--unit, 0px) * -1.42 - 1.25rem);
+    transform: translate(-100%, -82%);
+  }
+}
+
 /* Beside their beams, clear of the screen behind the one and the district next to the other. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .world-mark[data-world-mark="valley:alcatraz"] p {
@@ -613,7 +627,9 @@
 }
 
 .world-label p {
-  padding-block: 0.25rem;
+  /* The names at the far end hang over the mirrored screens. */
+  background: radial-gradient(closest-side, rgb(var(--shade) / 0.62) 30%, rgb(var(--shade) / 0));
+  padding: 0.25rem 0.75rem;
   color: var(--ink);
   font-weight: 500;
   text-shadow: 0 0 0.75rem rgb(var(--shade));

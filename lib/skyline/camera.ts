@@ -7,6 +7,8 @@ import { CELL, type Half, PITCH, TOP_GUTTER } from "@/lib/github/calendar";
  * straight above, that is exactly the calendar.
  */
 export const WORLD_PITCH = PITCH / CELL;
+/** World units per contribution: 396 in a day stands about 13 cells tall. */
+export const HEIGHT = 0.032;
 
 export type Vec3 = [number, number, number];
 

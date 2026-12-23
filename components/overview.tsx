@@ -25,7 +25,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
                 the code of this city
               </a>{" "}
               and{" "}
-              <a href="https://marsrallychampionship.com/js/sim-physics.js" target="_blank" rel="noopener noreferrer" className="link">
+              <a href="https://marsrallychampionship.com/js/sim-physics.js" target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
                 the physics of the game
               </a>
               .

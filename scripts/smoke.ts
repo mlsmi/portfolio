@@ -61,6 +61,9 @@ async function main() {
   check("contact answers a plain form with a page", plain.status === 303 && answer.endsWith("/contact/check"), `${plain.status} ${answer}`);
   check("that page exists", (await page("/contact/check")).status === 200);
 
+  const lost = await page("/no-such-page");
+  check("an address with nothing on it says so, and leads back", lost.status === 404 && visible(lost.html).includes("Nothing was built") && lost.html.includes('href="/"'), String(lost.status));
+
   if (failures > 0) {
     console.error(`\n${failures} smoke check(s) failed`);
     process.exit(1);

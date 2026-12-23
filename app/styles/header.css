@@ -378,3 +378,55 @@ body:has(.world) [data-scrolled="false"] .site-hire:not(:hover) {
   font-size: 1.0625rem;
   line-height: 1.6;
 }
+
+/* The 404 stands in the city itself, before the one plot nothing was built on. */
+.lost {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  background: linear-gradient(to bottom, #05070d, #0c2231 46%, #0b1d2a 54%, #05070d 92%);
+  padding-block: clamp(5rem, 13svh, 8rem) clamp(2rem, 7svh, 6rem);
+}
+
+.lost > .wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.lost h1 {
+  font-size: clamp(3.25rem, min(9vw, 17svh), 9rem);
+  margin-bottom: auto;
+}
+
+.lost p {
+  margin-block: 2rem 1.25rem;
+  color: var(--ink);
+}
+
+.empty-plot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lost-floor {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.09;
+}
+
+.lost-glow {
+  fill: var(--accent);
+  opacity: 0.4;
+  filter: blur(14px);
+}
+
+.lost-square {
+  fill: rgb(217 248 255 / 0.9);
+  stroke: #fff;
+  stroke-width: 2;
+}

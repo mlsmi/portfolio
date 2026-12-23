@@ -1,5 +1,5 @@
 import { type CalendarCell, calendarHalves, weekCount } from "@/lib/github/calendar";
-import { type Box, type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, clamp01, viewProjection } from "@/lib/skyline/camera";
+import { type Box, HEIGHT, type Panel, type Pose, type Tower, WORLD_PITCH, cellToWorld, clamp01, viewProjection } from "@/lib/skyline/camera";
 import type { Gate } from "@/lib/skyline/gate";
 import { type Piece, STRIDE } from "@/lib/skyline/pieces";
 import { glow } from "@/lib/skyline/route";
@@ -28,8 +28,6 @@ import {
   UP_FS,
 } from "./shaders";
 
-/** World units per contribution: 396 in a day stands about 13 cells tall. */
-const HEIGHT = 0.032;
 /** Contributions per floor of windows. */
 const FLOOR = 4;
 /** The ground, from behind the camera to the line where the name stands in the hero (z). */
