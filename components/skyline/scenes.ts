@@ -113,17 +113,15 @@ const ON_RACK = { wide: 3.35, high: 2.6 };
 /**
  * How each of them is looked at, before and after the slow move while it
  * holds: yaw and pitch, wide and tall. Their products' screens stand where
- * their figures are in that view, turned this far from facing it. The strip
- * has a part for the piece and one for the foot of the screen: from its left
- * and its top, how wide, and how high the piece is.
+ * their figures are in that view, turned this far from facing it.
  */
-type View = { wide: [number, number][]; tall: [number, number][]; turn: number; strip?: { piece: [number, number, number, number]; screen: [number, number, number] } };
+type View = { wide: [number, number][]; tall: [number, number][]; turn: number };
 const VIEWS: Partial<Record<PieceName, View>> = {
-  globe: { wide: [[17, 7], [25, 5]], tall: [[14, 8], [24, 6]], turn: -10, strip: { piece: [-0.02, 0.08, 0.6, 0.92], screen: [0.58, 0.96, 0.4] } },
-  rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 32], [-28, 28]], turn: 0, strip: { piece: [0, 0.24, 1, 0.76], screen: [0.24, 0.34, 0.52] } },
+  globe: { wide: [[17, 7], [25, 5]], tall: [[14, 8], [24, 6]], turn: -10 },
+  rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 32], [-28, 28]], turn: 0 },
   board: { wide: [[-70, 3.4], [-60, 2.6]], tall: [[-72, 6], [-62, 5]], turn: 8 },
 };
-/** The way from a product's picture to its set piece, there. */
+/** The way from a product's picture to its set piece. */
 const TURNS: Partial<Record<PieceName, Way>> = {
   tower: { back: 0.1, climb: 4, swing: 0 },
   stacks: { back: 0.08, climb: 4, swing: 0 },
@@ -132,6 +130,10 @@ const TURNS: Partial<Record<PieceName, Way>> = {
   rings: { back: 0.1, climb: 0, swing: 0 },
   board: { back: 0.1, climb: 6, swing: 0 },
 };
+/** Wide, the page itself turns the camera from the one to the other (data-world-near): this much of the way through it stands still, or nearly. */
+const RESTS = 0.52;
+/** Those that only stand there for the second view: the others are in the picture from the start. */
+const LATER: ReadonlySet<string> = new Set<PieceName>(["rings", "board"]);
 /** The room under the row of screens for their names, in pixels. */
 const NAMES = 16;
 /** The gate over the city: how wide, and how far above the tallest day. How many of its squares are in the window where the strip shows one of them from close by. */
@@ -169,8 +171,9 @@ export type Scene = Beat & {
   hung: { el: HTMLElement; rest: number; over: number; goes: boolean } | null;
   /** In an upright window: it holds at the top while its words pass under it (Plan.strip). */
   strip: boolean;
-  /** Of those: whether it has two views, its picture and then its set piece, and which piece only goes up for the second, or -1. */
+  /** Whether it has two views, its picture and then its set piece, what both have to rest, and which piece only goes up for the second, or -1. */
   turns: boolean;
+  rests?: number;
   later: number;
   /** The screen that goes down for the second, or -1. */
   goes: number;
@@ -455,9 +458,9 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const low = lowest(height, foot);
   /** Several views, each with its slow move, and the way from the one to the next. */
   const turning =
-    (shots: Scene["shot"][], way: Way): Scene["shot"] =>
+    (shots: Scene["shot"][], way: Way, rests?: number): Scene["shot"] =>
     (hold) => {
-      const { on, into, off } = viewAt(hold, shots.length);
+      const { on, into, off } = viewAt(hold, shots.length, rests);
       return off > 0 ? fly(shots[on](1), shots[on + 1](0), off, way) : shots[on](into);
     };
 
@@ -539,44 +542,48 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const name = piece?.dataset.worldPiece as PieceName | undefined;
       const seen = name && VIEWS[name];
       // On a phone the wheel's hub is smaller than what it counts: that stands beside it (app/styles/strip.css).
-      const within = ([left, top, wide, high]: number[]): Box => ({ left: shelf.left + left * shelf.width, top: shelf.top + top * shelf.height, width: wide * shelf.width, height: high * shelf.height });
-      const beside = strip ? seen?.strip : undefined;
-      const box = strip ? within(beside ? beside.piece : name === "wheel" ? [0, 0, 0.7, 1] : [0, 0, 1, 1]) : stage ? pinned(stage) : boxes[of];
-      // In the strip its picture comes first, unless both fit, or that says no more than the heading does.
-      const turns = strip && !!name && !beside && !figures[of].dataset.wordmark;
+      const box = strip ? { ...shelf, width: shelf.width * (name === "wheel" ? 0.7 : 1) } : stage ? pinned(stage) : boxes[of];
+      // Its picture comes first, large: in the strip, and wide where there is a place for that.
+      const large = wide ? el.querySelector<HTMLElement>("[data-world-near]") : null;
+      const turns = !!name && (strip || (!!large && holds));
       const stop = {
         ...common,
         turns,
-        later: turns && name !== "wheel" ? PLACE[name] : -1,
+        rests: strip ? undefined : RESTS,
+        later: turns && name !== "wheel" && (strip || LATER.has(name)) ? PLACE[name] : -1,
         // The first that shows: a tablet has them side by side.
-        keys: turns ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
+        keys: turns && strip ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
         captions: turns && caption ? [{ ...caption, says: "" }, caption] : [caption],
-        lit: strip && seen && !turns && !beside ? nothing : new Set([of]),
+        lit: new Set([of]),
         // The lanes lie between the wheel and the tower, and stay from the one to the other.
         pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.lanes] : [])]) : nothing,
-        tint: seen ? 0.6 : 1,
+        tint: 1,
         way: (wide ? WAYS : WAYS_TALL)[of % WAYS.length],
       };
       const lens = { fov: wide ? 34 : 40 };
+      // Turned toward the side the copy is on.
+      const side = !wide ? 0 : (boxes[of].left + boxes[of].width / 2) / width > 0.5 ? 1 : -1;
       // The picture is square on there, and as large as it goes.
-      const front = (yaw: number, pitch: number) => fitShot(panelCorners(panels[of]), shelf, view, { yaw: yaw - panels[of].turn, pitch, ...lens });
-      const near = name === "wheel" ? between(front(-52, 7), front(-46, 8)) : between(front(6, 5), front(1, 4));
-      const staged = (shot: Scene["shot"]) => (turns ? turning([near, shot], TURNS[name] ?? STRAIGHT) : shot);
+      const front = (screen: Panel, yaw: number, pitch: number) =>
+        fitShot(panelCorners(screen), large ? pinned(large) : shelf, view, { yaw: yaw - screen.turn, pitch, ...lens });
+      const near = (screen = panels[of]) =>
+        name === "wheel"
+          ? between(front(screen, -52, 7), front(screen, -46, 8))
+          : large
+            ? between(front(screen, side * 9, 4.4), front(screen, side * 3, 3.4))
+            : between(front(screen, 6, 5), front(screen, 1, 4));
+      const staged = (shot: Scene["shot"], screen?: Panel) => (turns ? turning([near(screen), shot], TURNS[name!] ?? STRAIGHT, stop.rests) : shot);
       if (name && seen) {
-        // The shot is of the piece alone. The screen stands beside it, behind its own place on the page.
+        // The shot is of the piece alone. Where there is room the screen stands beside it, behind its own place on the page.
         const [first, last] = seen[wide ? "wide" : "tall"].map(([yaw, pitch]) => fitShot(reachOf(name), box, view, { yaw, pitch, ...lens }));
-        const tall = panels[of].h / panels[of].w;
-        const place = beside ? within([beside.screen[0], beside.screen[1], beside.screen[2], 0]) : boxes[of];
-        if (beside) place.top -= place.height = place.width * tall;
-        const moved = new Map(strip && !beside ? [] : [[of, signAt(place, mixShot(first, last, 0.5), seen.turn)]]);
-        scenes.push({ ...stop, moved, goes: turns ? of : -1, shot: staged(between(first, last)) });
+        const moved = new Map(strip ? [] : [[of, signAt(boxes[of], mixShot(first, last, 0.5), seen.turn)]]);
+        const goes = turns && (strip || name === "board") ? of : -1;
+        scenes.push({ ...stop, moved, goes, shot: staged(between(first, last), moved.get(of)) });
         continue;
       }
       // Else it is of the piece and the screen together, in the room the section leaves them.
       const subject = name === "valley" && wide ? { ...panels[of], z: panels[of].z + FORWARD } : panels[of];
       const corners = name === "wheel" ? [...reachOf(name), ...reachOf("lanes")] : name ? [...panelCorners(subject), ...reachOf(name)] : panelCorners(subject);
-      // Turned toward the side the copy is on.
-      const side = !wide ? 0 : (boxes[of].left + boxes[of].width / 2) / width > 0.5 ? 1 : -1;
       // They stand close to the counts under them.
       const sit = name === "stacks" && wide ? 1 : 0.5;
       const from = (yaw: number, pitch: number) => fitShot(corners, box, view, { yaw: yaw - subject.turn, pitch, ...lens }, sit);

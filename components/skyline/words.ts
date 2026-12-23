@@ -24,6 +24,8 @@ type Moment = {
   states: PieceState[];
   /** The screens as they stand just now, which is beside a set piece where that has the middle. */
   screens: Panel[];
+  /** Whether the one that is the subject has gone down again, for a set piece. */
+  sunk: boolean;
   /** Product screens to name: how much of each name shows. */
   named: number[];
   /** The day under the pointer, which has its own label, or -1. */
@@ -139,7 +141,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     },
 
     hang(route: Plan, pieces: Pieces, crew: ReturnType<typeof stagehand>, towers: Tower[], vp: Float32Array, { width, height }: View, moment: Moment) {
-      const { here, next, flight, hold, read, dt, age, seen, states, screens, named, day, floor } = moment;
+      const { here, next, flight, hold, read, dt, age, seen, states, screens, sunk, named, day, floor } = moment;
       if (name && !still) {
         const { anchor, x, y, w } = route.name;
         // An upright window soon has only pieces of its letters.
@@ -248,7 +250,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       }
 
       if (caption && route.strip) {
-        const { on, off } = viewAt(hold, here.captions.length);
+        const { on, off } = viewAt(hold, here.captions.length, here.rests);
         const told = here.captions[off < 0.5 ? on : on + 1];
         const shows = !!told && read > here.headed && flight < 0.1 && Math.min(off, 1 - off) < 0.25;
         caption.dataset.on = String(shows);
@@ -260,7 +262,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
 
       const link = flight === 0 && !route.strip ? links.find(({ scene }) => scene === here.el) : undefined;
       const [on] = here.lit;
-      if (link && on !== undefined) {
+      if (link) link.el.hidden = sunk;
+      if (link && on !== undefined && !sunk) {
         const corners = panelCorners(screens[on]).map((corner) => project(vp, corner, width, height));
         const [xs, ys] = [corners.map((p) => p.x), corners.map((p) => p.y)];
         const [left, top] = [Math.min(...xs), Math.min(...ys)];

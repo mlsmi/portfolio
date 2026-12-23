@@ -50,7 +50,7 @@ const STOPPED = [0.949, 0.533, 0.608] as const;
 const PING_REACH = 7;
 const BLOOM_LEVELS = 4;
 /** Width of the frame round a product's screen, in world units. */
-const BEZEL = 0.09;
+const BEZEL = 0.0094;
 /** How far you see before the haze is about two thirds of the picture. */
 const REACH = 110;
 /** The city's own light in the air over the horizon. */
@@ -72,6 +72,8 @@ export type Frame = {
   focus: number;
   /** 0..1 per product screen: off to fully on. Left out, there are none. */
   power?: number[];
+  /** How much of each one's colour is in the air, where that is not as much: one that has gone down for a set piece leaves it. */
+  tinge?: number[];
   /** 0..1 per product screen: under the floor to standing on it. */
   risen?: number[];
   /** Per product screen: how bright its picture is, 1 as it is. */
@@ -147,8 +149,8 @@ type Hue = [number, number, number];
 /** A part of a picture, as fractions of it from its top left: x, y, width, height. */
 export type Region = [number, number, number, number];
 
-/** What goes on a screen: which part of the picture, and how much it is brightened (1: not). */
-export type Look = { region: Region; gain: number };
+/** What goes on a screen: which part of the picture, how much it is brightened (1: not), and the colour of its light where that is not its average (#rrggbb). */
+export type Look = { region: Region; gain: number; glow?: string };
 
 /** A product's screen and the picture on it. One without a look only gives light: a set piece stands there. */
 type Slab = { at: Panel; tex: WebGLTexture; look: Look | null; crop: Region; aspect: number; hue: Hue; painted: boolean };
@@ -447,6 +449,11 @@ export class SkylineRenderer {
    * picture is served in.
    */
   private meter(slab: Slab, source: CanvasImageSource, [x, y, w, h]: Region) {
+    const own = slab.look?.glow;
+    if (own) {
+      slab.hue = [1, 3, 5].map((at) => parseInt(own.slice(at, at + 2), 16) / 255) as Hue;
+      return;
+    }
     const { eye } = this;
     const [across, down] = [48, 32];
     eye.width = across;
@@ -654,14 +661,16 @@ export class SkylineRenderer {
     const lit: Hue = [0, 0, 0];
     let most = 0;
     this.slabs.forEach((slab, i) => {
-      const on = (frame.power?.[i] ?? 0) * (frame.shine?.[i] ?? 1) * tall;
-      if (on < 0.004 || lights >= MAX_LIGHTS) return;
       const { hue } = slab;
+      const shine = (frame.shine?.[i] ?? 1) * tall;
+      const much = (frame.tinge ?? frame.power)?.[i] ?? 0;
+      for (let c = 0; c < 3; c++) lit[c] += hue[c] * much * shine;
+      most += much * shine;
+      const on = (frame.power?.[i] ?? 0) * shine;
+      if (on < 0.004 || lights >= MAX_LIGHTS) return;
       const at = frame.panels?.[i] ?? slab.at;
       this.lightAt.set([at.x, at.z, at.turn * RAD, at.w / 2], lights * 4);
       this.lightHue.set([hue[0] * on, hue[1] * on, hue[2] * on, at.h], lights * 4);
-      for (let c = 0; c < 3; c++) lit[c] += hue[c] * on;
-      most += on;
       lights++;
     });
     if (frame.board && lights < MAX_LIGHTS) {
@@ -942,7 +951,7 @@ export class SkylineRenderer {
     gl.uniformMatrix4fv(p.at("uVP"), false, vp);
     gl.uniform3f(p.at("uCam"), pose.x, pose.y, pose.z);
     gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 0.5), at.z, at.turn * RAD);
-    gl.uniform3f(p.at("uSize"), at.w, at.h, BEZEL * 1.6);
+    gl.uniform3f(p.at("uSize"), at.w, at.h, at.w * BEZEL);
     gl.uniform1f(p.at("uMirror"), mirror);
     gl.uniform1f(p.at("uAlpha"), alpha);
     gl.uniform1f(p.at("uPower"), up);
@@ -978,7 +987,7 @@ export class SkylineRenderer {
       if (mirror > 0 && alpha > 0.99) gl.disable(gl.BLEND);
       else gl.enable(gl.BLEND);
       gl.uniform4f(p.at("uAt"), at.x, at.y - (1 - up) * (at.h + at.y + 1), at.z, at.turn * RAD);
-      gl.uniform3f(p.at("uSize"), at.w, at.h, BEZEL);
+      gl.uniform3f(p.at("uSize"), at.w, at.h, at.w * BEZEL);
       gl.uniform4f(p.at("uCrop"), crop[0], crop[1], crop[2], crop[3]);
       gl.uniform1f(p.at("uPower"), slab.painted ? power[i] : 0);
       gl.uniform3f(p.at("uHue"), hue[0] * power[i], hue[1] * power[i], hue[2] * power[i]);

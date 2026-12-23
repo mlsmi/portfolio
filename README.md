@@ -144,8 +144,8 @@ appear there; local and preview builds don't count.
   screen takes the shape of that part, and the plain page, the light it
   throws on the city and the alt text all follow. `gain` brightens a dark
   picture; `dated` prints the day under one whose own counts are older than
-  the live numbers; `wordmark` says that it shows no more than the name, so
-  phones go straight to the set piece.
+  the live numbers; `glow` is the colour of its light, for a dark page with
+  one strong colour whose average says little of that.
 - `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
   running build, so the social card is the real city. It also renders
   `aiangels-admin.webp` from `scripts/mock-admin-card.html`, which the page
@@ -262,13 +262,18 @@ and each says when what it leaves goes down and what it is for comes up
 drag the page through all of them: it jumps, and the camera comes in on the
 last of the flight (`approach`).
 
+Four of the products hold for two views, one after the other (`data-acts`):
+first their own screen, as large as it goes, beside its name and what it is;
+then the camera draws back to what the city has built of their data, and the
+story and the figures come in with that. `data-world-near` is the place of
+the first view on the page, `RESTS` in `scenes.ts` how long the two rest.
+
 **Upright windows** have no room for a picture beside its words. There a
 strip along the top shows the city from the first product to the stack, and
 the words pass under it (`app/styles/strip.css`). The camera does not follow
 the scroll then: it takes a step when the next words are the ones being
 read, from one product to the next, or from a product's own picture to its
-set piece where the two do not fit into one shot (`Plan.steps`, `follow` and
-`spring` in `route.ts`; how much of the window the strip takes and where a
+set piece (`Plan.steps`, `follow` and `spring` in `route.ts`; how much of the window the strip takes and where a
 step is due: `lib/skyline/strip.ts`). What the next step belongs to waits
 dimmed below, and what the last one belonged to dims as it goes
 (`data-lit`), so picture and words are always about the same thing. Once

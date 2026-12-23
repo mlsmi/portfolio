@@ -130,6 +130,12 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
     for (const pin of world.querySelectorAll<HTMLElement>("[data-pin]")) {
       pin.style.setProperty("--over", `${still ? 0 : Math.max(0, pin.offsetHeight - height)}px`);
     }
+    // What stands there before the story comes in has the middle to itself until then.
+    for (const key of world.querySelectorAll<HTMLElement>("[data-acts] .stop-copy > [data-world-key]")) {
+      const [before, last] = [key.previousElementSibling, key.parentElement!.lastElementChild] as HTMLElement[];
+      const low = (last.offsetTop + last.offsetHeight - before.offsetTop - before.offsetHeight) / 2;
+      key.parentElement!.style.setProperty("--low", `${low.toFixed(1)}px`);
+    }
     if (!pieces || wide !== isWide(world)) {
       wide = isWide(world);
       pieces = buildPieces(world, wide, towers);
@@ -218,9 +224,12 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
 
     // ---- the screens and the set pieces ----
     const screens = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight, next?.way.screens);
+    const tinge = [...screens.power];
+    let sunk = false;
     if (here.goes >= 0) {
-      const { on, off } = viewAt(hold, here.captions.length);
+      const { on, off } = viewAt(hold, 2, here.rests);
       const left = on > 0 ? 0 : 1 - ramp(off, 0.1, 0.5);
+      sunk = left < 0.5;
       screens.risen[here.goes] *= left;
       screens.power[here.goes] *= left;
     }
@@ -273,6 +282,7 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       fold: route.fold,
       focus: seen.distance,
       power: screens.power,
+      tinge,
       risen: screens.risen,
       shine,
       panels: standing,
@@ -299,7 +309,7 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
     keeper.hang(route.gate, gate, vp, width, height);
     const naming = here.kind === "overview" ? 1 - ramp(flight, 0, 0.2) : next?.kind === "overview" ? ramp(flight, 0.72, 1) : 0;
     const named = panels.map((_, i) => (!chosen ? naming : naming * (chosen.has(i) ? 1 : 0.3)));
-    copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, read, dt, age, seen, states, screens: standing, named, day, floor: foot });
+    copy.hang(route, pieces, crew, towers, vp, { width, height }, { here, next, flight, hold, read, dt, age, seen, states, screens: standing, sunk, named, day, floor: foot });
 
     if (gap && !still) {
       const { next: verdict, change } = govern(governor, gap, moving);

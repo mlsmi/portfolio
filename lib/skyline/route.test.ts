@@ -205,4 +205,8 @@ test("a section's views come one after the other, with a flight between each two
   assert.equal(halfway.on, 0);
   assert.ok(Math.abs(halfway.off - 0.5) < 1e-9);
   assert.deepEqual(viewAt(1, 3).on, 2);
+  // Where the page turns the camera they rest for longer.
+  assert.deepEqual(viewAt(0.25, 2, 0.5), { on: 0, into: 1, off: 0 });
+  assert.equal(viewAt(0.5, 2, 0.5).off, 0.5);
+  assert.deepEqual(viewAt(0.75, 2, 0.5), { on: 1, into: 0, off: 0 });
 });

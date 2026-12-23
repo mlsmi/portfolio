@@ -27,17 +27,22 @@ const SHOWS: Record<Look, string> = {
   board: "Town names in four languages",
 };
 
+/** Those that open on their own picture in a wide window, large, before the camera draws back to what the city has built of their data. */
+const OPENS: ReadonlySet<Look> = new Set<Look>(["stacks", "globe", "rings", "board"]);
+
 /** How much of the window's width its picture takes up, where that is not about half. */
-const SHARE: Partial<Record<Look, number>> = { screen: 0.6, globe: 0.3, rings: 0.3, board: 0.3 };
+const SHARE: Partial<Record<Look, number>> = { screen: 0.6, stacks: 0.6, globe: 0.6, rings: 0.6, board: 0.95 };
 
 /**
  * One product, one stop on the camera's route: its screen stands in the
  * city exactly where the figure is, so this layout is also the shot
  * (components/skyline/scenes.ts). `children` is the drawing made from the
- * product's own data, `proof` a small one under its line. Along the strip of an upright window the city turns
- * from the screen to what is built of that data as the first words on it
- * come in (data-world-key). One of them has its story told in full, as a
- * problem, a decision and a result; the others lead with a line of it.
+ * product's own data, `proof` a small one under its line. Along the strip
+ * of an upright window the city turns from the screen to what is built of
+ * that data as the first words on it come in (data-world-key); on a wide
+ * one some of them hold for both, one after the other (data-acts). One of
+ * them has its story told in full, as a problem, a decision and a result;
+ * the others lead with a line of it.
  */
 export function Stop({
   project,
@@ -59,11 +64,13 @@ export function Stop({
       data-beat="stop"
       data-side={side}
       data-look={look}
+      data-acts={OPENS.has(look) || undefined}
       data-world-caption={`${project.name}|${SHOWS[look]}`}
       aria-labelledby={`${project.slug}-heading`}
       className="beat stop"
     >
       <article data-pin className="pin stop-pin">
+        {OPENS.has(look) ? <div aria-hidden data-world-near className="stop-near" /> : null}
         <div data-world-piece={built} data-count={look === "tower" ? project.metrics[0].value.replace(/\D/g, "") : undefined} className="stop-screen">
           {built ? <div aria-hidden data-world-stage className="stop-room" /> : null}
           <Screen project={project} share={SHARE[look] ?? 0.52} />

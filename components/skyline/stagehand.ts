@@ -9,7 +9,7 @@ import { dots } from "@/lib/skyline/dots";
 import { type Stance, towards, untold } from "@/lib/skyline/globe";
 import { HUB, type RoadPiece } from "@/lib/skyline/pieces";
 import { TALL } from "@/lib/skyline/rings";
-import { PROPS, ramp, screenState } from "@/lib/skyline/route";
+import { PROPS, ramp, screenState, viewAt } from "@/lib/skyline/route";
 import { landed } from "@/lib/skyline/stacks";
 
 import { single } from "./pointer";
@@ -125,7 +125,9 @@ export function stagehand(world: HTMLElement) {
       if (!calm) turning += dt + wound;
       const { risen, power } = screenState(PIECES.length, here.pieces, next?.pieces ?? here.pieces, flight, next?.way.props ?? PROPS);
       // Some only go up once the camera turns to them.
-      const turned = here.turns ? ramp(hold, 0.16, 0.8) : 1;
+      const { on: view, off } = viewAt(hold, 2, here.rests);
+      const facing = here.turns && view === 0 ? off : 1;
+      const turned = ramp(facing, 0.05, 0.9);
       if (here.later >= 0) [risen[here.later], power[here.later]] = [risen[here.later] * turned, power[here.later] * turned];
       if (next && next.later >= 0) risen[next.later] = power[next.later] = 0;
       const states: PieceState[] = [];
@@ -133,7 +135,7 @@ export function stagehand(world: HTMLElement) {
       close = PIECES.map((name, i) => {
         // The wheel goes with its product's screen.
         const its = (scene?: Scene) => (name === "wheel" ? scene?.kind === "stop" && scene.lit.has(screen) : scene?.pieces.has(i));
-        if (its(here)) return (1 - ramp(flight, 0, 0.16)) * (here.turns ? ramp(hold, 0.62, 0.86) : 1);
+        if (its(here)) return (1 - ramp(flight, 0, 0.16)) * ramp(facing, 0.66, 0.97);
         return its(next) && !next?.turns ? ramp(flight, 0.8, 1) : 0;
       });
       /** Those that are up: how far, and what is particular to each. They are built as the camera comes, and go down whole, through the floor. */

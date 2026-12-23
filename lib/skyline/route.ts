@@ -61,8 +61,11 @@ export type Step = {
   leave: number;
 };
 
+/** What the views of a beat have for their slow moves, all together: little in the strip, whose steps are sprung. */
+const RESTS = 0.24;
+
 /** Of a beat with several views: the share that each of them has for its slow move, and each flight between two of them. */
-export const views = (n: number) => (n > 1 ? { view: 0.24 / n, flight: 0.76 / (n - 1) } : { view: 1, flight: 0 });
+export const views = (n: number, rests = RESTS) => (n > 1 ? { view: rests / n, flight: (1 - rests) / (n - 1) } : { view: 1, flight: 0 });
 
 /** Where on its route the camera belongs, given how far the page has scrolled. It never rests in a flight. */
 export function follow(steps: Step[], scroll: number): number {
@@ -76,8 +79,8 @@ export function follow(steps: Step[], scroll: number): number {
 }
 
 /** Which of a section's `count` views the camera is in, how far through that one's slow move, and how far on its way to the next. */
-export function viewAt(hold: number, count: number): { on: number; into: number; off: number } {
-  const { view, flight } = views(count);
+export function viewAt(hold: number, count: number, rests = RESTS): { on: number; into: number; off: number } {
+  const { view, flight } = views(count, rests);
   const on = Math.min(count - 1, Math.floor(hold / (view + flight)));
   const into = hold - on * (view + flight);
   return { on, into: clamp01(into / view), off: on === count - 1 ? 0 : clamp01((into - view) / flight) };

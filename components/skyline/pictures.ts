@@ -19,14 +19,14 @@ type Feed = {
  * The pictures on the products' screens. They are the figures' own images
  * (components/screen.tsx), or videos where there are any: `data-crop` says
  * which part of one shows, `data-tall` which on a tall window, `data-gain`
- * how much a dim one is brightened.
+ * how much a dim one is brightened, `data-glow` the colour of its light.
  */
 export function pictures(world: HTMLElement, renderer: SkylineRenderer, wake: () => void) {
   const feeds: Feed[] = Array.from(world.querySelectorAll<HTMLElement>("[data-world-screen]")).map((el) => {
     const image = el.querySelector("img");
     const video = el.querySelector("video");
-    const look = (crop?: string): Look => ({ region: crop ? (crop.split(",").map(Number) as Region) : WHOLE, gain: Number(el.dataset.gain) || 1 });
-    const { crop, tall } = el.dataset;
+    const { crop, tall, gain, glow } = el.dataset;
+    const look = (part?: string): Look => ({ region: part ? (part.split(",").map(Number) as Region) : WHOLE, gain: Number(gain) || 1, glow });
     return { image, video, looks: image || video ? [look(crop), look(tall ?? crop)] : null, painted: "none", videoTime: -1, metered: 0 };
   });
   let loading = false;

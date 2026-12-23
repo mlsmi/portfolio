@@ -13,16 +13,16 @@ import { type Block, CORAL, ICE, type Piece, build, shuffled } from "./pieces";
 export type Outcome = { key: string; count: number };
 
 /** Tiles along each side of a stack. */
-const SIDE = 5;
+const SIDE = 6;
 export const LAYER = SIDE * SIDE;
 /** World units from one tile to the next, and from one layer to the next. */
 const STEP = 0.27;
 const RISE = 0.37;
 const FOOTING = SIDE * STEP;
 /** From the middle of one stack to the next. */
-export const APART = 3.2;
+export const APART = 3.7;
 /** How far the heap goes past the outer stacks, and how deep it is. */
-const HEAP = { past: 0.7, deep: 6 };
+const HEAP = { past: 0.5, deep: 6 };
 
 /** The tiles set off one after the other, in all stacks at once: the last one this many times a tile's own way after the first. */
 export const SPREAD = 2.4;

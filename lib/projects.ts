@@ -15,8 +15,9 @@ export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
  * `tall` is a smaller part for phones, where the other would be too small
  * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` prints the
  * day under it, for a picture with counts in it that the live numbers have
- * since passed. `wordmark`: no more than the product's name shows, so an
- * upright window opens on what the city has built of its data instead.
+ * since passed. `glow` is the colour it lights the city in, taken from the
+ * picture, where its average says little of that: a dark page with one
+ * strong colour.
  */
 export type Crop = [x: number, y: number, width: number, height: number];
 export type Picture = {
@@ -27,7 +28,7 @@ export type Picture = {
   tall?: Crop;
   gain?: number;
   dated?: true;
-  wordmark?: true;
+  glow?: string;
 };
 
 export type Project = {
@@ -218,7 +219,7 @@ export const PROJECTS: Project[] = [
       then: "It reviewed a domain that was for sale. Now every home page is checked before a model may read it, and every review again before it goes live.",
     },
     // The front page's search, without the counts and sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.2975, 0.105, 0.44, 0.25], wordmark: true },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427] },
     stack: [
       "Next.js",
       "React",
@@ -318,7 +319,7 @@ export const PROJECTS: Project[] = [
       then: "One empty list had dropped them. A check that asks for real pages caught it.",
     },
     // The headline and what it promises.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5445, 0.562, 0.3, 0.228], tall: [0.5445, 0.562, 0.165, 0.228], gain: 1.3 },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.115, 0.73, 0.582], tall: [0.145, 0.436, 0.36, 0.35], gain: 1.2, glow: "#f89318" },
     stack: [
       "Next.js",
       "React",
@@ -365,7 +366,7 @@ export const PROJECTS: Project[] = [
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
     // The status board.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5415, 0.15, 0.33, 0.186], tall: [0.12, 0.185, 0.33, 0.175] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461" },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
@@ -397,7 +398,7 @@ export const PROJECTS: Project[] = [
       then: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
     },
     // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.09, 0.212, 0.5, 0.185], wordmark: true },
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.9, 0.82], tall: [0.1, 0.155, 0.52, 0.52], glow: "#d0763e" },
     stack: [
       "Next.js",
       "React",

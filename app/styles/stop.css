@@ -316,9 +316,35 @@
     --aside: 3vw;
   }
 
-  /* Three alike in what they are, so they go by quicker than the five before. */
-  .stop:is([data-look="globe"], [data-look="rings"], [data-look="board"]) {
-    --hold: 46svh;
+  /* They open on their own picture, as large as it goes. Then the camera
+     draws back to what the city has built of their data (RESTS in
+     components/skyline/scenes.ts), and the words on that come in: those
+     before them have stood in the middle by themselves until then, --low
+     further down (components/skyline/engine.ts). */
+  .stop[data-acts] {
+    --hold: 84svh;
+  }
+
+  @supports (animation-timeline: view()) {
+    .world[data-live="full"] .stop[data-acts] .stop-copy {
+      animation: make-room linear both;
+      animation-timeline: --beat;
+      animation-range: contain 30% contain 60%;
+    }
+
+    .world[data-live="full"] .stop[data-acts] :is(.stop-copy > :is(.stop-lead, .metrics), .stop-artefact) {
+      animation-range:
+        contain calc(44% + var(--k, 0) * 7%) contain calc(62% + var(--k, 0) * 7%),
+        exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
+    }
+
+    .stop[data-acts] .metrics {
+      --k: 1;
+    }
+
+    .stop[data-acts] .stop-artefact {
+      --k: 2;
+    }
   }
 
   .stop:is([data-look="rings"], [data-look="board"]) {
@@ -343,6 +369,12 @@
     --when: 0.44;
     --aside: 0rem;
     --far: 1.25;
+  }
+
+  /* Where its own picture stands in the first of two views: the counts under the second are not there yet. */
+  .stop-near {
+    grid-row: 1 / -1;
+    grid-column: screen;
   }
 
   .stop-pin {
@@ -415,7 +447,7 @@
     }
 
     .world:not([data-flat]) .stop[data-look="rings"] .stop-room {
-      inset: max(26cqh, 5cqh + min(62cqw, 30rem) * 0.36) 1cqw 0;
+      inset: max(26cqh, 5cqh + min(62cqw, 30rem) * 0.45) 1cqw 0;
     }
 
     .world:not([data-flat]) .stop[data-look="rings"] .screen-figure {
@@ -423,67 +455,24 @@
       margin-top: 5cqh;
     }
 
-    /* A board across the window, and the words under it in two columns. */
+    /* The product's own screen stands before the board, and goes down as the camera draws back to that. */
     .world:not([data-flat]) .stop[data-look="board"] .stop-pin {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 28%);
-      grid-template-rows: minmax(0, 1fr) auto;
-      grid-template-areas:
-        "screen screen"
-        "copy copy";
+      --copy: minmax(0, 4.75fr);
+      --show: minmax(0, 8fr);
     }
 
     .world:not([data-flat]) .stop[data-look="board"] .stop-screen {
       align-content: end;
-      justify-content: end;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-room {
-      inset: 0 32cqw 0 0;
+      justify-content: center;
     }
 
     .world:not([data-flat]) .stop[data-look="board"] .screen-figure {
-      width: 27.5cqw;
-      margin-right: 0;
+      width: 60cqw;
     }
 
-    .world:not([data-flat]) .stop[data-look="board"] .stop-artefact {
-      grid-row: 1;
-      grid-column: 2;
-      align-self: start;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .towns > div {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .towns button {
-      min-height: clamp(2.25rem, 5svh, 2.75rem);
-      margin: -1px 0 0;
-      padding-inline: 0.875rem;
-      text-align: left;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-copy {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      column-gap: clamp(2.5rem, 4.5vw, 5rem);
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > :is(.metrics, .stop-lead) {
-      grid-column: 2;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > h3 {
-      align-self: end;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > .metrics {
-      grid-row: 1;
-      align-self: end;
-    }
-
-    .world:not([data-flat]) .stop[data-look="board"] .stop-copy > .stop-lead {
-      grid-row: 2 / span 2;
-      align-content: start;
+    /* The first view of it is all of the window, and the words stand on the picture's own dark side. */
+    .world:not([data-flat]) .stop[data-look="board"] .stop-near {
+      grid-column: 1 / -1;
     }
   }
 
@@ -613,40 +602,30 @@
     background: linear-gradient(to left, var(--shadow));
   }
 
-  /* Their counts stand where the floor gives back what is over them. */
-  .world[data-live="full"] .stop:is([data-look="globe"], [data-look="stacks"]) .stop-pin::before {
-    background:
-      linear-gradient(
-        to top,
-        rgb(var(--shade) / 0.94) calc(var(--past) + var(--quiet, 5rem)),
-        rgb(var(--shade) / 0) calc(var(--past) + var(--quiet, 5rem) + 2.75rem)
-      ),
-      linear-gradient(to left, var(--shadow));
-  }
+  /* Their counts stand where the floor gives back what is over them: it goes dark there as they come in. */
+  .world[data-live="full"] .stop:is([data-look="globe"], [data-look="stacks"], [data-look="board"]) .stop-artefact {
+    z-index: 2;
 
-  .stop[data-look="stacks"] {
-    --quiet: 8.75rem;
-  }
-
-  @media (max-width: 79.99rem), (max-height: 50rem) {
-    .stop[data-look="stacks"] {
-      --quiet: 5rem;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -2rem -14rem -12svh -50vw;
+      background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.94) 2.75rem);
+      mask-image: linear-gradient(to left, transparent, #000 9rem);
+      pointer-events: none;
     }
-  }
-
-  .world[data-live="full"] .stop[data-look="board"] .stop-pin::before {
-    background: linear-gradient(
-      to top,
-      rgb(var(--shade) / 0.94) 36%,
-      rgb(var(--shade) / 0.8) 38.5%,
-      rgb(var(--shade) / 0.3) 41%,
-      rgb(var(--shade) / 0) 43.5%
-    );
   }
 
   .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {
     --shadow:
       rgb(var(--shade) / 0.93) 14%, rgb(var(--shade) / 0.82) 24%, rgb(var(--shade) / 0.5) 32%, rgb(var(--shade) / 0.16) 39%,
       rgb(var(--shade) / 0) 46%;
+  }
+}
+
+@keyframes make-room {
+  from {
+    translate: 0 var(--low, 0px);
   }
 }
