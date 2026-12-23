@@ -215,8 +215,8 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
     ],
     lead: {
-      says: "The model could not say no.",
-      then: "It reviewed a domain that was for sale. Now every home page is checked before a model may read it, and every review again before it goes live.",
+      says: "A domain for sale got a review.\nNow a check goes first.",
+      then: "The model could not say no. Now every home page is checked before a model may read it, and every review again before it goes live.",
     },
     // The front page's search, without the counts and sponsored tools under it.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427] },
@@ -263,8 +263,8 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
     ],
     lead: {
-      says: "One sword, two owners.",
-      then: "That is what a crash between two saves could leave. Now a drop leaves its owner’s record first: a crash can lose loot, never copy it.",
+      says: "A crash can lose loot.\nIt can never copy it.",
+      then: "Between two saves it could leave one sword with two owners. Now a drop leaves its owner’s record first.",
     },
     // The game world without the token strip and the side menu.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], tall: [0.25, 0.2, 0.68, 0.64], gain: 1.7 },
@@ -394,8 +394,8 @@ export const PROJECTS: Project[] = [
       },
     ],
     lead: {
-      says: "Grammar is data.",
-      then: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+      says: "Town names bend.\nNo ending is guessed.",
+      then: "Estonian, Russian and Finnish change a town’s name inside a sentence. Every form is written by hand.",
     },
     // The name and what it is, without the counts over it.
     picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.9, 0.82], tall: [0.1, 0.155, 0.52, 0.52], glow: "#d0763e" },

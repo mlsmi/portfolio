@@ -1,5 +1,6 @@
 import { Pick } from "@/components/pick";
 import { ENEMIES, MAP } from "@/lib/cases";
+import { MAP_URL } from "@/lib/facts";
 
 /** Enemy levels run from 3 to 69; the map and the list share one scale. */
 const heat = (level: number) => (level === 0 ? 0.1 : 0.14 + 0.86 * Math.pow(level / 69, 0.9));
@@ -44,7 +45,10 @@ export function WorldMap() {
       </svg>
       <div className="enemies">
         <p>
-          The game&rsquo;s own map, 128 by 128 tiles, with every building at its height.{" "}
+          <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="link">
+            The game&rsquo;s own map
+          </a>
+          , 128 by 128 tiles, with every building at its height.{" "}
           <span className="if-flying">Pick one of its {ENEMIES.length} enemies to see where it lives. </span>The number is its&nbsp;level.
         </p>
         <ol data-world-dry>

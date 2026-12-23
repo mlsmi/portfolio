@@ -204,21 +204,21 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
     said: "aiwizard’s reviewer said",
     claim: "These are the prices.",
     caught: "a price check",
-    what: "In five of 135 reviews the pricing held a number from no page the model had read. None of the five went live. The rule: no source, no\u00a0price.",
+    what: "In five of 135 reviews the pricing held a number from no page the model had read. None of the five went live. My rule: no source, no\u00a0price.",
   },
   {
     product: "Ilusalong24",
     said: "Ilusalong24’s audit agent said",
     claim: "Unpublish these three salon branches.",
     caught: "me",
-    what: "All three exist, so they stayed. The rule since: a second address is not a move unless the salon’s own site says so.",
+    what: "All three exist, so they stayed. My rule since: a second address is not a move unless the salon’s own site says so.",
   },
   {
     product: "buybitcoinsmart",
     said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact\u00a0checked.",
     caught: "an agent told to refute",
-    what: "It struck out 117 claims that the first check had let through. The rule: what no official page supports is deleted, not reworded.",
+    what: "It struck out 117 claims that the first check had let through. My rule: what no official page supports is deleted, not reworded.",
   },
 ];
 

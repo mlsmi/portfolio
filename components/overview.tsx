@@ -1,4 +1,5 @@
 import { Down } from "@/components/arrows";
+import { PHYSICS_URL } from "@/lib/facts";
 import type { ShownProject } from "@/lib/live";
 import { SITE } from "@/lib/site-config";
 import { numberWord } from "@/lib/words";
@@ -16,7 +17,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
         <div className="wrap overview-body front">
           <div className="overview-head beat-copy cascade">
             <h2 id="work-heading" className="display scene-title herald">
-              {numberWord(projects.length)} products, all in production
+              {numberWord(projects.length)} products, all in production.
             </h2>
             <p data-world-dry className="scene-text">
               {numberWord(solo)} of them I&nbsp;built solo, end to end. On AI Angels and its admin I&nbsp;lead a three-person team. The product
@@ -25,7 +26,7 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
                 the code of this city
               </a>{" "}
               and{" "}
-              <a href="https://marsrallychampionship.com/js/sim-physics.js" target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
+              <a href={PHYSICS_URL} target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
                 the physics of the game
               </a>
               .

@@ -111,7 +111,7 @@ export function Method() {
             <div className="checks-head">
               <h3 id="checks-heading" className="checks-total beat-copy cascade">
                 <b className="display herald">{inWords(TOTAL)}</b>{" "}
-                <span>tests and checks guard the six products I&nbsp;built solo, one square each</span>
+                <span>tests and content rules guard the six products I&nbsp;built solo, one square each</span>
               </h3>
               <div className="checks-open beat-copy">
                 <p>The products&rsquo; repositories are private. These are&nbsp;open:</p>

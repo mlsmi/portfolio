@@ -9,12 +9,16 @@ const LED = PROJECTS.length - SOLO.length;
 const YEAR = SOLO.sort()[SOLO.length - 1].slice(0, 4);
 const inWords = (n: number) => numberWord(n).toLowerCase();
 
+/** The physics that browser and server share, and the map a world is built from, as the games serve them. */
+export const PHYSICS_URL = "https://marsrallychampionship.com/js/sim-physics.js";
+export const MAP_URL = "https://www.aliengoatsinvasion.com/map";
+
 /** What anyone can open to check the page against. */
 export const OPEN_TO_ANYONE = [
   { label: "This page’s code and tests", url: SITE.sourceUrl },
-  { label: "Mars Rally’s physics", url: "https://marsrallychampionship.com/js/sim-physics.js" },
+  { label: "Mars Rally’s physics", url: PHYSICS_URL },
   { label: "How agents and I built it", url: "https://marsrallychampionship.com/blog/how-i-built-a-3d-rally-game-with-ai-coding-agents" },
-  { label: "Alien Goats’ whole map", url: "https://www.aliengoatsinvasion.com/map" },
+  { label: "Alien Goats’ whole map", url: MAP_URL },
 ];
 
 /** What a recruiter filters by; on the front page and in the brief. */
