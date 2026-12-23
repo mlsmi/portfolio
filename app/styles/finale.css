@@ -432,6 +432,10 @@
     content: none;
   }
 
+  .finale-facts dd {
+    text-wrap: balance;
+  }
+
   .finale-facts dt {
     position: static;
     width: auto;

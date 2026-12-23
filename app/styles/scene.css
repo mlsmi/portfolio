@@ -525,9 +525,13 @@
 .world-mark[data-world-mark="plot:foot"] p::before {
   content: "";
   position: absolute;
-  inset: -0.625rem -1.5rem;
+  inset: -0.5rem -1rem;
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(var(--shade) / 0.86) 45%, rgb(var(--shade) / 0));
+  background: rgb(var(--shade) / 0.88);
+  mask-image:
+    linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent),
+    linear-gradient(to bottom, transparent, #000 0.625rem, #000 calc(100% - 0.625rem), transparent);
+  mask-composite: intersect;
 }
 
 /* On the floor beside the plot, not over it. */
