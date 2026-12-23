@@ -100,7 +100,7 @@
     display: contents;
   }
 
-  .world:not([data-flat]) .strip .stop-copy h3 {
+  .world:not([data-flat]) .strip .stop-copy > h3 {
     font-size: clamp(2.75rem, 13vw, 4.5rem);
   }
 

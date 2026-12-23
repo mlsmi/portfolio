@@ -326,6 +326,34 @@
   font-size: 1.875rem;
 }
 
+/* An upright tablet is held further off, and has the height for it. */
+@media (min-width: 48rem) and (max-aspect-ratio: 1/1) {
+  .activity-total {
+    gap: 0.18em 1.5rem;
+    font-size: 1.0625rem;
+  }
+
+  .activity-total .display {
+    font-size: clamp(7rem, 17vw, 11rem);
+  }
+
+  .activity-total > span:last-child {
+    max-width: 24rem;
+  }
+
+  .activity-stats {
+    gap: 1.25rem;
+  }
+
+  .activity-stats dt {
+    font-size: 0.9375rem;
+  }
+
+  .activity-stats dd {
+    font-size: 3rem;
+  }
+}
+
 @media (min-width: 48rem) {
   .calendar-tools {
     grid-template-columns: 1fr auto;

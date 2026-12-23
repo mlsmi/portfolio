@@ -19,7 +19,7 @@
   gap: var(--gap);
 }
 
-.stop-copy h3 {
+.stop-copy > h3 {
   margin-left: -0.025em;
   font-size: clamp(3.25rem, 15vw, 5rem);
   line-height: 0.92;
@@ -150,7 +150,7 @@
     margin-top: 0;
   }
 
-  .stop-copy h3 {
+  .stop-copy > h3 {
     font-size: 3rem;
   }
 }
@@ -423,7 +423,7 @@
     align-content: center;
   }
 
-  .stop-copy h3 {
+  .stop-copy > h3 {
     font-size: clamp(3rem, min(7vw, 15svh - 2.25rem), 7.5rem);
   }
 
@@ -431,7 +431,7 @@
     text-wrap: balance;
   }
 
-  .stop:is([data-look="screen"], [data-look="valley"]) .stop-copy h3 {
+  .stop:is([data-look="screen"], [data-look="valley"]) .stop-copy > h3 {
     font-size: clamp(3rem, min(6.25vw, 15svh - 2.75rem), 6.75rem);
   }
 
@@ -447,7 +447,7 @@
   }
 
   @media (max-width: 75rem) {
-    .stop-copy h3 {
+    .stop-copy > h3 {
       font-size: clamp(3rem, min(6.25vw, 15svh - 2.25rem), 7.5rem);
     }
   }
@@ -470,7 +470,7 @@
     }
 
     /* There is nothing beside it but the dark, and all it stands on needs the line. */
-    .stop[data-look="valley"] .stop-copy h3 {
+    .stop[data-look="valley"] .stop-copy > h3 {
       white-space: nowrap;
     }
 
