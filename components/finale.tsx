@@ -21,7 +21,7 @@ export function Finale() {
       <div className="wrap finale-body">
         <div aria-hidden data-world-stage className="finale-stage" />
         <h2 id="contact-heading" data-world-sign className="display finale-title">
-          Hire me
+          <span>Hire me</span>
         </h2>
         <div data-world-dry data-world-opening className="finale-facts front">
           <dl>

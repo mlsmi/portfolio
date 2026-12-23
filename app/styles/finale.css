@@ -41,6 +41,11 @@
   letter-spacing: -0.012em;
   line-height: 0.76;
   white-space: nowrap;
+}
+
+/* The light is on an element of its own: Firefox cuts text off that is both filled like this and moved. */
+.finale-title > span {
+  display: block;
   background: linear-gradient(to top, #4f8296, #b9cfdc 26%, var(--ink) 58%);
   background-clip: text;
   -webkit-text-fill-color: transparent;
