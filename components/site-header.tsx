@@ -23,10 +23,10 @@ const PLATE_SOON = 24;
 type Stop = { slug: string; name: string };
 
 /**
- * Whether a section is the one being read, or has been: halfway in, where it
- * comes while the one before it still stands (--lap in app/styles/scene.css),
- * or as the city turns to it, where words pass under a strip of that
- * (`strip` is its height).
+ * Whether a section is the one being read, or has been: once its title has
+ * come up, where it does that while the section before still stands (--lap
+ * and --when in app/styles/scene.css), as the city turns to it, where words
+ * pass under a strip of that (`strip` is its height), and else halfway in.
  */
 function reached(section: HTMLElement, strip: number): boolean {
   const last = section.querySelector("[data-world-sign]");

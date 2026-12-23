@@ -525,16 +525,20 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       wake();
     };
     // Tabbing to something goes all the way to its section: half way
-    // there, two of them share the window.
+    // there, two of them share the window. Under a strip it goes at least as
+    // far as the camera needs to turn to it, and its words to light up: at
+    // once, for this calls off the glide on which the browser brings it in.
     const onFocus = ({ target }: FocusEvent) =>
       requestAnimationFrame(() => {
         const el = target as HTMLElement;
-        const scene = route?.scenes.find((s) => s.holds && s.el.contains(el));
+        const scene = route?.scenes.find((s) => (s.holds || s.strip) && s.el.contains(el));
         const pin = scene?.el.querySelector("[data-pin]");
         if (!scene || !pin?.contains(el) || !el.matches(":focus-visible")) return;
         const at = scrolled();
-        const low = el.getBoundingClientRect().bottom - pin.getBoundingClientRect().top + 24 - height;
-        const goal = Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
+        const box = el.getBoundingClientRect();
+        const low = box.bottom - pin.getBoundingClientRect().top + 24 - height;
+        const seen = at + Math.min(box.top - 24 - (route?.strip?.foot ?? 0), Math.max(0, box.bottom + 24 - height));
+        const goal = scene.strip ? Math.max(seen, scene.enter + 1) : Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
         if (Math.abs(goal - at) > 1) window.scrollTo({ top: window.scrollY + goal - at, behavior: "instant" });
       });
     // A link to somewhere far off does not glide through all that lies between

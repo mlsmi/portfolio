@@ -299,7 +299,7 @@ async function byKeyboard(page: Page) {
   check("desktop, by keyboard: a model is cut off, and the other ends its sentence", cut && whole, { cut, whole });
 }
 
-/** Words a visitor can neither see nor scroll to: faded, or cut off at the side. */
+/** Words a visitor can neither see nor scroll to: faded, or cut off at the side. On a phone those of a section the city has not turned to yet are dark until it does: that they light up is for titles() to see. */
 const unread = (page: Page) =>
   page.evaluate(() => {
     const lost: string[] = [];
@@ -310,7 +310,8 @@ const unread = (page: Page) =>
       let swiped = false;
       for (let at: HTMLElement | null = el; at; at = at.parentElement) {
         const style = getComputedStyle(at);
-        shows *= style.display === "none" || style.visibility === "hidden" ? 0 : Number(style.opacity);
+        const waits = at.matches('.strip .beat:not([data-lit="true"]) .pin');
+        shows *= style.display === "none" || style.visibility === "hidden" ? 0 : waits ? 1 : Number(style.opacity);
         swiped ||= style.overflowX === "auto" && at.scrollWidth > at.clientWidth;
       }
       if (shows > 0 && shows < 0.9) lost.push(`${el.textContent.trim().slice(0, 40)}: opacity ${shows.toFixed(2)}`);
