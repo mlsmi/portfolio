@@ -1,6 +1,6 @@
 .finale {
   /* As wide as the column. */
-  --title: clamp(6rem, calc((100vw - 2 * var(--gutter)) * 0.415), 17rem);
+  --title: clamp(6rem, calc((100vw - 2 * var(--gutter)) * 0.405), 17rem);
   --stage: 21svh;
   --head: 5.5rem;
   /* As in scene.css: how much of its way in it makes while the section before still holds. */

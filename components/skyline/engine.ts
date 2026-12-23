@@ -94,6 +94,8 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
   let due = false;
   /** Which of the board's texts the renderer has. */
   let shown = 0;
+  /** How much of its dark line the strip's caption has laid along the picture. */
+  let lid = 0;
 
   const wake = () => {
     idle = 0;
@@ -219,6 +221,7 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       { scene: next, much: flight <= 0 ? 0 : ramp(flight, 0.5, 0.85) },
     ].flatMap(({ scene, much }) => (scene && much > 0 ? scene.dry.map(({ on, box }) => ({ box: { ...box, top: box.top + on.getBoundingClientRect().top }, much })) : []));
     const { hole, foot = level } = drape.draw(route, at, flight, height);
+    lid += (Number(copy.captioned()) - lid) * ease(10);
     const onCalendar = here.kind === "calendar" && flight === 0;
     // Judged on the real scroll position, so the swap back happens in
     // the frame the calendar starts to move.
@@ -313,6 +316,7 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       floor: ground,
       dry,
       hole,
+      lid,
     };
     if (!landed) renderer.render(frame);
 

@@ -3,8 +3,8 @@ import { ramp } from "@/lib/skyline/route";
 import type { Frame } from "./renderer";
 import type { Plan } from "./scenes";
 
-/** How softly the picture gives way to the words, in pixels. */
-const SOFT = 8;
+/** How softly the picture gives way to the page, in pixels. The words take four times as long to come out of the dark (COMPOSITE_FS). */
+const SOFT = 10;
 
 /** What shows in a set piece: something picked out in it, or something done to it. */
 const SHOWS = "[data-world-pick], [data-world-acts]";

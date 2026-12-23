@@ -97,6 +97,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
   let printed = { left: 0, right: 0, bottom: 0 };
 
   return {
+    /** Whether the strip says whose picture it shows. */
+    captioned: () => caption?.dataset.on === "true",
+
     measure(route: Plan) {
       for (const flag of flags) {
         const label = flag.el.firstElementChild as HTMLElement | null;

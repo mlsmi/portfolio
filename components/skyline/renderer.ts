@@ -101,6 +101,8 @@ export type Frame = {
   dry?: Array<{ box: Box; much: number }>;
   /** The picture is solid but for this much of the window, in pixels from its top: there the page's words are read. */
   hole?: { top: number; bottom: number; soft: number; much: number };
+  /** 0..1: whether the caption lies along its lower edge. It is dark, and so is the page right under it. */
+  lid?: number;
 };
 
 /** The gate over the city (lib/skyline/gate.ts), all from 0 to 1. */
@@ -823,6 +825,7 @@ export class SkylineRenderer {
     const { hole } = frame;
     const high = this.height / this.ratio;
     gl.uniform4f(c.at("uHole"), (hole?.top ?? 0) / high, (hole?.bottom ?? 0) / high, (hole?.soft ?? 0) / high, hole?.much ?? 0);
+    gl.uniform1f(c.at("uLid"), frame.lid ?? 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
