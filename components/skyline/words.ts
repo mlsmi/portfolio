@@ -1,5 +1,5 @@
 import { type CalendarCell, shortDate } from "@/lib/github/calendar";
-import { type Panel, type Shot, type Tower, type Vec3, clamp01, panelCorners, project, toPose, viewProjection } from "@/lib/skyline/camera";
+import { type Panel, type Shot, type Tower, clamp01, panelCorners, project, toPose, viewProjection } from "@/lib/skyline/camera";
 import { drops } from "@/lib/skyline/labels";
 import { ramp, viewAt } from "@/lib/skyline/route";
 
@@ -49,8 +49,9 @@ const put = (el: HTMLElement, shows: number, x = 0, y = 0) => {
  * (`stays`: the stylesheet holds them in the window until the page has
  * come up to them), the flags on single days, the ride's ticker, the names
  * at the screens, the marks on the set pieces, what stands under something
- * in the city: a product's button under its screen, a count under its tiles
- * (data-world-under, a screen's number or a set piece's place), the link
+ * in the city: a product's button under its rack, a count under its tiles
+ * (data-world-under, the place of a set piece), the tools in line with the
+ * floors of the racks beside them (data-world-rows), the link
  * that lies on a product's screen (.screen-link), and in the strip of an
  * upright window what the picture is of, once the heading that says so has
  * gone under it.
@@ -78,6 +79,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     left: 0,
     x: NaN,
   }));
+  const rows = find<HTMLElement>(world, "rows");
+  /** Where those are in the window while their section holds. */
+  let head = 0;
   const links = Array.from(world.querySelectorAll<HTMLElement>(".screen-link"), (el) => ({ el, scene: el.closest("[data-beat]"), left: 0, top: 0, place: "" }));
   const lengths = labels.map(() => 0);
   /** How far down each name hangs from its place, to stay clear of the others. */
@@ -110,6 +114,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       if (name && !still) name.style.top = `${(route.name.y - name.offsetHeight).toFixed(1)}px`;
       labels.forEach((el, i) => (lengths[i] = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.offsetWidth));
       for (const item of under) item.left = item.el.parentElement?.getBoundingClientRect().left ?? 0;
+      // Not where it is just now: it may still be coming in.
+      head = 0;
+      for (let el = rows; el && !el.matches("[data-pin]"); el = el.offsetParent as HTMLElement | null) head += el.offsetTop;
       for (const link of links) {
         const box = link.el.parentElement!.getBoundingClientRect();
         const pin = link.el.closest("[data-pin]")!.getBoundingClientRect();
@@ -217,12 +224,17 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           // It counts the tiles of its stack as they land.
           write(item.count, String(Math.round(item.all * (route.strip ? 1 : crew.stacked()))));
         }
-        const panel = route.panels[Number(item.what)];
-        const place: Vec3 | null = panel ? [panel.x, 0, panel.z] : crew.place(route, pieces, item.what);
+        const place = crew.place(route, pieces, item.what);
         const x = place ? project(vp, place, width, height).x - item.left : 0;
         if (Math.abs(x - item.x) < 0.2) continue;
         item.x = x;
         item.el.style.setProperty("--x", `${x.toFixed(1)}px`);
+      }
+
+      if (rows && !route.strip && (here.kind === "stack" || next?.kind === "stack")) {
+        const [low, high] = ["racks:foot", "racks:head"].map((what) => project(vp, crew.place(route, pieces, what)!, width, height).y - head);
+        rows.style.setProperty("--foot", `${low.toFixed(1)}px`);
+        rows.style.setProperty("--tall", `${(low - high).toFixed(1)}px`);
       }
 
       if (caption && route.strip) {

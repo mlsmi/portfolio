@@ -275,6 +275,13 @@ async function byKeyboard(page: Page) {
   const says = (await page.locator(".wall-says").innerText()).replace(/\s+/g, " ");
   const lit = await page.locator('.stack-products button[data-on="true"]').count();
   check("desktop, by keyboard: a tool says what it is for and lights its products", says.startsWith("PostgreSQL 7 of the 8 ") && lit === 7, `${lit} lit: ${says}`);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(400);
+  const wall = await page.evaluate(() => {
+    const keys = Array.from(document.querySelectorAll<HTMLElement>(".wall button"));
+    return { at: document.activeElement?.textContent, stops: keys.filter((key) => key.tabIndex === 0).map((key) => key.textContent).join(), says: document.querySelector(".wall-says b")?.textContent };
+  });
+  check("desktop, by keyboard: the arrow keys go through the tools, which take the Tab key one press", wall.at === "Supabase" && wall.stops === "Supabase" && wall.says === "Supabase", wall);
 
   const picks = await page.evaluate(() => {
     const all = Array.from(document.querySelectorAll<HTMLElement>("[data-world-pick], [data-world-block], [data-world-catch]"));
@@ -564,7 +571,7 @@ async function strip(browser: Browser) {
   check("phone: the picture in the strip leads to its product, and where there is a video plays it", went === "marsrally" && plays, { went, plays });
   await page.keyboard.press("Escape");
 
-  const [last, title, facts] = await page.evaluate(() => [".stack-products", "#contact h2", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()));
+  const [last, title, facts] = await page.evaluate(() => [".wall", "#contact h2", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()));
   const gaps = [title.top - last.bottom, facts.top - title.bottom].map(Math.round);
   check("phone: Hire me comes right after the last of the tools, and before its small print", gaps[0] > 0 && gaps[0] < 140 && gaps[1] > 0, gaps);
   await close();

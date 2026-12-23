@@ -8,6 +8,7 @@ import { boardFor, boardPiece, signOf } from "@/lib/skyline/dots";
 import { globePiece } from "@/lib/skyline/globe";
 import { lanesPiece } from "@/lib/skyline/lanes";
 import { plotPiece, roadPiece, valleyPiece, wheelPiece } from "@/lib/skyline/pieces";
+import { racksFrom, racksPiece } from "@/lib/skyline/racks";
 import { replyTower } from "@/lib/skyline/reply-tower";
 import { reviewRings } from "@/lib/skyline/rings";
 import { importStacks } from "@/lib/skyline/stacks";
@@ -37,6 +38,7 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
   const chat = Math.max(0, screens.findIndex((el) => el.closest("[data-world-piece='tower']")));
   const admin = Math.max(0, screens.findIndex((el) => el.dataset.worldScreen === "wheel"));
   const { width: across, height: up } = screens[chat].getBoundingClientRect();
+  const wall = world.querySelector<HTMLElement>("[data-racks]");
   const count = Number(world.querySelector<HTMLElement>("[data-world-piece='tower']")?.dataset.count) || 1;
   return {
     run: roadPiece(runPath, RUN.ms / 1000, { ...ROAD, upright: !wide }),
@@ -58,5 +60,7 @@ export function buildPieces(world: HTMLElement, wide: boolean, towers: Tower[]):
     ),
     rings: reviewRings(REVIEW, { rings: 8, inner: 2.2, step: 0.78 }),
     board: boardPiece(BOARD.width, BOARD_HIGH, BOARD.foot),
+    // Lower floors where the window has less height for them than width.
+    racks: racksPiece(racksFrom(wall?.dataset.racks ?? ""), Number(wall?.dataset.floors) || 1, wide ? 1.2 : 0.72),
   };
 }

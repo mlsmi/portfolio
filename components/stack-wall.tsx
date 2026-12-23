@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { motionPaused, onMotionChange, pace } from "@/lib/motion";
+import { rove } from "@/lib/roving";
 import type { Tool } from "@/lib/stack";
 
 type Entry = { slug: string; name: string; stack: string[] };
@@ -14,15 +15,19 @@ const EVERY = 3600;
 
 const same = (a: Choice | null, b: Choice) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What the stylesheet needs to know of a place on the wall. */
+const at = (place: Record<`--${string}`, number>) => place as CSSProperties;
+
 /**
- * What the products run on, one row for each number of them, over the
- * screens it lights: a tool shows the products it is behind and what it
- * does in one, a product what it runs on, lit on the wall or named beside it
- * (data-world-only, read by components/skyline). The wall goes through the
- * tools by itself until somebody picks one.
+ * What the products are built with, the most common at the bottom, as in
+ * the racks beside it (lib/skyline/racks.ts): there every tool has a floor
+ * of its own, in line with its name here. A tool lights that floor and says
+ * what it does in one of the products, a product lights its rack and what is in it
+ * (the data attributes, read by components/skyline). The wall goes through
+ * the tools by itself until somebody picks one.
  */
-export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[] }) {
-  const root = useRef<HTMLDivElement>(null);
+export function StackWall({ tools, products, racks }: { tools: Tool[]; products: Entry[]; racks: string }) {
+  const wall = useRef<HTMLDivElement>(null);
   const [tour, setTour] = useState<number | null>(null);
   const [picked, setPicked] = useState<Choice | null>(null);
   const [peek, setPeek] = useState<Choice | null>(null);
@@ -31,7 +36,7 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
   const waits = own || peek !== null;
 
   useEffect(() => {
-    const el = root.current;
+    const el = wall.current;
     if (!el || waits) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer = 0;
@@ -79,36 +84,18 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
     onBlur: () => setPeek(null),
   });
 
-  const tiers = [...new Set(tools.map((t) => t.in.length))];
+  const floors = tools.map((each, floor) => ({ ...each, floor }));
+  const tiers = [...new Set(tools.map((t) => t.in.length))].sort((a, b) => a - b);
 
   return (
-    <div ref={root} data-world-only={only.join(",")} className="stack-body">
-      <div className="wall beat-copy front">
-        {tiers.map((count, tier) => (
-          <div key={count} data-tier={tier} className="tier display">
-            <p>
-              <span className="sr-only">In </span>
-              {count}
-              <span className="sr-only"> of the {products.length}:</span>
-            </p>
-            <ul>
-              {tools.map((t, i) =>
-                t.in.length === count ? (
-                  <li key={t.name}>
-                    <button
-                      type="button"
-                      data-on={product ? product.stack.includes(t.name) : tool ? t === tool : undefined}
-                      {...over({ tool: i })}
-                    >
-                      {t.name}
-                    </button>
-                  </li>
-                ) : null,
-              )}
-            </ul>
-          </div>
-        ))}
-      </div>
+    <div
+      data-world-only={only.join(",")}
+      data-world-floor={tool ? tools.indexOf(tool) : -1}
+      data-world-rack={product ? products.indexOf(product) : -1}
+      data-racks={racks}
+      data-floors={tools.length}
+      className="stack-body"
+    >
       <div data-world-dry="over" aria-live={own ? "polite" : "off"} className="wall-says beat-copy front">
         {tool ? (
           <Says name={tool.name} much={`${tool.in.length} of the ${products.length}`}>
@@ -117,20 +104,60 @@ export function StackWall({ tools, products }: { tools: Tool[]; products: Entry[
         ) : product ? (
           <Says name={product.name} much={`${product.stack.length} tools`}>
             <span className="sr-only">{product.stack.join(", ")}</span>
-            <span aria-hidden>
-              The {product.stack.length - besides.length} lit, and {besides.join(", ")}.
-            </span>
+            <span aria-hidden>And on top: {besides.join(", ")}.</span>
           </Says>
         ) : (
           <Says name="Pick a tool" much="or a product">
-            One lights the screens it is behind, the other what it runs on.
+            One shows the products that are built with it, the other all it is built with.
           </Says>
         )}
       </div>
+      <div
+        ref={wall}
+        data-world-rows
+        role="toolbar"
+        aria-orientation="vertical"
+        aria-label="Tools, with the products that are built with them"
+        onKeyDown={(event) => rove(event.currentTarget, event)}
+        style={at({ "--floors": tools.length })}
+        className="wall beat-copy front"
+      >
+        {tiers.map((count, t) => {
+          const own = floors.filter((t) => t.in.length === count).reverse();
+          return (
+            <div key={count} data-tier={tiers.length - 1 - t} className="tier display">
+              <p style={at({ "--from": own[own.length - 1].floor, "--many": own.length })}>
+                <span className="sr-only">In </span>
+                {count}
+                <span className="sr-only"> of the {products.length}:</span>
+              </p>
+              <ul>
+                {own.map((t) => (
+                  <li key={t.name} style={at({ "--floor": t.floor })}>
+                    <button
+                      type="button"
+                      tabIndex={t.floor === tools.length - 1 ? 0 : -1}
+                      data-on={product ? product.stack.includes(t.name) : tool ? t.name === tool.name : undefined}
+                      {...over({ tool: t.floor })}
+                    >
+                      {t.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
       <div aria-hidden data-world-stage className="stack-stage" />
-      <div role="group" aria-label="Show what one product runs on" className="stack-products beat-copy front">
+      <div
+        role="toolbar"
+        aria-label="Products, with what each is built with"
+        onKeyDown={(event) => rove(event.currentTarget, event)}
+        className="stack-products beat-copy front"
+      >
         {products.map((p, i) => (
-          <button key={p.slug} type="button" data-world-under={i} data-on={only.includes(i)} {...over({ product: i })}>
+          <button key={p.slug} type="button" tabIndex={i === 0 ? 0 : -1} data-world-under={`racks:${i}`} data-on={only.includes(i)} {...over({ product: i })}>
             {p.name}
           </button>
         ))}

@@ -274,11 +274,10 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         shine[i] = was + (want - was) * ease(9);
       });
       // Some stand elsewhere than in the row while their own section holds. Under the floor in between, they may change places.
-      const signs = [here.sign, flight > 0 && next?.sign].filter((sign) => !!sign);
-      const standing = signs.length ? panels.map((panel, i) => signs.findLast((sign) => sign.of === i)?.at ?? panel) : panels;
+      const standing = panels.map((panel, i) => (flight > 0 && next?.moved.get(i)) || here.moved.get(i) || panel);
       if (at >= 1 || flight > 0.6) pics.load();
       pics.show(screens.power, clock);
-      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt: own, wound: more, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
+      const states = crew.update(route, pieces, { here, next, hold, flight, dt: own, wound: more, calm, lit: { ...screens, shine }, standing, wall: wall?.dataset ?? {}, globe: pointer.state.globe });
       const { board } = crew;
       if (board.version !== shown) {
         shown = board.version;

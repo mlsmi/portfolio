@@ -4,10 +4,10 @@ import { WORDS, underway } from "@/lib/failover";
 import { plot } from "@/lib/plot";
 import { reply } from "@/lib/reply";
 import { runClock } from "@/lib/run-clock";
-import { type Vec3, clamp01 } from "@/lib/skyline/camera";
+import { type Panel, type Vec3, clamp01 } from "@/lib/skyline/camera";
 import { dots } from "@/lib/skyline/dots";
 import { type Stance, towards, untold } from "@/lib/skyline/globe";
-import type { RoadPiece } from "@/lib/skyline/pieces";
+import { HUB, type RoadPiece } from "@/lib/skyline/pieces";
 import { TALL } from "@/lib/skyline/rings";
 import { PROPS, ramp, screenState } from "@/lib/skyline/route";
 import { landed } from "@/lib/skyline/stacks";
@@ -35,13 +35,14 @@ const JUDGED = 2.12;
 const SHOWN = 4.6;
 const TURNING = 1.5;
 const LEAFS = 3.4;
+/** How long the light takes from one floor of the racks to another, in seconds. */
+const LIGHTS = 0.9;
 
 type Moment = {
   here: Scene;
   next: Scene | undefined;
   hold: number;
   flight: number;
-  clock: number;
   dt: number;
   /** Seconds that scrolling adds to that, or takes back (`wind` in lib/skyline/route.ts). */
   wound: number;
@@ -49,6 +50,10 @@ type Moment = {
   calm: boolean;
   /** Of the product screens, one of which the wheel stands in for. */
   lit: { risen: number[]; power: number[]; shine: number[] };
+  /** Where those stand. */
+  standing: Panel[];
+  /** What the stack's wall has picked: a tool by its floor, or a product (components/stack-wall.tsx). */
+  wall: DOMStringMap;
   /** Where the pointer is on the globe, seen from its middle, if it is on it. */
   globe: Vec3 | null;
 };
@@ -88,6 +93,8 @@ export function stagehand(world: HTMLElement) {
   let rounds = 0;
   /** The board: the town it shows, how far its dots have turned to it, and for how long it has. */
   const board = { town: 0, was: dots(SIGNS[0], DOTS), now: dots(SIGNS[0], DOTS), turned: 1, since: 0, version: 1 };
+  /** What is picked on the racks, what was before that, and how far the light has gone from the one to the other. */
+  let light = { floor: -1, rack: -1, was: [-1, -1], since: 1 };
   const show = (town: number) => {
     if (town === board.town) return;
     board.was = board.now;
@@ -112,7 +119,7 @@ export function stagehand(world: HTMLElement) {
   };
 
   return {
-    update(route: Plan, pieces: Pieces, { here, next, hold, flight, clock, dt, wound, calm, lit, globe }: Moment): PieceState[] {
+    update(route: Plan, pieces: Pieces, { here, next, hold, flight, dt, wound, calm, lit, standing, wall, globe }: Moment): PieceState[] {
       /** What goes round goes back with the page; the rest only goes on. */
       const on = dt + Math.abs(wound);
       if (!calm) turning += dt + wound;
@@ -130,11 +137,16 @@ export function stagehand(world: HTMLElement) {
         return its(next) && !next?.turns ? ramp(flight, 0.8, 1) : 0;
       });
       /** Those that are up: how far, and what is particular to each. They are built as the camera comes, and go down whole, through the floor. */
-      const add = (name: PieceName, state: (up: number) => Omit<PieceState, "piece" | "at" | "shine">, up = risen[PLACE[name]], shine = power[PLACE[name]]) => {
+      const add = (
+        name: PieceName,
+        state: (up: number) => Omit<PieceState, "piece" | "at" | "shine">,
+        up = risen[PLACE[name]],
+        shine = power[PLACE[name]],
+        [x, y, z, turn] = route.stands[PLACE[name]],
+      ) => {
         if (up <= 0.002) return;
         const stands = (scene: Scene) => (name === "wheel" ? scene.lit.has(screen) : scene.pieces.has(PLACE[name]));
         const going = flight > 0 && stands(here) && next && !stands(next);
-        const [x, y, z, turn] = route.stands[PLACE[name]];
         const sunk = going ? (1 - up) * route.depths[PLACE[name]] : 0;
         states.push({ piece: PLACE[name], at: [x, y - sunk, z, turn], shine, ...state(going ? 1 : up) });
       };
@@ -159,11 +171,13 @@ export function stagehand(world: HTMLElement) {
         };
       });
       if (screen >= 0) {
+        const { x, y, z, turn, w, h } = standing[screen];
         add(
           "wheel",
-          (up) => ({ mode: READS.rounds, grown: [up, up, up, 0], spun: [turning * SPEEDS[0], turning * SPEEDS[1], turning * SPEEDS[2], 0] }),
+          (up) => ({ mode: READS.rounds, grown: [up, up, up, 0], spun: [turning * SPEEDS[0], turning * SPEEDS[1], turning * SPEEDS[2], 0], scale: w / (HUB * 2) }),
           lit.risen[screen],
           lit.power[screen] * lit.shine[screen],
+          [x, y + h / 2, z, turn],
         );
       }
       // Once somebody has seen it sorted it stays so, whichever way they come back.
@@ -217,6 +231,11 @@ export function stagehand(world: HTMLElement) {
       else if (!calm && close[PLACE.board] > 0.3 && (board.since += dt + Math.abs(wound) * LEAFS) > SHOWN && board.turned >= 1) show((board.town + 1) % SIGNS.length);
       board.turned = calm ? 1 : Math.min(1, board.turned + dt / TURNING);
       add("board", (up) => ({ mode: READS.nothing, grown: [up, 0, 0, 0] }));
+
+      const [floor, rack] = [Number(wall.worldFloor ?? -1), Number(wall.worldRack ?? -1)];
+      if (floor !== light.floor || rack !== light.rack) light = { floor, rack, was: [light.floor, light.rack], since: 0 };
+      light.since = calm ? 1 : Math.min(1, light.since + dt / LIGHTS);
+      add("racks", (up) => ({ mode: READS.racks, grown: [up, up, 0, 0], read: light.since, head: [floor, rack, light.was[0], light.was[1]] }));
 
       const goal = plot.sent ? 1 : (plot.floors / plot.of) * 0.42;
       high = calm ? goal : high + (goal - high) * (1 - Math.exp(-dt * (plot.sent ? 1.6 : 5)));

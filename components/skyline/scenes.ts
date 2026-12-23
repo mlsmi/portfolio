@@ -20,6 +20,7 @@ import { type Gate, castToHeight, field, gateCorners, gateShot, hangGate, over a
 import type { GlobePiece } from "@/lib/skyline/globe";
 import type { LanesPiece } from "@/lib/skyline/lanes";
 import { HUB, type Piece } from "@/lib/skyline/pieces";
+import type { RacksPiece } from "@/lib/skyline/racks";
 import { APART } from "@/lib/skyline/stacks";
 import { type Beat, STRAIGHT, type Step, type Way, fly, linger, viewAt } from "@/lib/skyline/route";
 import { COMES, OPENS, TELLS, lowest } from "@/lib/skyline/strip";
@@ -91,9 +92,9 @@ const WAYS_TALL: Way[] = [
 /** The gap between a screen's foot and the wet floor. */
 const FOOT = 0.35;
 /** The set pieces (lib/skyline/pieces.ts), in the order the renderer has them. */
-export const PIECES = ["run", "tower", "wheel", "stacks", "valley", "plot", "lanes", "globe", "rings", "board"] as const;
+export const PIECES = ["run", "tower", "wheel", "stacks", "valley", "plot", "lanes", "globe", "rings", "board", "racks"] as const;
 export type PieceName = (typeof PIECES)[number];
-export type Pieces = Record<PieceName, Piece> & { globe: GlobePiece; lanes: LanesPiece };
+export type Pieces = Record<PieceName, Piece> & { globe: GlobePiece; lanes: LanesPiece; racks: RacksPiece };
 /** Each one's number for the renderer. */
 export const PLACE = Object.fromEntries(PIECES.map((name, i) => [name, i])) as Record<PieceName, number>;
 /** The run, the heap that is sorted and the valley lie on the floor in front of their products' screens. */
@@ -106,6 +107,9 @@ const FORWARD = 15;
 export const GLOBE = { radius: 5.6, at: [33, 6.3, 19] } as const;
 const RINGS_AT = [56, 0, 14] as const;
 export const BOARD = { width: 14, foot: 1.5, at: [47, 0, -9] } as const;
+/** The racks stand before the quiet first months, with the products' screens on them, no larger than this. */
+const RACKS_AT = [-16, 0, 17, 0] as const;
+const ON_RACK = { wide: 3.35, high: 2.6 };
 /**
  * How each of them is looked at, before and after the slow move while it
  * holds: yaw and pitch, wide and tall. Their products' screens stand where
@@ -140,9 +144,9 @@ export type Scene = Beat & {
   over: number;
   /** The view at `hold` (0..1) of the way through the beat. */
   shot: (hold: number) => Shot;
-  /** The screens that are on, and where one of them stands if not in the row (Plan.panels). */
+  /** The screens that are on, and where those of them stand that are not in the row (Plan.panels). */
   lit: ReadonlySet<number>;
-  sign: { of: number; at: Panel } | null;
+  moved: ReadonlyMap<number, Panel>;
   /** The set pieces that stand here, by their number (PLACE). The wheel goes with its product's screen instead. */
   pieces: ReadonlySet<number>;
   /** How far the air takes their colour. */
@@ -375,6 +379,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     globe: [...GLOBE.at, facing("globe")],
     rings: [...RINGS_AT, 0],
     board: [...BOARD.at, facing("board")],
+    racks: [...RACKS_AT],
   };
   const stands = PIECES.map((name) => places[name]);
   const depths = PIECES.map((name) => places[name][1] + Math.max(0, ...pieces[name].reach.map(([, y]) => y)) + 0.5);
@@ -480,7 +485,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       enter,
       leave: Math.max(enter, leave),
       lit: nothing,
-      sign: null,
+      moved: new Map<number, Panel>(),
       pieces: nothing,
       tint: 0,
       dry: strip ? [] : Array.from(el.querySelectorAll<HTMLElement>("[data-world-dry]")).flatMap(landed).slice(0, 2),
@@ -555,8 +560,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       if (name && seen) {
         // The shot is of the piece alone. The screen stands beside it, behind its own place on the page.
         const [first, last] = seen[wide ? "wide" : "tall"].map(([yaw, pitch]) => fitShot(reachOf(name), box, view, { yaw, pitch, ...lens }));
-        const sign = strip ? null : { of, at: signAt(boxes[of], mixShot(first, last, 0.5), seen.turn) };
-        scenes.push({ ...stop, sign, goes: turns ? of : -1, shot: staged(between(first, last)) });
+        const moved = new Map(strip ? [] : [[of, signAt(boxes[of], mixShot(first, last, 0.5), seen.turn)]]);
+        scenes.push({ ...stop, moved, goes: turns ? of : -1, shot: staged(between(first, last)) });
         continue;
       }
       // Else it is of the piece and the screen together, in the room the section leaves them.
@@ -578,7 +583,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       };
       scenes.push({
         ...stop,
-        sign: subject === panels[of] ? null : { of, at: subject },
+        moved: new Map(subject === panels[of] ? [] : [[of, subject]]),
         // Past the screen alone it goes by further, so that the city moves behind it.
         shot: name && shots[name] ? staged(shots[name]) : wide ? between(from(side * 21, 6.4), from(side * 4, 2.8)) : between(from(7, 5), from(-5, 5)),
       });
@@ -634,16 +639,31 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const above = gateShot(gate, lies, view, fov);
       scenes.push({ ...common, shot: () => above });
     } else if (kind === "stack" && stage) {
-      // The whole row nearly head on, so each stands over its own name.
-      const box = strip ? { ...shelf, top: shelf.top + shelf.height * 0.1 } : pinned(stage);
+      // Each product's screen on the roof of its own rack.
+      const moved = new Map(
+        panels.map((panel, i) => {
+          const [x, y, z] = stood(pieces.racks.tops[i] ?? [0, 0, 0], places.racks);
+          const w = Math.min(ON_RACK.wide, (ON_RACK.high * panel.w) / panel.h);
+          return [i, { x, y, z, turn: 0, w, h: (w * panel.h) / panel.w }];
+        }),
+      );
+      const corners = [...reachOf("racks"), ...Array.from(moved.values()).flatMap(panelCorners)];
+      // Nearly head on, so that the floors run on from the names beside them.
+      const from = (yaw: number, pitch: number) => fitShot(corners, strip ? { ...shelf, height: shelf.height + 20 } : pinned(stage), view, { yaw, pitch, fov: wide ? 30 : 34 }, wide ? 1 : 0.5);
       scenes.push({
         ...common,
         lit: everything,
-        tint: 0.2,
-        way: { back: 0.1, climb: -6, swing: 0 },
-        shot: wide
-          ? between(row(box, { yaw: -5, pitch: 6, fov: 30 }), row(box, { yaw: 5, pitch: 5, fov: 30 }))
-          : between(row(box, { yaw: 64, pitch: 15, fov: 38 }), row(box, { yaw: 57, pitch: 13, fov: 38 })),
+        moved,
+        pieces: new Set([PLACE.racks]),
+        // The screens go up with the racks they are on.
+        way: {
+          back: 0.1,
+          climb: -6,
+          swing: 0,
+          screens: { rises: [0.24, 0.5], sinks: [0.04, 0.34] },
+          props: { rises: [0.2, 0.56], lights: [0.2, 0.42], sinks: [0.04, 0.34], dims: [0.14, 0.34] },
+        },
+        shot: wide ? between(from(-6, 4), from(1, 3)) : between(from(-26, 9), from(-12, 7)),
       });
     } else if (kind === "finale" && stage) {
       // The end of the year, and past it the floor nothing stands on yet.

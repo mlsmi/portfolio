@@ -195,7 +195,9 @@ tomorrow that goes up as the form is filled in.
   building at its height, a globe with the countries lit whose tax guide quotes an official
   source (`globe.ts`), every AI draft a reviewer has read as a ring of
   squares it goes round (`rings.ts`), a board of dots that spells what four
-  languages do to a town's name (`dots.ts`), and tomorrow's plot.
+  languages do to a town's name (`dots.ts`), a rack per product with a floor
+  for every tool on the wall and the product's own screen on its roof
+  (`racks.ts`), and tomorrow's plot.
   `lib/skyline/gate.ts` is the plane of 4,020 checks. All pure and tested.
 - `lib/skyline/labels.ts`: names at things that stand close together step
   out of each other's way. The marks on a set piece (`MARKS` in
@@ -304,8 +306,10 @@ says beyond its stop: decisions and features), `lib/cases/`,
 `lib/stack.ts` (what each tool on the wall does in one of the products) and
 `lib/skills.ts`. A public e-mail address goes into `email` in
 `lib/site-config.ts`: while that is empty, the page and the brief show
-none. A tool's row and size on the wall is how many of the eight products
-list it in their `stack`. Countable project metrics are live (see "Live
+none. How many of the eight products list a tool in their `stack` decides
+where it is: the most used is the ground floor of every rack and the lowest
+line of the wall. In a wide window each name stands level with its floor
+(`data-world-rows` in `words.ts`). Countable project metrics are live (see "Live
 project numbers"); static ones that can grow use floors ("~800"). The brief
 reads the same files, so it never says anything else.
 

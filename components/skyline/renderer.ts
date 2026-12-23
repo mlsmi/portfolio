@@ -117,8 +117,8 @@ export type GateState = {
   stops: Array<{ x: number; z: number; fallen: number; since: number }>;
 };
 
-/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted, a globe turning, a review going round, jobs on their lanes. */
-export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5, globe: 6, review: 7, lanes: 8 } as const;
+/** What the shader reads off a set piece (SOLID_VS): nothing, a run so far, lights going round, one kind picked out, a reply being written, a heap being sorted, a globe turning, a review going round, jobs on their lanes, floors of light in racks. */
+export const READS = { nothing: 0, run: 1, rounds: 2, kind: 3, reply: 4, sorting: 5, globe: 6, review: 7, lanes: 8, racks: 9 } as const;
 
 /** One set piece (lib/skyline/pieces.ts) as it stands right now. */
 export type PieceState = {
@@ -131,14 +131,16 @@ export type PieceState = {
   grown: [number, number, number, number];
   /** Per part, in turns: how far it has gone round. Of a reply: which model writes it, and which was cut off (-1: none). Of a globe: its spin, and its lean in radians. Of lanes: how far their jobs have come. */
   spun?: [number, number, number, number];
-  /** How far a run has been read or a heap sorted (0..1), how many rounds a review has made, or the kind that is picked out (-1: all). */
+  /** How far a run has been read or a heap sorted (0..1), how many rounds a review has made, how far the light of the racks has gone from one pick to the next, or the kind that is picked out (-1: all). */
   read?: number;
-  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of lanes: how long they are. Of the others: the kind picked out (-1: all). */
+  /** Where the third part of a run is, and its turn in radians. Of a reply: how far each word on its way is. Of lanes: how long they are. Of racks: the floor and the rack picked out, and those before. Of the others: the kind picked out (-1: all). */
   head?: [number, number, number, number];
   /** A bit for each word of a reply: arrived, and written by the second model. */
   words?: [number, number];
   /** How much air it has round it, that glows at its edge. */
   aura?: number;
+  /** How large it is, 1 as it was built. */
+  scale?: number;
   shine: number;
 };
 
@@ -912,7 +914,7 @@ export class SkylineRenderer {
     gl.uniform1f(p.at("uMirror"), mirror);
     gl.uniform1f(p.at("uTime"), time);
     lamps(p);
-    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], aura = 0, shine } of pieces) {
+    for (const { piece, mode, at, grown, spun = [0, 0, 0, 0], read = -1, head = [0, 0, 0, 0], words = [0, 0], aura = 0, scale = 1, shine } of pieces) {
       const made = this.pieces[piece];
       if (!made || !grown.some((g) => g > 0.002)) continue;
       gl.bindVertexArray(made.vao);
@@ -924,6 +926,7 @@ export class SkylineRenderer {
       gl.uniform2ui(p.at("uWords"), words[0], words[1]);
       gl.uniform1f(p.at("uRead"), read);
       gl.uniform1f(p.at("uShine"), shine);
+      gl.uniform1f(p.at("uScale"), scale);
       gl.uniform1f(p.at("uAura"), aura * shine);
       // A road in the air, and the whole of it again under the floor, would read as two.
       gl.uniform1f(p.at("uAlpha"), alpha * (mirror < 0 && mode === READS.run ? 0.3 : 1));

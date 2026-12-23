@@ -331,7 +331,7 @@ uniform vec4 uGrown;   // per part: how far it has gone up
 uniform vec4 uSpun;    // per part: how far it has gone round, 0..1; of a reply: who writes it, who was cut off; of a globe: its spin, and its lean in radians
 uniform vec4 uHead;    // where the third part is, and its turn; of a reply: how far each word on its way is; of a globe: the country and the kind picked out, or -1; else the kind
 uniform uvec2 uWords;  // a bit for each word of a reply: arrived, and written by the second model
-uniform float uMirror, uTime, uRead, uShine;
+uniform float uMirror, uTime, uRead, uShine, uScale;
 uniform int uMode;
 out vec3 vWorld, vNormal, vLocal;
 flat out vec3 vSize, vFace;
@@ -344,6 +344,13 @@ vec2 leaned(vec2 p, float a) {
 vec3 turned(vec3 p, float a) {
   float c = cos(a), s = sin(a);
   return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+}
+// Of a pick, a floor or a rack: 1 what is on it, 0 what is not, -1 there is none.
+float under(vec2 pick, vec2 own) {
+  return pick.x >= 0. ? step(abs(own.x - pick.x), .5) : pick.y >= 0. ? step(abs(own.y - pick.y), .5) : -1.;
+}
+float shines(vec2 pick, float on) {
+  return on < 0. ? 1. : mix(.62, pick.x >= 0. ? 1.9 : 1.05, on);
 }
 void main() {
   int part = int(iMeta.z + .5);
@@ -387,6 +394,17 @@ void main() {
     light *= 1. + (uRead >= iMeta.x ? 1.5 * exp(-since * 16.) : 0.);
     light *= uHead.x < 0. ? 1. : abs(iMeta.y - uHead.x) < .5 ? 1.35 : .2;
   } else if (uMode == 7) at.y *= up;
+  if (uMode == 9) {
+    // The light runs along the floor that is picked, from the first rack to the last, or up the one rack.
+    vec2 own = vec2(iMeta.y, turn);
+    float far = uHead.x >= 0. ? turn / 7. : iMeta.x;
+    float s = clamp(uRead * 1.8 - far * .8, 0., 1.);
+    float was = under(uHead.zw, own), now = under(uHead.xy, own);
+    light *= mix(shines(uHead.zw, was), shines(uHead.xy, now), s);
+    ink = mix(ink, vec3(.404, .878, .957), .8 * mix(max(was, 0.), max(now, 0.), s));
+    light *= 1. + 1.6 * max(now, 0.) * s * (1. - s) * 4.;
+    turn = 0.;
+  }
   vec3 size = vec3(iSize.x, tall * up, iSize.z);
   if (uMode == 6) {
     // Its cells come in from outside, the south first. The country picked out stands higher.
@@ -474,7 +492,7 @@ void main() {
     p = turned(p, gone);
     n = turned(n, gone);
   }
-  p = turned(p, uAt.w) + uAt.xyz;
+  p = turned(p * uScale, uAt.w) + uAt.xyz;
   n = turned(n, uAt.w);
   p.y *= uMirror;
   vWorld = p;

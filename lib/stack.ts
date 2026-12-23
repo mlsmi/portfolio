@@ -1,4 +1,5 @@
 import { PROJECTS } from "@/lib/projects";
+import type { Rack } from "@/lib/skyline/racks";
 
 /** A tool on the wall of the stack section. */
 export type Tool = {
@@ -33,3 +34,10 @@ export const TOOLS: Tool[] = DOES.map(([name, does]) => ({
   does,
   in: PROJECTS.flatMap((p, i) => (p.stack.includes(name) ? [i] : [])),
 })).sort((a, b) => b.in.length - a.in.length);
+
+/** Each product's tools as a rack of the city (lib/skyline/racks.ts): a floor for every one on the wall, the most used lowest, and how many it has besides. */
+export const racksOf = (stacks: string[][]): Rack[] =>
+  stacks.map((stack) => {
+    const floors = TOOLS.flatMap((tool, floor) => (stack.includes(tool.name) ? [floor] : []));
+    return { floors, besides: stack.length - floors.length };
+  });
