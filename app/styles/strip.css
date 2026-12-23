@@ -101,6 +101,16 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* Each at the head of the one it names: for stairs there is no room here. */
+  .world-mark:is([data-world-mark="tower:a"], [data-world-mark="tower:b"])::before {
+    display: none;
+  }
+
+  .world-mark:is([data-world-mark="tower:a"], [data-world-mark="tower:b"]) p {
+    bottom: 0;
+    transform: translate(calc(-100% - var(--unit, 0px) * 0.4 - 0.375rem), 50%);
+  }
+
   /* What the wheel counts, beside it: the hub is smaller than its words here. */
   .world-mark[data-world-mark="wheel:hub"] p {
     width: max-content;

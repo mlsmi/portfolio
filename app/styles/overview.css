@@ -71,25 +71,31 @@
   font-size: clamp(1rem, 4.6vw, 1.25rem);
 }
 
-@media (min-width: 40rem) {
-  .index a > .display {
-    font-size: clamp(1.25rem, 2vw, 2rem);
-  }
-}
-
 .index a > span:not(.display) {
   color: var(--muted);
   font-size: var(--small);
 }
 
+/* On a phone in the second line, where every name leaves room for it. */
 .index svg {
   position: absolute;
-  top: 0.9375rem;
   right: 0.125rem;
+  bottom: 0.625rem;
   color: var(--muted);
   transition:
     color 0.25s,
     translate 0.25s;
+}
+
+@media (min-width: 40rem) {
+  .index a > .display {
+    font-size: clamp(1.25rem, 2vw, 2rem);
+  }
+
+  .index svg {
+    top: 0.9375rem;
+    bottom: auto;
+  }
 }
 
 .index a:is(:hover, :focus-visible, [data-on="true"]) svg {
