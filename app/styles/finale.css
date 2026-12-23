@@ -78,6 +78,18 @@
   }
 }
 
+/* The rest of it comes once they are there. */
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  @supports (animation-timeline: view()) {
+    .world[data-live="full"] .finale::before,
+    .world[data-live="full"] .finale .front {
+      animation: appear linear both;
+      animation-timeline: --finale;
+      animation-range: entry calc((var(--lap) + var(--leg) * 0.66) * 1svh) entry calc((var(--lap) + var(--leg) * 0.9) * 1svh);
+    }
+  }
+}
+
 @keyframes stand {
   from {
     translate: 0 calc(var(--leg) * -1svh);
@@ -352,8 +364,8 @@
   .finale {
     --title: min(27vw, 37svh);
     --stage: 14svh;
-    --lap: 34;
-    --seen: 0.31;
+    --lap: 44;
+    --seen: 0.2;
     min-height: calc(var(--air) * (100svh - 3.75rem));
   }
 

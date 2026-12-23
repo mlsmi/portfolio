@@ -239,6 +239,8 @@
   .stack {
     --hold: 45svh;
     --lap: 35;
+    /* The racks go by where they stood. */
+    --gone: 6;
   }
 
   .stack-pin {

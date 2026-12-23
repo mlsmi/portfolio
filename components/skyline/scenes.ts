@@ -388,7 +388,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
     racks: [...RACKS_AT],
   };
   const stands = PIECES.map((name) => places[name]);
-  const depths = PIECES.map((name) => places[name][1] + Math.max(0, ...pieces[name].reach.map(([, y]) => y)) + 0.5);
+  const depths = PIECES.map((name) => places[name][1] + Math.max(0, ...pieces[name].reach.map(([, y]) => y)) + (name === "racks" ? ON_RACK.high : 0) + 0.5);
   /** A screen standing on the floor behind a box of the page: as wide as that there, turned a little from the camera. */
   const signAt = (box: Box, seen: Shot, turn: number): Panel => {
     const pose = toPose(seen);
@@ -708,8 +708,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         enter: top,
         leave: top + el.offsetHeight - height * 0.5,
         pieces: new Set([PLACE.plot]),
-        // Straight for the words at the end of the city.
-        way: { back: 0, climb: 3, swing: 0, ahead: 0.7 },
+        // Straight for the words at the end of the city, which are in the window by the time the racks have gone.
+        way: { back: 0, climb: 3, swing: 0, ahead: 1.3 },
         hung: { el, rest: 0, over: 0, goes: true },
         shot: between(first, last),
       });

@@ -241,8 +241,14 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
       const want = !chosen ? 1 : chosen.has(i) ? CHOSEN : OTHERS;
       shine[i] = was + (want - was) * ease(9);
     });
+    // What stands on a roof goes down with it, whole, and not by itself through the floors under it.
+    const roof = here.kind === "stack" && flight > 0 ? route.depths[PLACE.racks] : 0;
     // Some stand elsewhere than in the row while their own section holds. Under the floor in between, they may change places.
-    const standing = panels.map((panel, i) => (flight > 0 && next?.moved.get(i)) || here.moved.get(i) || panel);
+    const standing = panels.map((panel, i) => {
+      const at = (flight > 0 && next?.moved.get(i)) || here.moved.get(i) || panel;
+      return roof ? { ...at, y: at.y - (1 - screens.risen[i]) * roof } : at;
+    });
+    if (roof) screens.risen = screens.risen.map((up) => (up > 0.002 ? 1 : 0));
     if (at >= 1 || flight > 0.6) pics.load();
     pics.show(screens.power, clock);
     const states = crew.update(route, pieces, { here, next, hold, flight, dt: own, wound: more, calm, lit: { ...screens, shine }, standing, wall: wall?.dataset ?? {}, globe: pointer.state.globe });
