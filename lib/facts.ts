@@ -17,6 +17,6 @@ export const OPEN_TO_ANYONE = [
 /** What a recruiter filters by; on the front page and in the brief. */
 export const OPEN_TO = [
   { label: "Open to", value: "Full-time roles and project contracts" },
-  { label: "Track record", value: `Actively shipping since ${SITE.activeSince}, ${numberWord(SOLO.length).toLowerCase()} products built solo since ${monthYear(SOLO.sort()[0])}` },
+  { label: "Track record", value: `Actively shipping since ${SITE.activeSince}, ${numberWord(SOLO.length).toLowerCase()}\u00a0products built solo since ${monthYear(SOLO.sort()[0])}` },
   { label: "Working", value: `EU hours, remote from ${SITE.location}`, clock: true },
 ] as const satisfies ReadonlyArray<{ label: string; value: string; clock?: true }>;
