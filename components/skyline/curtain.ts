@@ -47,8 +47,8 @@ export function curtain(stage: HTMLElement) {
       if (!strip) return {};
       const band = strip.el.getBoundingClientRect();
       const [first, past] = [scenes.findIndex((scene) => scene.strip), scenes.findLastIndex((scene) => scene.strip)];
-      // By then the horizon is down where the last section's words stand.
-      const opens = at > past ? 1 : at === past ? ramp(flight, 0.42, 0.82) : 0;
+      // Down to the foot of the window, behind the horizon, which goes down there too.
+      const opens = at > past ? 1 : at === past ? ramp(flight, 0.3, 0.8) : 0;
       strip.el.dataset.past = String(at > past || (at === past && flight > 0.08));
       strip.el.dataset.on = String(at >= first || (at === first - 1 && flight > 0.2));
       const come = flight > 0.08 ? at + 1 : at;
@@ -63,8 +63,11 @@ export function curtain(stage: HTMLElement) {
         shield.style.transform = `translateY(${Math.min(0, band.bottom - strip.foot).toFixed(1)}px)`;
       }
       if (band.top >= height || opens >= 1) return {};
-      const top = Math.max(band.top, strip.foot);
-      return { hole: { top, bottom: height + 2 * SOFT, soft: SOFT, much: 1 - opens }, foot: opens > 0 ? undefined : top + SOFT / 2 };
+      const top = Math.max(band.top, strip.foot + opens * (height - strip.foot));
+      const soft = SOFT + opens * height * 0.12;
+      // No words of the strip are left behind it by then: the last section's stand there, in the city.
+      const solid = at === past ? 1 - ramp(flight, 0.18, 0.4) : 1;
+      return { hole: { top, bottom: height + 2 * SOFT, soft, solid }, foot: opens > 0 ? undefined : top + SOFT / 2 };
     },
   };
 }

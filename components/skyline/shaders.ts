@@ -901,7 +901,8 @@ uniform sampler2D uScene, uBloom;
 uniform float uGlow, uTime;
 uniform vec3 uHaze;
 uniform vec4 uSky;  // horizon (NDC y), NDC to tangent, strength, camera height over the haze's reach
-uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and how much of it there is
+uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and how solid the picture is over it
+uniform float uParts; // whether it does
 uniform float uLid; // how much of a dark line with words on it lies along the picture's lower edge
 out vec4 outColor;
 ${HASH}
@@ -919,8 +920,8 @@ void main() {
   s.a = mix(s.a, 1., picture);
   // A breath of grain on the city; in the sky just enough to hide banding.
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.0055, .012, s.a) * step(.001, uGlow);
-  if (uHole.w > 0.) {
-    // As dark as the page, and as solid, but for where its words are read: those go dark on their last lines before it.
+  if (uParts > 0.) {
+    // As dark as the page, but for where its words are read: those go dark on their last lines before it.
     // A little of the scene's light falls on them, as long as there is any at its lower edge.
     float y = 1. - vUv.y;
     float end = 1. - smoothstep(uHole.y - uHole.z, uHole.y, y);
@@ -928,10 +929,9 @@ void main() {
     float open = smoothstep(uHole.x + uHole.z * .5, uHole.x + uHole.z * 4., y) * end;
     float light = min(.3, air((1. - 2. * uHole.x - uSky.x) * uSky.y)) * mix(1., smoothstep(0., uHole.z * 9., y - uHole.x), uLid);
     vec3 page = vec3(5., 7., 13.) / 255.;
-    vec4 held = vec4(mix(c + page * (1. - s.a), uHaze * light * exp(-(y - uHole.x) * 9.) + page * (1. - open), gap), 1. - open);
-    vec4 all = mix(vec4(c, s.a), held, uHole.w);
-    c = all.rgb;
-    s.a = all.a;
+    float solid = mix(s.a, 1., uHole.w);
+    c = mix(c + page * (solid - s.a), uHaze * light * exp(-(y - uHole.x) * 9.) + page * (1. - open) * uHole.w, gap);
+    s.a = solid * (1. - open);
   }
   outColor = vec4(c, s.a);
 }`;

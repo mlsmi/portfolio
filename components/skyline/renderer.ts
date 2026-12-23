@@ -100,7 +100,7 @@ export type Frame = {
   /** Where small print stands on the picture, four places at most, and 0..1 how far the rain and the floor's lights keep off it. */
   dry?: Array<{ box: Box; much: number }>;
   /** The picture is solid but for this much of the window, in pixels from its top: there the page's words are read. */
-  hole?: { top: number; bottom: number; soft: number; much: number };
+  hole?: { top: number; bottom: number; soft: number; solid: number };
   /** 0..1: whether the caption lies along its lower edge. It is dark, and so is the page right under it. */
   lid?: number;
 };
@@ -824,7 +824,8 @@ export class SkylineRenderer {
     gl.uniform3f(c.at("uHaze"), haze[0], haze[1], haze[2]);
     const { hole } = frame;
     const high = this.height / this.ratio;
-    gl.uniform4f(c.at("uHole"), (hole?.top ?? 0) / high, (hole?.bottom ?? 0) / high, (hole?.soft ?? 0) / high, hole?.much ?? 0);
+    gl.uniform4f(c.at("uHole"), (hole?.top ?? 0) / high, (hole?.bottom ?? 0) / high, (hole?.soft ?? 0) / high, hole?.solid ?? 0);
+    gl.uniform1f(c.at("uParts"), hole ? 1 : 0);
     gl.uniform1f(c.at("uLid"), frame.lid ?? 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
