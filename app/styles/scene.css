@@ -451,13 +451,13 @@
   bottom: 0;
   left: 0;
   width: 1px;
-  height: var(--rise);
+  height: calc(var(--rise) - var(--cut, 0px));
   background: linear-gradient(to top, var(--mark, var(--ink)), transparent);
 }
 
 .world-mark p {
   position: absolute;
-  bottom: var(--rise);
+  bottom: calc(var(--rise) - var(--cut, 0px));
   left: 0;
   padding: 0.125rem 0.5rem;
   color: #c3cddb;

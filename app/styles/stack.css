@@ -420,7 +420,7 @@
     }
 
     & .stack-pin::before {
-      background: linear-gradient(to right, rgb(var(--shade) / 0.92) 30%, rgb(var(--shade) / 0.5) 38%, rgb(var(--shade) / 0) 50%);
+      background: linear-gradient(to right, rgb(var(--shade) / 0.92) 26%, rgb(var(--shade) / 0.5) 33%, rgb(var(--shade) / 0) 40%);
     }
   }
 }

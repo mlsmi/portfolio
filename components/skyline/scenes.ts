@@ -113,11 +113,14 @@ const ON_RACK = { wide: 3.35, high: 2.6 };
 /**
  * How each of them is looked at, before and after the slow move while it
  * holds: yaw and pitch, wide and tall. Their products' screens stand where
- * their figures are in that view, turned this far from facing it.
+ * their figures are in that view, turned this far from facing it. The strip
+ * has a part for the piece and one for the foot of the screen: from its left
+ * and its top, how wide, and how high the piece is.
  */
-const VIEWS: Partial<Record<PieceName, { wide: [number, number][]; tall: [number, number][]; turn: number }>> = {
-  globe: { wide: [[17, 7], [25, 5]], tall: [[14, 8], [24, 6]], turn: -10 },
-  rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 38], [-28, 34]], turn: 0 },
+type View = { wide: [number, number][]; tall: [number, number][]; turn: number; strip?: { piece: [number, number, number, number]; screen: [number, number, number] } };
+const VIEWS: Partial<Record<PieceName, View>> = {
+  globe: { wide: [[17, 7], [25, 5]], tall: [[14, 8], [24, 6]], turn: -10, strip: { piece: [-0.02, 0.08, 0.6, 0.92], screen: [0.58, 0.96, 0.4] } },
+  rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 32], [-28, 28]], turn: 0, strip: { piece: [0, 0.24, 1, 0.76], screen: [0.24, 0.34, 0.52] } },
   board: { wide: [[-70, 3.4], [-60, 2.6]], tall: [[-72, 6], [-62, 5]], turn: 8 },
 };
 /** The way from a product's picture to its set piece, there. */
@@ -536,9 +539,11 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       const name = piece?.dataset.worldPiece as PieceName | undefined;
       const seen = name && VIEWS[name];
       // On a phone the wheel's hub is smaller than what it counts: that stands beside it (app/styles/strip.css).
-      const box = strip ? (name === "wheel" ? { ...shelf, width: shelf.width * 0.7 } : shelf) : stage ? pinned(stage) : boxes[of];
-      // In the strip its picture comes first, unless that says no more than the heading does.
-      const turns = strip && !!name && !figures[of].dataset.wordmark;
+      const within = ([left, top, wide, high]: number[]): Box => ({ left: shelf.left + left * shelf.width, top: shelf.top + top * shelf.height, width: wide * shelf.width, height: high * shelf.height });
+      const beside = strip ? seen?.strip : undefined;
+      const box = strip ? within(beside ? beside.piece : name === "wheel" ? [0, 0, 0.7, 1] : [0, 0, 1, 1]) : stage ? pinned(stage) : boxes[of];
+      // In the strip its picture comes first, unless both fit, or that says no more than the heading does.
+      const turns = strip && !!name && !beside && !figures[of].dataset.wordmark;
       const stop = {
         ...common,
         turns,
@@ -546,7 +551,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         // The first that shows: a tablet has them side by side.
         keys: turns ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
         captions: turns && caption ? [{ ...caption, says: "" }, caption] : [caption],
-        lit: strip && seen && !turns ? nothing : new Set([of]),
+        lit: strip && seen && !turns && !beside ? nothing : new Set([of]),
         // The lanes lie between the wheel and the tower, and stay from the one to the other.
         pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.lanes] : [])]) : nothing,
         tint: seen ? 0.6 : 1,
@@ -560,7 +565,10 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       if (name && seen) {
         // The shot is of the piece alone. The screen stands beside it, behind its own place on the page.
         const [first, last] = seen[wide ? "wide" : "tall"].map(([yaw, pitch]) => fitShot(reachOf(name), box, view, { yaw, pitch, ...lens }));
-        const moved = new Map(strip ? [] : [[of, signAt(boxes[of], mixShot(first, last, 0.5), seen.turn)]]);
+        const tall = panels[of].h / panels[of].w;
+        const place = beside ? within([beside.screen[0], beside.screen[1], beside.screen[2], 0]) : boxes[of];
+        if (beside) place.top -= place.height = place.width * tall;
+        const moved = new Map(strip && !beside ? [] : [[of, signAt(place, mixShot(first, last, 0.5), seen.turn)]]);
         scenes.push({ ...stop, moved, goes: turns ? of : -1, shot: staged(between(first, last)) });
         continue;
       }

@@ -336,7 +336,7 @@ uniform int uMode;
 out vec3 vWorld, vNormal, vLocal;
 flat out vec3 vSize, vFace;
 flat out vec4 vInk;
-flat out float vSolid;
+flat out float vSolid, vLot;
 vec2 leaned(vec2 p, float a) {
   float c = cos(a), s = sin(a);
   return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
@@ -360,6 +360,7 @@ void main() {
   vec3 at = iAt.xyz;
   vec3 ink = iInk.rgb;
   float light = iInk.a;
+  vLot = -1.;
   if (uMode == 5) {
     // Each lies where it came in, and flies to its stack in its turn: up first, then over, and down on what is there.
     float s = clamp(uRead * ${(1 + SPREAD).toFixed(2)} - iMeta.x * ${SPREAD.toFixed(2)}, 0., 1.);
@@ -403,6 +404,7 @@ void main() {
     light *= mix(shines(uHead.zw, was), shines(uHead.xy, now), s);
     ink = mix(ink, vec3(.404, .878, .957), .8 * mix(max(was, 0.), max(now, 0.), s));
     light *= 1. + 1.6 * max(now, 0.) * s * (1. - s) * 4.;
+    if (part == 0) vLot = 1. + own.y * 7.3 + iAt.y * 1.9;
     turn = 0.;
   }
   vec3 size = vec3(iSize.x, tall * up, iSize.z);
@@ -510,12 +512,13 @@ precision highp float;
 in vec3 vWorld, vNormal, vLocal;
 flat in vec3 vSize, vFace;
 flat in vec4 vInk;
-flat in float vSolid;
+flat in float vSolid, vLot;  // a floor of a rack has windows, each its own
 uniform vec3 uCam, uHaze;
 uniform vec2 uFog;
-uniform float uMirror, uAlpha;
+uniform float uMirror, uAlpha, uTime;
 uniform float uAura;  // how much air it has round it, that glows at its edge
 out vec4 outColor;
+${HASH}
 ${LIGHTS}
 void main() {
   if (vWorld.y * uMirror < -.001) discard;
@@ -535,6 +538,18 @@ void main() {
     col += uLightHue[i].rgb * max(dot(n, to * inversesqrt(d2)), 0.) * .16 * h * h / (d2 + h * h * .5);
   }
   float body = mix(.07 + .1 * step(.5, n.y), .5 + .5 * key + .14 * line, vSolid);
+  if (vLot > 0. && abs(vFace.y) < .5) {
+    // Until it is picked it is a dark floor with somebody in.
+    float on = smoothstep(.9, 1.35, vInk.a);
+    bool side = abs(vFace.x) > .5;
+    vec2 rows = vec2(floor((side ? vSize.z : vSize.x) / .3), max(1., floor(vSize.y / .4)));
+    vec2 g = vec2((side ? vLocal.z : vLocal.x) + .5, vLocal.y) * rows, id = floor(g), f = fract(g), aa = fwidth(g);
+    vec2 box = smoothstep(vec2(.22) - aa, vec2(.22) + aa, f) * smoothstep(vec2(.22) - aa, vec2(.22) + aa, 1. - f);
+    float r = hash(id + vec2(vLot, side ? 71. : 13.)), r2 = hash(id * 1.7 + vLot);
+    float lit = step(.42, r) * (.5 + .5 * smoothstep(-.2, .5, sin(uTime * (.25 + r2 * .8) + r2 * 40.)));
+    body = mix(.16 + .16 * key, body, on);
+    col += mix(vec3(.30, .72, .82), vec3(.86, .97, 1.), r2 * r2) * mix(.18, lit * box.x * box.y, 1. - smoothstep(.35, .9, max(aa.x, aa.y))) * (1. - on) * vInk.a * (side ? .4 : .85);
+  }
   col += vInk.rgb * vInk.a * max(body, line * (1. - vSolid * .5));
   if (uAura > 0.) col += vec3(.09, .3, .38) * uAura * pow(1. - max(dot(n, normalize(uCam - vec3(vWorld.x, vWorld.y * uMirror, vWorld.z))), 0.), 3.5);
   float fog = smoothstep(uFog.x, uFog.y, distance(uCam, vWorld));

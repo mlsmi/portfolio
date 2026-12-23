@@ -313,7 +313,7 @@ export const PROJECTS: Project[] = [
       then: "One empty list had dropped them. A check that asks for real pages caught it.",
     },
     // The headline and what it promises.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5445, 0.562, 0.3, 0.37], gain: 1.3 },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5445, 0.562, 0.3, 0.228], tall: [0.5445, 0.562, 0.165, 0.228], gain: 1.3 },
     stack: [
       "Next.js",
       "React",
@@ -360,7 +360,7 @@ export const PROJECTS: Project[] = [
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
     // The status board.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.525, 0.155, 0.36, 0.23] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.5415, 0.15, 0.33, 0.186], tall: [0.12, 0.185, 0.33, 0.175] },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
