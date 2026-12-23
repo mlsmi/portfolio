@@ -12,7 +12,7 @@
 
   /* The index is gone before the first name comes up. */
   .world:not([data-flat]) .strip {
-    padding-top: 10svh;
+    padding-top: 7svh;
   }
 
   .world:not([data-flat]) .strip .beat {
@@ -31,7 +31,7 @@
     min-height: 0;
     flex-direction: column;
     gap: 1.125rem;
-    padding: 0 var(--gutter) 9svh;
+    padding: 0 var(--gutter) 6.5svh;
   }
 
   .world:not([data-flat]) .strip .pin::before,
@@ -45,7 +45,7 @@
   }
 
   .world[data-live="full"] .strip .beat:not([data-lit="on"]) .pin {
-    opacity: 0.5;
+    opacity: 0.6;
   }
 
   .world[data-live="full"] .strip .beat[data-lit="past"] .pin {
@@ -58,7 +58,7 @@
   }
 
   .world[data-live="full"] .strip .catches li[data-lit="next"] {
-    opacity: 0.5;
+    opacity: 0.6;
   }
 
   .world[data-live="full"] .strip .catches li[data-lit="past"] {
@@ -97,7 +97,7 @@
   }
 
   /* Where the words go under it. */
-  .world[data-live="full"] .world-shield {
+  .world[data-live="full"] .world-shield[data-edge="true"] {
     border-bottom: 1px solid var(--line);
   }
 

@@ -76,8 +76,8 @@
   display: none;
 }
 
-/* Over the strip that upright windows have (app/styles/strip.css), while it
-   covers words: a tap there is not for them. */
+/* Over the strip that upright windows have (app/styles/strip.css), while a
+   product is shown in it or it covers words: a tap there is not for them. */
 .world-shield {
   position: absolute;
   inset: 0 0 auto;

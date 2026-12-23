@@ -23,20 +23,26 @@ export function Finale() {
         <h2 id="contact-heading" data-world-sign className="display finale-title">
           <span>Hire me</span>
         </h2>
-        {/* One column where the window is wide; otherwise the form comes between its parts. */}
-        <div className="finale-words">
-          <dl data-world-dry className="finale-facts front">
-            {OPEN_TO.map((fact) => (
-              <div key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd>
-                  {fact.value}
-                  {"clock" in fact ? <LocalTime /> : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="finale-links front">
+        <div data-world-dry="words" className="finale-copy front">
+          <p>I take a product from an empty repository to production, and then to the people searching for it.</p>
+          <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
+        </div>
+        <div className="finale-form front">
+          <ContactForm />
+        </div>
+        <dl data-world-dry className="finale-facts front">
+          {OPEN_TO.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>
+                {fact.value}
+                {"clock" in fact ? <LocalTime /> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="finale-more front">
+          <div className="finale-links">
             {SITE.email ? (
               <a href={`mailto:${SITE.email}`} className="button">
                 {SITE.email}
@@ -51,11 +57,7 @@ export function Finale() {
               <Out />
             </a>
           </div>
-          <div data-world-dry="words" className="finale-copy front">
-            <p>I take a product from an empty repository to production, and then to the people searching for it.</p>
-            <p>If you need one engineer who can own the whole of something, tell me what it is.</p>
-          </div>
-          <div className="finale-brief front">
+          <div className="finale-brief">
             <p>Everything above on one A4 page, to pass on or to print.</p>
             <div>
               <Link href="/brief" className="button">
@@ -64,9 +66,6 @@ export function Finale() {
               <ShareBrief />
             </div>
           </div>
-        </div>
-        <div className="finale-form front">
-          <ContactForm />
         </div>
       </div>
     </section>

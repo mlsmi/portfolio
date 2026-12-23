@@ -23,7 +23,7 @@ import { HUB, type Piece } from "@/lib/skyline/pieces";
 import type { RacksPiece } from "@/lib/skyline/racks";
 import { APART } from "@/lib/skyline/stacks";
 import { type Beat, STRAIGHT, type Step, type Way, fly, linger, viewAt } from "@/lib/skyline/route";
-import { COMES, OPENS, TELLS, lowest } from "@/lib/skyline/strip";
+import { COMES, FIRST, OPENS, TELLS, lowest } from "@/lib/skyline/strip";
 
 /** Where the hero name stands, and the last section's words: behind the last row of towers. */
 const NAME_Z = -14;
@@ -411,7 +411,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   // the best day, so that the highest towers stand in the gap beside the name.
   const across = wide || aspect > 1.3;
   const lens = across ? WIDE_FOV : TALL_FOV;
-  const shown = across ? span * 1.02 : Math.min(span, 60);
+  const shown = across ? span * 1.02 : Math.min(span, width < 640 ? 52 : 60);
   const distance = shown / 2 / (Math.tan((lens * Math.PI) / 360) * aspect) + 4;
   const target: Vec3 = [across ? 0 : peak.x - shown * 0.42, 0, 0];
   const from = shot(target, { yaw: across ? -11 : -16, pitch: across ? 7 : 8, distance, fov: lens });
@@ -713,7 +713,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const steps: Step[] = [];
   if (band) {
     const on = scenes.filter((scene) => scene.strip);
-    const from = on.map(({ el }) => topOf(el.querySelector<HTMLElement>(".herald") ?? el) - low * COMES);
+    const from = on.map(({ el }, i) => topOf(el.querySelector<HTMLElement>(".herald") ?? el) - low * (i ? COMES : FIRST));
     // It opens on the whole window again for the words that come after it.
     const after = scenes[scenes.indexOf(on[on.length - 1]) + 1];
     const all = topOf(after.el.querySelector("[data-world-sign]") ?? after.el) - low * OPENS;

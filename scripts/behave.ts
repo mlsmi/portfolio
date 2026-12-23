@@ -538,11 +538,11 @@ async function strip(browser: Browser) {
     page.locator(selector).evaluate((el, down) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * down, behavior: "instant" }), down);
   const light = (section: string) => page.locator(`${section} [data-pin]`).evaluate((el) => Number(getComputedStyle(el).opacity));
   await to("#aiangels-heading", 0.8);
-  const waits = await settled(() => light("#aiangels"), (shows) => shows < 0.6, 12);
+  const waits = await settled(() => light("#aiangels"), (shows) => shows < 0.7, 12);
   await to("#aiangels-heading", 0.48);
   const shows = await settled(() => light("#aiangels"), (value) => value > 0.95, 12);
   const past = await settled(() => light(".run"), (value) => value < 0.3, 12);
-  check("phone: the words that are lit are the ones whose picture is showing", waits < 0.6 && shows > 0.95 && past < 0.3, { waits, shows, past });
+  check("phone: the words that are lit are the ones whose picture is showing", waits < 0.7 && shows > 0.95 && past < 0.3, { waits, shows, past });
 
   await to("#aiangels .stop-lead", 0.5);
   const caption = page.locator("[data-world-caption].world-caption");
@@ -571,9 +571,16 @@ async function strip(browser: Browser) {
   check("phone: the picture in the strip leads to its product, and where there is a video plays it", went === "marsrally" && plays, { went, plays });
   await page.keyboard.press("Escape");
 
-  const [last, title, facts] = await page.evaluate(() => [".wall", "#contact h2", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()));
-  const gaps = [title.top - last.bottom, facts.top - title.bottom].map(Math.round);
-  check("phone: Hire me comes right after the last of the tools, and before its small print", gaps[0] > 0 && gaps[0] < 140 && gaps[1] > 0, gaps);
+  const [last, title, form, facts] = await page.evaluate(() =>
+    [".wall", "#contact h2", "#contact form", ".finale-facts"].map((part) => document.querySelector(part)!.getBoundingClientRect()),
+  );
+  const gaps = [title.top - last.bottom, form.top - title.bottom, facts.top - form.bottom].map(Math.round);
+  check("phone: Hire me comes right after the last of the tools, then the form, then the small print", gaps[0] > 0 && gaps[0] < 140 && gaps[1] > 0 && gaps[2] > 0, gaps);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.waitForTimeout(400);
+  await page.locator(".site-hire").tap();
+  const field = await settled(() => page.locator("#contact input").first().evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom)), (left) => left >= 8 && left < 640, 12);
+  check("phone: the button in the header leads to where the first field can be seen, on a small one too", field >= 8 && field < 640, field);
   await close();
 }
 
