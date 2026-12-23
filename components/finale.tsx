@@ -11,10 +11,9 @@ import { SITE } from "@/lib/site-config";
  * The end of the year, and past it an empty plot: tomorrow. It goes up as
  * the form is filled in (lib/plot.ts) and stands where data-world-stage
  * is. The words stand on the horizon behind it, as the name does in the
- * hero, and are there from the moment the camera sets off for them. So
- * nothing around them may open a stacking context (app/styles/scene.css
- * .world). data-world-opening is what a visitor reads first here: in
- * upright windows the camera sets off once that is where one reads.
+ * hero, and are there from the moment the camera sets off for them: in an
+ * upright window once they have come up to where one reads. So nothing
+ * around them may open a stacking context (app/styles/scene.css .world).
  */
 export function Finale() {
   return (
@@ -26,7 +25,7 @@ export function Finale() {
         </h2>
         {/* One column where the window is wide; otherwise the form comes between its parts. */}
         <div className="finale-words">
-          <dl data-world-dry data-world-opening className="finale-facts front">
+          <dl data-world-dry className="finale-facts front">
             {OPEN_TO.map((fact) => (
               <div key={fact.label}>
                 <dt>{fact.label}</dt>

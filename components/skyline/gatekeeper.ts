@@ -2,6 +2,7 @@ import { clamp01, project } from "@/lib/skyline/camera";
 import type { Gate } from "@/lib/skyline/gate";
 import { shade } from "@/lib/skyline/gate";
 import { ramp } from "@/lib/skyline/route";
+import { COMES } from "@/lib/skyline/strip";
 
 import type { GateState } from "./renderer";
 import type { Plan, Scene } from "./scenes";
@@ -11,6 +12,8 @@ const LEVEL = { gate: 0.42, checks: 0.92 };
 /** Between two commits it stops, and how long one falls. Seconds. */
 const EVERY = 0.32;
 const FALL = 0.55;
+/** What the camera needs to one of them, along the strip of an upright window. */
+const ARRIVES = 0.5;
 
 type Moment = {
   scenes: Scene[];
@@ -58,8 +61,8 @@ export function gatekeeper(world: HTMLElement) {
         if (away) falling[i] = null;
         else if (still && near) falling[i] = 99;
         else if (since !== null) falling[i] = since + dt;
-        // One after the other; under a strip each as its story comes in.
-        else if (near && (!scenes[first].strip || (caught[i].story?.getBoundingClientRect().top ?? 0) < height * 0.82)) falling[i] = scenes[first].strip ? 0 : -i * EVERY;
+        // One after the other; under a strip each as the camera gets there, which is off for it once its story comes in.
+        else if (near && (!scenes[first].strip || (caught[i].story?.getBoundingClientRect().top ?? 0) < height * COMES)) falling[i] = scenes[first].strip ? -ARRIVES : -i * EVERY;
       });
       // The lines go as the camera leaves for the wall, and stay gone after it.
       const shown = here.kind === "gate" ? 1 - ramp(flight, 0.04, 0.3) : at > first ? 0 : 1;

@@ -7,7 +7,7 @@
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-width: 63.99rem),
   (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 30rem) and (max-aspect-ratio: 1/1) {
   .world:not([data-flat]) {
-    --strip: 48svh;
+    --strip: max(40svh, 16.5rem);
   }
 
   /* The index is gone before the first name comes up. */
@@ -18,7 +18,7 @@
   .world:not([data-flat]) .strip .beat {
     --sheet-story: grid;
     /* A link to one stops with its name right under the strip. */
-    scroll-margin-top: calc(var(--strip) + 7svh - 5rem);
+    scroll-margin-top: calc(var(--strip) + 5svh - 5rem);
   }
 
   /* Under the city, which is solid there but for the room the words have. */
@@ -38,6 +38,15 @@
     display: none;
   }
 
+  /* What the city has not turned to yet waits in the dark, and lights up together with its picture. */
+  .world[data-live="full"] .strip .pin {
+    transition: opacity 0.45s;
+  }
+
+  .world[data-live="full"] .strip .beat:not([data-lit="true"]) .pin {
+    opacity: 0.26;
+  }
+
   .world[data-live="full"] .strip .pin,
   .world[data-live="full"] .strip .pin .herald,
   .world[data-live="full"] .strip .pin .beat-copy,
@@ -45,9 +54,10 @@
     animation: none;
   }
 
-  /* Where the strip has opened again at its end, nothing that went under it shows through. */
+  /* Before the strip opens again at its end: nothing that went under it may show through. */
   .world[data-live="full"] .strip[data-past="true"] .pin {
     opacity: 0;
+    transition-duration: 0.25s;
   }
 
   /* Without scroll timelines the words before it do not go by themselves: they do as the camera leaves for the first product. */
@@ -87,27 +97,27 @@
     font-size: clamp(2.75rem, 13vw, 4.5rem);
   }
 
+  /* What went wrong, right over the drawing of it, and then the figures. */
   .world:not([data-flat]) .strip .stop-artefact {
     order: 1;
-    margin: 0.5rem 0 0;
+    margin: 0;
   }
 
-  .world:not([data-flat]) .strip .metrics {
+  .world:not([data-flat]) .strip .stop-copy > :is(.metrics, .story) {
     order: 2;
-  }
-
-  .world:not([data-flat]) .strip .stop-copy > .story {
-    order: 3;
   }
 
   .world:not([data-flat]) .strip .visit-word {
     display: none;
   }
 
-  /* One line of its story, and the rest with the details. */
+  /* The whole story is with the details. */
   @media (max-width: 47.99rem) {
-    .world:not([data-flat]) .strip .stop-copy > .story > :not([data-alone]),
-    .world:not([data-flat]) .strip .stop-copy > .story:has(> :nth-child(3)) dt {
+    .world:not([data-flat]) .strip .stop-gist {
+      display: block;
+    }
+
+    .world:not([data-flat]) .strip .stop-copy > .story {
       display: none;
     }
   }
@@ -196,31 +206,16 @@
     display: none;
   }
 
-  /* After it the strip opens on all of the window again, by itself as it
-     goes from one product to the next. Its first words follow right on the
-     last ones, and the great ones come up as the camera gets there
-     (components/skyline/words.ts). */
+  /* After it the strip opens on all of the window again. The great words
+     follow right on the last ones, like any words of the page, and the end
+     of the city rises round them as the camera gets there. */
   .world:not([data-flat]) .strip + .finale {
-    margin-top: calc(0.5rem - var(--title) * 0.56 - var(--stage));
+    --lap: 0;
+    --head: 1rem;
+    margin-top: 0;
   }
 
-  @supports (animation-timeline: view()) {
-    .world[data-live="full"] .strip + .finale .finale-title {
-      opacity: 0;
-      animation: stand linear both;
-      animation-timeline: --finale;
-      animation-range: entry calc(var(--lap) * 1svh) entry 100svh;
-    }
-  }
-
-  /* Elsewhere they come up with the page, behind the last words of the stack until the strip is open. */
-  @supports not (animation-timeline: view()) {
-    .world[data-live="full"] .strip + .finale .finale-title {
-      transition: opacity 0.35s;
-    }
-
-    .world[data-live="full"] .strip:not([data-past="true"]) + .finale .finale-title {
-      opacity: 0;
-    }
+  .world[data-live="full"] .strip + .finale .finale-title {
+    animation: none;
   }
 }

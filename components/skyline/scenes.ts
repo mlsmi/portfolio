@@ -20,7 +20,8 @@ import {
 import { type Gate, castToHeight, field, gateCorners, gateShot, hangGate, over as overBlock, squareOf } from "@/lib/skyline/gate";
 import type { GlobePiece } from "@/lib/skyline/globe";
 import { HUB, type Piece } from "@/lib/skyline/pieces";
-import { type Beat, STRAIGHT, type Step, VIEW, type Way, fly, linger } from "@/lib/skyline/route";
+import { type Beat, STRAIGHT, type Step, type Way, fly, linger, views } from "@/lib/skyline/route";
+import { COMES, OPENS, lowest } from "@/lib/skyline/strip";
 
 /** Where the hero name stands, and the last section's words: behind the last row of towers. */
 const NAME_Z = -14;
@@ -114,10 +115,6 @@ const VIEWS: Partial<Record<PieceName, { wide: [number, number][]; tall: [number
   rings: { wide: [[-38, 27], [-26, 24]], tall: [[-42, 38], [-28, 34]], turn: 0 },
   board: { wide: [[-70, 3.4], [-60, 2.6]], tall: [[-72, 6], [-62, 5]], turn: 8 },
 };
-/** How much of an upright window the products' strip takes (--strip in app/styles/strip.css). */
-const STRIP = 0.48;
-/** How far up it words have to come for the strip to turn to what they are about: to the middle of what it leaves, for there they are read. */
-const COMES = (STRIP + 1) / 2;
 /** The way from a product's picture to its set piece, there. */
 const TURNS: Partial<Record<PieceName, Way>> = {
   tower: { back: 0.1, climb: 4, swing: 0 },
@@ -129,9 +126,10 @@ const TURNS: Partial<Record<PieceName, Way>> = {
 };
 /** The room under the row of screens for their names, in pixels. */
 const NAMES = 16;
-/** The gate over the city: how wide, and how far above the tallest day. */
+/** The gate over the city: how wide, and how far above the tallest day. How many of its squares are in the window where the strip shows one of them from close by. */
 const GATE_WIDTH = 78;
 const GATE_OVER = 2.4;
+const CLOSE = 26;
 
 export type Scene = Beat & {
   kind: "hero" | "ride" | "calendar" | "overview" | "stop" | "run" | "gate" | "checks" | "stack" | "finale";
@@ -166,6 +164,8 @@ export type Scene = Beat & {
   /** Of those: whether it has two views, its picture and then its set piece, and which piece only goes up for the second, or -1. */
   turns: boolean;
   later: number;
+  /** The words that turn it to each of its further views, as they come in. */
+  keys: HTMLElement[];
 };
 
 /** Words standing in the city: the middle of their foot, and where in the window and how far away that is at rest. */
@@ -250,6 +250,12 @@ function pinOf(el: HTMLElement, root: HTMLElement): HTMLElement | null {
   }
   return null;
 }
+
+/** Those of some elements that show, from the top down. */
+const inOrder = (all: Iterable<HTMLElement>) =>
+  Array.from(all)
+    .filter((el) => el.offsetHeight > 0)
+    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
 
 /** A slow move from one view to another while the section holds. */
 const between = (a: Shot, b: Shot) => (u: number) => mixShot(a, b, u);
@@ -412,15 +418,15 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   const foot = world.querySelector<HTMLElement>("[data-world-shield]")?.offsetHeight ?? 0;
   const band = foot > 0 ? world.querySelector<HTMLElement>("[data-world-strip]") : null;
   const shelf: Box = { left: boxes[0]?.left ?? 0, top: CEILING - 8, width: boxes[0]?.width ?? width, height: foot - CEILING - 36 };
-  /** The height of the window with all of its bars out, of which the strip is this share (--strip in app/styles/scene.css). */
-  const low = Math.min(height, foot / STRIP);
-  /** Two views, each with its slow move, and the way from the one to the other. */
-  const two = (first: Scene["shot"], second: Scene["shot"], way: Way): Scene["shot"] => {
+  const low = lowest(height, foot);
+  /** Several views, each with its slow move, and the way from the one to the next. */
+  const turning = (shots: Scene["shot"][], way: Way): Scene["shot"] => {
+    const { view, flight } = views(shots.length);
     return (hold) => {
-      const turned = clamp01((hold - VIEW) / (1 - 2 * VIEW));
-      if (turned <= 0) return first(clamp01(hold / VIEW));
-      if (turned >= 1) return second(clamp01((hold - 1) / VIEW + 1));
-      return fly(first(1), second(0), turned, way);
+      const on = Math.min(shots.length - 1, Math.floor(hold / (view + flight)));
+      const into = hold - on * (view + flight);
+      if (into <= view || on === shots.length - 1) return shots[on](clamp01(into / view));
+      return fly(shots[on](1), shots[on + 1](0), (into - view) / flight, way);
     };
   };
 
@@ -459,6 +465,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       strip,
       turns: false,
       later: -1,
+      keys: [],
     };
 
     if (kind === "hero") {
@@ -500,6 +507,8 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         ...common,
         turns: strip && !!name,
         later: strip && name && name !== "wheel" ? PLACE[name] : -1,
+        // The first that shows: a tablet has them side by side.
+        keys: strip && name ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
         lit: new Set([of]),
         // The cable lies between the wheel and the tower, and stays from the one to the other.
         pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.cable] : [])]) : nothing,
@@ -510,7 +519,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
       // In the strip the picture comes first, square on, and as large as it goes.
       const front = (yaw: number, pitch: number) => fitShot(panelCorners(panels[of]), shelf, view, { yaw: yaw - panels[of].turn, pitch, ...lens });
       const near = name === "wheel" ? between(front(-44, 7), front(-36, 6)) : between(front(6, 5), front(1, 4));
-      const staged = (shot: Scene["shot"]) => (strip ? two(near, shot, TURNS[name!] ?? STRAIGHT) : shot);
+      const staged = (shot: Scene["shot"]) => (strip ? turning([near, shot], TURNS[name!] ?? STRAIGHT) : shot);
       if (name && seen) {
         // The shot is of the piece alone. The screen stands beside it, behind its own place on the page.
         const [first, last] = seen[wide ? "wide" : "tall"].map(([yaw, pitch]) => fitShot(reachOf(name), box, view, { yaw, pitch, ...lens }));
@@ -569,7 +578,18 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         const same = caught.filter((other) => other.dataset.worldStop === at.dataset.worldStop);
         return squareOf(gate, of, overBlock(gate, of, (same.indexOf(at) + 0.5) / same.length, 0.6));
       });
-      scenes.push({ ...common, way: { back: 0.12, climb: 10, swing: 0, ...CLEARING }, shot: between(first, last) });
+      const all = between(first, last);
+      // In the strip it goes on to each one it stops, as its story comes in: close enough to see the square.
+      const eye = { x: 0.5, y: (shelf.top + shelf.height * 0.6) / height };
+      const close = (stop: Vec3) => (yaw: number, pitch: number) =>
+        aim(shot(stop, { yaw, pitch, fov: 44, distance: (CLOSE * gate.pitch) / (2 * Math.tan((22 * Math.PI) / 180) * aspect) }), stop, eye, aspect);
+      const each = stops.map(close).map((from) => between(from(-20, 38), from(-14, 35)));
+      scenes.push({
+        ...common,
+        keys: strip ? Array.from(el.querySelectorAll<HTMLElement>("[data-world-catch]")) : [],
+        way: { back: 0.12, climb: 10, swing: 0, ...CLEARING },
+        shot: strip ? turning([all, ...each], { back: 0.25, climb: 5, swing: 0 }) : all,
+      });
     } else if (kind === "checks" && ribbon && gate) {
       const lies = pinned(ribbon);
       if (strip) {
@@ -631,23 +651,23 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
   if (band) {
     const on = scenes.filter((scene) => scene.strip);
     const from = on.map(({ el }) => topOf(el.querySelector(".herald") ?? el) - low * COMES);
-    // It opens on the whole window again for what comes after it, once that has its first words there.
+    // It opens on the whole window again for the words that come after it.
     const after = scenes[scenes.indexOf(on[on.length - 1]) + 1];
-    const all = topOf(after.el.querySelector("[data-world-opening]") ?? after.el) - low * COMES;
+    const all = topOf(after.el.querySelector("[data-world-sign]") ?? after.el) - low * OPENS;
     on.forEach((scene, i) => {
       const until = Math.max(from[i] + 1, from[i + 1] ?? all);
-      const key = scene.turns ? scene.el.querySelector("[data-world-key]") : null;
-      // First its product's own picture, then the set piece, and each for a while.
-      const turn = key ? Math.min(until - low * 0.3, Math.max(from[i] + low * 0.26, topOf(key) - low * COMES)) : undefined;
+      const comes = scene.keys.map((key) => topOf(key) - low * COMES);
+      // First its product's own picture, then the set piece as the words on that come in, and each for a while.
+      const turns = scene.turns ? comes.map((at) => Math.min(until - low * 0.3, Math.max(from[i] + low * 0.26, at))) : comes;
       // Most of the way is flight: the spring that takes the step spends its time there, and not on a view that hardly moves.
-      const leave = from[i] + (until - from[i]) * (turn === undefined ? 0.25 : 0.5);
+      const leave = from[i] + (until - from[i]) * (turns.length ? 0.5 : 0.25);
       Object.assign(scene, { enter: from[i], leave });
-      steps.push({ from: from[i], until, turn, leave });
+      steps.push({ from: from[i], until, turns, leave });
     });
     after.enter = all;
     // Until the first of them does, the view before rests.
     const before = scenes[scenes.indexOf(on[0]) - 1];
-    if (before) steps.unshift({ from: before.leave, until: from[0], leave: before.leave });
+    if (before) steps.unshift({ from: before.leave, until: from[0], turns: [], leave: before.leave });
   }
 
   return { scenes, strip: band && { el: band, foot }, steps, panels, name: standing(rest, { x: nameX, y: horizon * height }, NAME_Z), sign, fold: landing?.fold ?? [0, 0], gate, stops, stands, depths, wheel, ride };

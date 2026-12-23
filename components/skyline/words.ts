@@ -133,9 +133,8 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         name.style.visibility = gone >= 1 ? "hidden" : "visible";
       }
 
-      // After a strip the camera sets off by itself, and they come up on its way.
-      if (sign) sign.style.opacity = route.strip ? String(here.kind === "finale" ? 1 : next?.kind === "finale" ? ramp(flight, 0.45, 0.85) : 0) : "";
-      if (sign && route.sign && (here.kind === "finale" || next?.kind === "finale")) {
+      // After a strip they come up like any words of the page, and the city rises round them.
+      if (sign && route.sign && !route.strip && (here.kind === "finale" || next?.kind === "finale")) {
         const { anchor } = route.sign;
         const there = here.kind === "finale";
         const p = project(vp, anchor, width, height);

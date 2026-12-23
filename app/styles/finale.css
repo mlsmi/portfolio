@@ -2,13 +2,15 @@
   /* As wide as the column. */
   --title: clamp(6rem, calc((100vw - 2 * var(--gutter)) * 0.415), 17rem);
   --stage: 21svh;
+  --head: 5.5rem;
   /* As in scene.css: how much of its way in it makes while the section before still holds. */
   --lap: 52;
   --leg: calc(100 - var(--lap));
   position: relative;
   display: grid;
-  padding-top: calc(var(--air) * 5.5rem);
-  scroll-margin-top: calc(var(--air) * -5rem);
+  padding-top: calc(var(--air) * var(--head));
+  /* A link here stops with the words right under the header. */
+  scroll-margin-top: calc(var(--air) * (0.5rem - var(--head)));
 }
 
 .finale-body {
@@ -21,7 +23,7 @@
 .world[data-live="full"] .finale::before {
   content: "";
   position: absolute;
-  inset: calc(5.5rem + var(--title) * 0.56 + var(--stage) * 0.72) 0 0;
+  inset: calc(var(--head) + var(--title) * 0.56 + var(--stage) * 0.72) 0 0;
   z-index: 2;
   background: linear-gradient(to bottom, rgb(var(--shade) / 0), rgb(var(--shade) / 0.72) 9rem, rgb(var(--shade) / 0.86));
   pointer-events: none;
@@ -480,7 +482,7 @@
   .finale {
     --title: min(27vw, 28svh);
     --stage: 11.5svh;
-    padding-top: calc(var(--air) * 5.25rem);
+    --head: 5.25rem;
   }
 
   .finale-copy p {

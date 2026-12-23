@@ -787,7 +787,7 @@ uniform sampler2D uScene, uBloom;
 uniform float uGlow, uTime;
 uniform vec3 uHaze;
 uniform vec4 uSky;  // horizon (NDC y), NDC to tangent, strength, camera height over the haze's reach
-uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and whether there is one
+uniform vec4 uHole; // where the page shows through: from, to, how softly it begins, and how much of it there is
 out vec4 outColor;
 ${HASH}
 void main() {
@@ -807,10 +807,11 @@ void main() {
     // As dark as the page, and as solid, but for where its words are read.
     // A little of the scene's light falls on those.
     float y = 1. - vUv.y;
-    c += vec3(5., 7., 13.) / 255. * (1. - s.a);
     float gap = smoothstep(uHole.x, uHole.x + uHole.z, y) * (1. - smoothstep(uHole.y - uHole.z, uHole.y, y));
-    c = mix(c, uHaze * .3 * exp(-(y - uHole.x) * 9.), gap);
-    s.a = 1. - gap;
+    vec4 held = vec4(mix(c + vec3(5., 7., 13.) / 255. * (1. - s.a), uHaze * .3 * exp(-(y - uHole.x) * 9.), gap), 1. - gap);
+    vec4 all = mix(vec4(c, s.a), held, uHole.w);
+    c = all.rgb;
+    s.a = all.a;
   }
   outColor = vec4(c, s.a);
 }`;

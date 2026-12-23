@@ -40,6 +40,15 @@
   text-wrap: pretty;
 }
 
+/* A phone's (app/styles/strip.css). */
+.stop-gist {
+  display: none;
+  color: #c3cddb;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -20,6 +20,7 @@ export function resolveProject(project: Project, values: LiveValues, contributio
     ...project,
     pitch: fill(project.pitch),
     story: project.story.map((row) => ({ ...row, text: fill(row.text) })),
+    gist: fill(project.gist),
     contributions: contributions ?? project.contributions,
     metrics: project.metrics.map((metric) => ({
       value: metric.live ? format(values[metric.live]) : (metric.value ?? ""),

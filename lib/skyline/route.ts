@@ -55,24 +55,24 @@ export type Step = {
   /** Scroll positions between which it applies; the next one starts where it ends. */
   from: number;
   until: number;
-  /** Where the second of its two views takes over, if it has two. */
-  turn?: number;
+  /** Where the second of its views takes over, and each one after that. */
+  turns: number[];
   /** Its beat's end: from there to `until` lies the flight to the next one. */
   leave: number;
 };
 
-/** The share of a beat with two views that each of them has for its slow move. */
-export const VIEW = 0.12;
+/** Of a beat with several views: the share that each of them has for its slow move, and each flight between two of them. */
+export const views = (n: number) => (n > 1 ? { view: 0.24 / n, flight: 0.76 / (n - 1) } : { view: 1, flight: 0 });
 
 /** Where on its route the camera belongs, given how far the page has scrolled. It never rests in a flight. */
 export function follow(steps: Step[], scroll: number): number {
   const step = steps.find(({ from, until }) => scroll >= from && scroll < until);
   if (!step) return scroll;
-  const { from, until, turn, leave } = step;
-  const all = leave - from;
-  if (turn === undefined) return from + (all * (scroll - from)) / (until - from);
-  if (scroll < turn) return from + (all * VIEW * (scroll - from)) / (turn - from);
-  return leave - (all * VIEW * (until - scroll)) / (until - turn);
+  const { from, until, turns, leave } = step;
+  const { view, flight } = views(turns.length + 1);
+  const on = turns.findLastIndex((turn) => scroll >= turn) + 1;
+  const [first, last] = [turns[on - 1] ?? from, turns[on] ?? until];
+  return from + (leave - from) * (on * (view + flight) + (view * (scroll - first)) / (last - first));
 }
 
 /** One frame on the way to `goal`, setting off gently and never past it: where it is then, and how fast. */

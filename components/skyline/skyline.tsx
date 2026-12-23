@@ -44,7 +44,7 @@ const HURRIES = 2.6;
 /** Further than this, in windows, the page jumps instead of gliding, and the camera with it. */
 const FAR = 2.2;
 /** How softly the picture there gives way to the words, in pixels. */
-const SOFT = 56;
+const SOFT = 30;
 
 /** Words that hang on a place of a set piece (lib/skyline/pieces.ts has the places): a line, or figures and what they count. */
 export type Mark = {
@@ -131,6 +131,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     let idle = 0;
     /** When something last had to move. */
     let stirred = 0;
+    /** How far into the scenes the strip's words are lit. */
+    let lit = -1;
     /** The canvas is to change its size. It is empty after that, so only just before it is drawn on. */
     let due = false;
     /** Which of the board's texts the renderer has. */
@@ -160,8 +162,9 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const at = scrolled();
       if (picked && Math.abs(at - picked.y) > height * 0.25) picked = null;
       const step = picked && steps.find(({ from, until }) => at >= from && at < until);
-      if (!step?.turn || scenes.find(({ enter }) => enter === step.from)?.el !== picked?.beat) return at;
-      return Math.max(at, step.turn);
+      const turn = step?.turns.at(-1);
+      if (!step || turn === undefined || scenes.find(({ enter }) => enter === step.from)?.el !== picked?.beat) return at;
+      return Math.max(at, turn);
     };
     const look = () => (frame && route ? { pose: frame.pose, route, towers, y, width, height } : null);
     const pointer = pointing(world, stage, cells, look, {
@@ -282,13 +285,16 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const hang = (s: Shot, { hung }: Scene): Shot => {
         if (!hung) return s;
         const off = hung.el.getBoundingClientRect().top - hung.rest;
-        const slid = off > 0 ? (stays ? 0 : off) : hung.goes || !stays ? off : Math.max(-hung.over, off);
+        const held = stays && !(hung.goes && route!.strip);
+        const slid = off > 0 ? (held ? 0 : off) : hung.goes || !stays ? off : Math.max(-hung.over, off);
         return slid ? { ...s, sy: s.sy - (slid / height) * 2 } : s;
       };
+      /** Not where words of the page stand in the city and go with that. */
+      const sways = ({ kind }: Scene) => (route!.strip && kind === "finale" ? 0 : 1);
       // Straight down on the calendar nothing may sway off its square.
-      const start = hang(here.kind === "calendar" ? from : swayed(from, 1), here);
+      const start = hang(here.kind === "calendar" ? from : swayed(from, sways(here)), here);
       const goingTo = next && led(next.shot(0), next, ramp(flight, 0.6, 1));
-      const end = next && goingTo && hang(arriving ? goingTo : swayed(goingTo, leaving || 1), next);
+      const end = next && goingTo && hang(arriving ? goingTo : swayed(goingTo, leaving || sways(next)), next);
       const over = end && flight > 0 ? fly(start, end, flight, leaving ? STRAIGHT : next.way) : start;
       // In an upright window the products' words pass under their strip.
       const { strip } = route;
@@ -297,19 +303,23 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         const band = strip.el.getBoundingClientRect();
         // At its end it opens on all of the window again.
         const [first, past] = [scenes.findIndex((scene) => scene.strip), scenes.findLastIndex((scene) => scene.strip)];
-        const opens = at > past ? 1 : at === past ? ramp(flight, 0, 0.4) : 0;
-        strip.el.dataset.past = String(opens === 1);
+        // By then the horizon is down where the words there stand.
+        const opens = at > past ? 1 : at === past ? ramp(flight, 0.42, 0.82) : 0;
+        strip.el.dataset.past = String(at > past || (at === past && flight > 0.08));
         strip.el.dataset.on = String(at >= first || (at === first - 1 && flight > 0.2));
-        if (band.top < height && opens < 1) {
-          const top = Math.max(band.top, strip.foot);
-          hole = { top: top + (height + SOFT - top) * opens, bottom: height + 2 * SOFT, soft: SOFT };
+        // Each one's words light up as the camera leaves for it.
+        const come = flight > 0.08 ? at + 1 : at;
+        if (come !== lit) {
+          lit = come;
+          scenes.forEach((scene, i) => scene.strip && (scene.el.dataset.lit = String(i <= come)));
         }
+        if (band.top < height && opens < 1) hole = { top: Math.max(band.top, strip.foot), bottom: height + 2 * SOFT, soft: SOFT, much: 1 - opens };
         if (shield) {
           shield.dataset.on = String(band.top < strip.foot && band.bottom > 0);
           shield.style.transform = `translateY(${Math.min(0, band.bottom - strip.foot).toFixed(1)}px)`;
         }
       }
-      const floor = hole ? hole.top + SOFT / 2 : (flight < 0.5 ? here : next)?.floor?.getBoundingClientRect().top;
+      const floor = hole?.much === 1 ? hole.top + SOFT / 2 : (flight < 0.5 ? here : next)?.floor?.getBoundingClientRect().top;
       // Words that scroll like any page are there all the way.
       const dry = [
         { scene: here, much: here.hung?.goes ? 1 : 1 - ramp(flight, 0, 0.3) },
@@ -326,7 +336,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       world.dataset.landed = String(landed);
 
       // ---- the screens and the set pieces ----
-      const lit = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight, next?.way.screens);
+      const screens = screenState(panels.length, here.lit, next?.lit ?? here.lit, flight, next?.way.screens);
       const { product, spot } = pointer.state;
       const only = here.kind === "stack" || next?.kind === "stack" ? wall?.dataset.worldOnly : "";
       const single = here.kind === "overview" ? product : here.lit.has(spot) ? spot : -1;
@@ -339,8 +349,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       const signs = [here.sign, flight > 0 && next?.sign].filter((sign) => !!sign);
       const standing = signs.length ? panels.map((panel, i) => signs.findLast((sign) => sign.of === i)?.at ?? panel) : panels;
       if (at >= 1 || flight > 0.6) pics.load();
-      pics.show(lit.power, clock);
-      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, calm, lit: { ...lit, shine }, globe: pointer.state.globe });
+      pics.show(screens.power, clock);
+      const states = crew.update(route, pieces, { here, next, hold, flight, clock, dt, calm, lit: { ...screens, shine }, globe: pointer.state.globe });
       const { board } = crew;
       if (board.version !== shown) {
         shown = board.version;
@@ -377,8 +387,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         hover: today >= 0 && day < 0 ? today : day,
         fold: route.fold,
         focus: seen.distance,
-        power: lit.power,
-        risen: lit.risen,
+        power: screens.power,
+        risen: screens.risen,
         shine,
         panels: standing,
         pieces: states,

@@ -45,7 +45,7 @@ export function Story({ project }: { project: ShownProject }) {
   return (
     <dl className="story">
       {project.story.map((row) => (
-        <div key={row.label} data-alone={row.alone}>
+        <div key={row.label}>
           <dt>{row.label}</dt>
           <dd>{row.text}</dd>
         </div>

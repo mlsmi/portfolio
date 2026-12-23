@@ -22,7 +22,9 @@ const SHARE: Partial<Record<Look, number>> = { screen: 0.6, globe: 0.3, rings: 0
  * One product, one stop on the camera's route: its screen stands in the
  * city exactly where the figure is, so this layout is also the shot
  * (components/skyline/scenes.ts). `children` is the drawing made from the
- * product's own data.
+ * product's own data. Along the strip of an upright window the city turns
+ * from the screen to what is built of that data as the first words on it
+ * come in (data-world-key).
  */
 export function Stop({ project, side, look, children }: { project: ShownProject; side: "left" | "right"; look: Look; children?: ReactNode }) {
   const built = look === "screen" ? undefined : look;
@@ -46,6 +48,9 @@ export function Stop({ project, side, look, children }: { project: ShownProject;
             {project.youtubeId ? <Trailer youtubeId={project.youtubeId} name={project.name} /> : null}
             <Details project={project} />
           </div>
+          <p data-world-key className="stop-gist">
+            {project.gist}
+          </p>
           <Metrics project={project} />
           <Story project={project} />
         </div>

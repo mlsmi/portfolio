@@ -84,7 +84,12 @@ export function Method() {
                   <s>{item.claim}</s>
                 </p>
                 <p className="catch-by">
-                  <b>Stopped</b> by {item.caught}
+                  <span aria-hidden className="catch-wait">
+                    Checking
+                  </span>
+                  <span className="catch-stop">
+                    <b>Stopped</b> by {item.caught}
+                  </span>
                 </p>
                 <p className="catch-what">{item.what}</p>
               </li>

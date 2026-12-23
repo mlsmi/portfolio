@@ -7,6 +7,7 @@ import { MotionToggle } from "@/components/motion-toggle";
 import { Sheet } from "@/components/sheet";
 import { useSlidingHighlight } from "@/components/sliding-highlight";
 import { SITE } from "@/lib/site-config";
+import { COMES, OPENS, lowest } from "@/lib/skyline/strip";
 
 const SECTIONS = [
   { id: "activity", label: "Activity", what: "A year of days, live from GitHub" },
@@ -25,11 +26,12 @@ type Stop = { slug: string; name: string };
  * Whether a section is the one being read, or has been: halfway in, where it
  * comes while the one before it still stands (--lap in app/styles/scene.css),
  * or as the city turns to it, where words pass under a strip of that
- * (`strip` is its height; COMES in components/skyline/scenes.ts).
+ * (`strip` is its height).
  */
 function reached(section: HTMLElement, strip: number): boolean {
-  const words = section.closest("[data-world-strip]") ? section : section.querySelector("[data-world-opening]");
-  if (strip && words) return words.getBoundingClientRect().top < (strip + window.innerHeight) / 2;
+  const last = section.querySelector("[data-world-sign]");
+  const words = section.closest("[data-world-strip]") ? section : last;
+  if (strip && words) return words.getBoundingClientRect().top < lowest(window.innerHeight, strip) * (last ? OPENS : COMES);
   const style = getComputedStyle(section);
   const lap = Number(style.getPropertyValue("--air")) * Number(style.getPropertyValue("--lap"));
   return section.getBoundingClientRect().top < (window.innerHeight * (100 - lap)) / 200;

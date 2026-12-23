@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shot, toPose } from "./camera";
-import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring } from "./route";
+import { type Beat, type Step, PROPS, approach, fly, follow, linger, locate, pace, ramp, screenState, spring, views } from "./route";
 
 const BEATS: Beat[] = [
   { enter: 0, leave: 0 },
@@ -72,17 +72,19 @@ test("after a jump the camera comes in on the last of the flight there, and nowh
 });
 
 const STEPS: Step[] = [
-  { from: 1000, until: 1800, leave: 1200 },
-  { from: 1800, until: 2800, turn: 2300, leave: 2300 },
+  { from: 1000, until: 1800, turns: [], leave: 1200 },
+  { from: 1800, until: 2800, turns: [2300], leave: 2300 },
+  { from: 2800, until: 4000, turns: [3000, 3300, 3700], leave: 3400 },
 ];
 
 test("in steps the camera rests on a view, and never in a flight", () => {
   assert.equal(follow(STEPS, 400), 400);
   assert.equal(follow(STEPS, 1000), 1000);
   assert.equal(follow(STEPS, 1800), 1800);
-  assert.equal(follow(STEPS, 2800), 2800, "it goes on from where the steps end");
+  assert.equal(follow(STEPS, 2800), 2800);
+  assert.equal(follow(STEPS, 4000), 4000, "it goes on from where the steps end");
   let last = 0;
-  for (let y = 0; y <= 3200; y += 5) {
+  for (let y = 0; y <= 4400; y += 5) {
     const at = follow(STEPS, y);
     assert.ok(at >= last, `back at ${y}`);
     assert.ok(STEPS.every(({ until, leave }) => at <= leave + 1e-9 || at >= until), `in a flight at ${y}`);
@@ -92,6 +94,13 @@ test("in steps the camera rests on a view, and never in a flight", () => {
   assert.ok(follow(STEPS, 2299) - follow(STEPS, 1800) <= 500 * 0.12);
   assert.ok(follow(STEPS, 2799) - follow(STEPS, 2300) <= 500 * 0.12);
   assert.ok(follow(STEPS, 2300) - follow(STEPS, 2299) > 500 * 0.7);
+  // With more of them each has its turn, and the last ends where the beat does.
+  for (const [i, turn] of [3000, 3300, 3700].entries()) {
+    const { view, flight } = views(4);
+    assert.ok(Math.abs(follow(STEPS, turn) - (2800 + 600 * (i + 1) * (view + flight))) < 1e-9);
+    assert.ok(follow(STEPS, turn) - follow(STEPS, turn - 1) > 600 * flight);
+  }
+  assert.ok(Math.abs(follow(STEPS, 3999.999) - 3400) < 0.01);
 });
 
 test("the spring gets there without going past, however long a frame takes", () => {
