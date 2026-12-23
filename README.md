@@ -27,8 +27,9 @@ npm run behave     # the built page in a real browser, about 3 min: npx tsx scri
 desktop, opens every dialog, follows the index to each product, reads the
 calendar and the stack by keyboard, watches the replay play by itself, and
 looks at the page before its script runs, on a 30 Hz display, on a machine
-too slow for the city, on a phone held sideways, without motion, without
-WebGL and without JavaScript. Then it prints the brief.
+too slow for the city, on a phone held sideways, in a browser that knows no
+scroll animations, without motion, without WebGL and without JavaScript.
+Then it prints the brief.
 
 ## GitHub activity data
 

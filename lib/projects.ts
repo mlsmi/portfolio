@@ -103,7 +103,7 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
     // A phone gets the name and the rover, without the menu around them.
-    picture: { width: 1600, height: 1000, taken: "2026-12-21", tall: [0.16, 0.065, 0.7, 0.645] },
+    picture: { width: 1600, height: 1000, taken: "2026-12-21", crop: [0.16, 0.065, 0.7, 0.645] },
     stack: [
       "Next.js",
       "React",

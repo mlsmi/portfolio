@@ -48,9 +48,11 @@ type Setup = {
   pace?: number;
   /** What a frame with the city in it costs this machine, in milliseconds. */
   cost?: number;
+  /** A browser that knows no animations along the scroll, as some still do not. */
+  untimed?: boolean;
 };
 
-async function open(browser: Browser, { width, height, touch, reduced, plain, hash = "", pace = 0, cost = 0 }: Setup) {
+async function open(browser: Browser, { width, height, touch, reduced, plain, hash = "", pace = 0, cost = 0, untimed }: Setup) {
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile: touch,
@@ -98,6 +100,16 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
         return /webgl/.test(kind) ? null : (get as (...all: unknown[]) => unknown).call(this, kind, ...rest);
       } as typeof get;
+    });
+  }
+  if (untimed) {
+    await page.route(/\.css(\?|$)/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll("animation-timeline", "unknown-timeline") });
+    });
+    await page.addInitScript(() => {
+      const known = CSS.supports.bind(CSS) as (...all: unknown[]) => boolean;
+      CSS.supports = (...all: unknown[]) => !String(all[0]).includes("animation-timeline") && known(...all);
     });
   }
   await page.goto(`${base}/${hash}`, { waitUntil: "load" });
@@ -429,6 +441,42 @@ async function carried(browser: Browser, setup: Setup, seconds: number) {
   return { sharp, flat, words };
 }
 
+/** Goes to every title in turn: the ones that are not in full light by the time they are a third of the way down. */
+async function titles(page: Page) {
+  const all = page.locator("main :is(h2, h3):visible");
+  const dark: string[] = [];
+  const count = await all.count();
+  for (let i = 0; i < count; i++) {
+    const light = () =>
+      all.nth(i).evaluate((el) => {
+        let shows = 1;
+        for (let at: Element | null = el; at; at = at.parentElement) shows *= Number(getComputedStyle(at).opacity);
+        const box = el.getBoundingClientRect();
+        return box.bottom > 0 && box.top < innerHeight ? shows : 0;
+      });
+    let shows = 0;
+    for (const [down, seconds] of [[0.55, 3], [0.35, 12]]) {
+      if (shows > 0.9) break;
+      await all.nth(i).evaluate((el, down) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * down, behavior: "instant" }), down);
+      shows = await settled(light, (value) => value > 0.9, seconds);
+    }
+    if (shows <= 0.9) dark.push(`${((await all.nth(i).textContent()) ?? "").trim().slice(0, 30)}: ${shows.toFixed(2)}`);
+  }
+  return { count, dark };
+}
+
+/** Where nothing can be animated along the scroll the page moves like any other, with the city behind it. */
+async function untimed(browser: Browser, name: string, setup: Setup) {
+  const { page, errors, close } = await open(browser, { ...setup, untimed: true });
+  const live = await page.evaluate(() => document.querySelector<HTMLElement>(".world")?.dataset.live);
+  const read = await unread(page);
+  check(`${name}, no scroll animations: the city runs, and every word can be read`, live === "full" && read.lost.length === 0 && read.wide <= 0, { live, ...read });
+  const seen = await titles(page);
+  check(`${name}, no scroll animations: all ${seen.count} titles come up`, seen.count > 12 && seen.dark.length === 0, seen);
+  check(`${name}, no scroll animations: no script errors`, errors.length === 0, errors);
+  await close();
+}
+
 /** Before the script has come the opening is already whole, and nothing of the city's flight shows. */
 async function firstPaint(browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -463,6 +511,7 @@ async function main() {
   await Promise.all([flying(browser, "desktop", wide), flying(browser, "phone", phone)]);
   await Promise.all([details(browser), flags(browser), firstPaint(browser)]);
   await replay(browser);
+  await Promise.all([untimed(browser, "desktop", wide), untimed(browser, "phone", phone)]);
 
   const [saving, weak] = await Promise.all([carried(browser, { ...wide, pace: 34 }, 5), carried(browser, { ...wide, cost: 110 }, 20)]);
   check("a display of 30 frames a second: the city stays, at full sharpness", !saving.flat && saving.sharp === 1, saving);
