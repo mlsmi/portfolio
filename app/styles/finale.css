@@ -225,7 +225,8 @@
   text-wrap: balance;
 }
 
-.form-sent {
+.form.form-sent {
+  grid-template: none;
   min-height: 20rem;
   align-content: center;
   justify-items: start;
@@ -337,6 +338,57 @@
   }
 }
 
+/* From a tablet on the facts have their names beside them, the short fields
+   share a row, and a button is as wide as its words. */
+@media (min-width: 40rem) {
+  .finale-facts > div:nth-child(n) {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 0;
+    border-top: 1px solid var(--line-strong);
+    padding-block: clamp(0.25rem, 0.7svh, 0.625rem);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .finale-facts dd {
+    text-wrap: balance;
+  }
+
+  .finale-facts dt {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--muted);
+  }
+
+  .finale-links .button,
+  .finale-brief .button {
+    flex: none;
+  }
+
+  .finale-brief {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form > [data-field="message"],
+  .form > .form-foot {
+    grid-column: 1 / -1;
+  }
+
+  .form-tower {
+    order: 1;
+  }
+}
+
 /* Wide: one window from the city down to the footer. The city takes all
    the room the words leave. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
@@ -379,13 +431,7 @@
 
   .form {
     height: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto 1fr auto;
-  }
-
-  .form > [data-field="message"],
-  .form > .form-foot {
-    grid-column: 1 / -1;
   }
 
   .form > [data-field="message"] {
@@ -428,35 +474,6 @@
 
   .finale-facts {
     flex: 1 0 100%;
-  }
-
-  .finale-links .button,
-  .finale-brief .button {
-    flex: none;
-  }
-
-  .finale-facts > div:nth-child(n) {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: 1rem;
-    margin-top: 0;
-    border-top: 1px solid var(--line-strong);
-    padding-block: clamp(0.25rem, 0.7svh, 0.625rem);
-    color: var(--ink);
-    font-size: 0.9375rem;
-    font-weight: 400;
-  }
-
-  .finale-facts dd {
-    text-wrap: balance;
-  }
-
-  .finale-facts dt {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-    color: var(--muted);
   }
 
   .form-tower {

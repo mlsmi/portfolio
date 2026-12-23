@@ -528,6 +528,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
     // there, two of them share the window. Under a strip it goes at least as
     // far as the camera needs to turn to it, and its words to light up: at
     // once, for this calls off the glide on which the browser brings it in.
+    const root = document.documentElement;
     const onFocus = ({ target }: FocusEvent) =>
       requestAnimationFrame(() => {
         const el = target as HTMLElement;
@@ -541,11 +542,17 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         const goal = scene.strip ? Math.max(seen, scene.enter + 1) : Math.min(scene.leave, Math.max(at, scene.enter + Math.min(scene.over, Math.max(0, low))));
         if (Math.abs(goal - at) > 1) window.scrollTo({ top: window.scrollY + goal - at, behavior: "instant" });
       });
+    // Nor does the page glide to what is tabbed to: on a busy machine that
+    // glide sets off after onFocus has gone to the right place, and leaves it.
+    const onTab = ({ key }: KeyboardEvent) => {
+      if (key !== "Tab") return;
+      root.style.scrollBehavior = "auto";
+      requestAnimationFrame(() => root.style.removeProperty("scroll-behavior"));
+    };
     // A link to somewhere far off does not glide through all that lies between
     // (scroll-behavior in app/globals.css), but for the one that says so. And
     // one that is followed while the page still glides to another place is
     // lost on browsers: so it is asked for once more.
-    const root = document.documentElement;
     const onLink = ({ target, button, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent) => {
       const link = (target as Element | null)?.closest?.<HTMLAnchorElement>("a[href^='#']");
       const to = link && document.getElementById(link.hash.slice(1));
@@ -559,6 +566,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       );
     };
     document.addEventListener("click", onLink, true);
+    document.addEventListener("keydown", onTab, true);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onShown);
     if (!still) world.addEventListener("focusin", onFocus);
@@ -573,6 +581,7 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
       document.removeEventListener("visibilitychange", onShown);
       world.removeEventListener("focusin", onFocus);
       document.removeEventListener("click", onLink, true);
+      document.removeEventListener("keydown", onTab, true);
       pics.dispose();
       pointer.dispose();
       reset();
