@@ -1,5 +1,6 @@
 "use client";
 
+import { NewTab } from "@/components/arrows";
 import { useRef, useState } from "react";
 
 import { type Field, type FieldErrors, LIMITS, validate } from "@/lib/contact/validate";
@@ -162,10 +163,12 @@ export function ContactForm() {
                   ) : null}
                   <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
                     LinkedIn
+                    <NewTab />
                   </a>{" "}
                   or{" "}
                   <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="link">
                     GitHub
+                    <NewTab />
                   </a>
                 </>
               ) : null}

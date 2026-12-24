@@ -13,9 +13,9 @@ export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
  * it was taken and, if only a part should show, `crop` as fractions of the
  * picture: x, y, width, height. The screen takes the shape of that part.
  * `tall` is a smaller part for phones, where the other would be too small
- * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` prints the
- * day under it, for a picture with counts in it that the live numbers have
- * since passed. `glow` is the colour it lights the city in, taken from the
+ * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` is a
+ * count that can be read in it: the page then says what it was that day,
+ * and what it is now. `glow` is the colour it lights the city in, taken from the
  * picture, where its average says little of that: a dark page with one
  * strong colour.
  */
@@ -27,7 +27,7 @@ export type Picture = {
   crop?: Crop;
   tall?: Crop;
   gain?: number;
-  dated?: true;
+  dated?: string;
   glow?: string;
 };
 
@@ -219,7 +219,7 @@ export const PROJECTS: Project[] = [
       then: "A domain that was for sale once got a review: the model could not say no. Now the checks go first, and each review is checked again before it goes live.",
     },
     // The front page's search, without the counts and sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427], dated: true },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427], dated: "10,212 tools" },
     stack: [
       "Next.js",
       "React",
@@ -254,7 +254,7 @@ export const PROJECTS: Project[] = [
     visit: "Enter the game",
     metrics: [
       { value: "8", label: "skills to level, combat to cooking" },
-      { value: "1", label: "map, compiled into browser and server" },
+      { value: "274", label: "checks on its map and rules" },
       { value: "64", label: "players fit in one shared world" },
     ],
     story: [
@@ -366,7 +366,7 @@ export const PROJECTS: Project[] = [
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
     // The status board.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461", dated: true },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461", dated: "326 airdrops" },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
@@ -398,7 +398,7 @@ export const PROJECTS: Project[] = [
       then: "Estonian, Russian and Finnish change a town’s name inside a sentence, so no ending is left to a guess.",
     },
     // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.66, 0.78], tall: [0.1, 0.155, 0.52, 0.52], gain: 1.5, glow: "#d0763e", dated: true },
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.66, 0.78], tall: [0.1, 0.155, 0.52, 0.52], gain: 1.5, glow: "#d0763e", dated: "409 salons" },
     stack: [
       "Next.js",
       "React",

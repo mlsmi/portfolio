@@ -150,7 +150,7 @@
   display: block;
   width: 100%;
   min-height: 3rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid rgb(148 163 184 / 0.6);
   border-radius: 0;
   background: var(--bg);
   padding: 0.625rem 0.875rem;
@@ -466,7 +466,7 @@
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-height: 50rem),
   (min-width: 64rem) and (min-aspect-ratio: 1/1) and (max-width: 79.99rem) {
   .finale {
-    --title: min(27vw, 28svh);
+    --title: min(26vw, 26svh);
     --stage: 7.75svh;
     --head: 5.25rem;
     min-height: calc(var(--air) * (100svh - 3.75rem));

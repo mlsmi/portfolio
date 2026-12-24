@@ -1,5 +1,6 @@
 "use client";
 
+import { NewTab } from "@/components/arrows";
 import { useEffect, useRef, useState } from "react";
 
 import { videoUrl } from "@/lib/projects";
@@ -34,6 +35,7 @@ export function Trailer({ youtubeId, name }: { youtubeId: string; name: string }
           <path d="M0 0l12 7-12 7z" />
         </svg>
         <span className="sr-only">Watch </span>Gameplay
+        <NewTab />
       </a>
       <dialog
         ref={dialog}

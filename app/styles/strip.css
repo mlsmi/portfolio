@@ -42,8 +42,26 @@
     transition: opacity 0.45s;
   }
 
-  .world[data-live="full"] .strip .beat:not([data-lit="on"]) .pin {
+  .world[data-live="full"] .strip .beat:not(.stop, [data-lit="on"]) .pin {
     opacity: 0.68;
+  }
+
+  /* A product's name and buttons do not look switched off for that. */
+  .world[data-live="full"] .strip .stop .stop-pin :is(.stop-copy > :not(h3, .stop-actions), .stop-artefact) {
+    transition: opacity 0.45s;
+  }
+
+  .world[data-live="full"] .strip .stop:not([data-lit="on"]) .stop-pin :is(.stop-copy > :not(h3, .stop-actions), .stop-artefact) {
+    opacity: 0.68;
+  }
+
+  /* A button goes as a whole before it comes under the city, not cut in two. */
+  @supports (animation-timeline: view()) {
+    .world[data-live="full"] .strip .stop-actions {
+      animation: gone linear both;
+      animation-timeline: view(block calc(var(--strip) + 1.75rem) 0px);
+      animation-range: exit 0% exit 50%;
+    }
   }
 
   /* So do the stories in Method, for the camera goes from one to the next. */
@@ -347,5 +365,12 @@
 
   .world[data-live="full"] .strip + .finale .finale-title {
     animation: none;
+  }
+}
+
+@keyframes gone {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }

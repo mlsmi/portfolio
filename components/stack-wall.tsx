@@ -101,7 +101,7 @@ export function StackWall({ tools, products, racks }: { tools: Tool[]; products:
     >
       <div data-world-dry="over" aria-live={own ? "polite" : "off"} className="wall-says beat-copy front">
         {tool ? (
-          <Says name={tool.name} much={`${tool.in.length} of the ${products.length}`}>
+          <Says name={tool.name} much={tool.in.length === products.length ? `in all ${products.length} products` : `in ${tool.in.length} of ${products.length} products`}>
             {tool.does}
           </Says>
         ) : product ? (

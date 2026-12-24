@@ -1,3 +1,4 @@
+import { NewTab } from "@/components/arrows";
 import { ContributionHeatmap, HeatmapLegend } from "@/components/contribution-heatmap";
 import { shortDate } from "@/lib/github/calendar";
 import productDays from "@/lib/github/product-days.json";
@@ -42,6 +43,7 @@ export function GithubActivity({ activity }: { activity: ActivityResult }) {
               <span>{source === "fallback" ? "A saved copy of " : "Live from "}</span>
               <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="link">
                 github.com/{SITE.handle}
+                <NewTab />
               </a>
               , private work included
             </p>

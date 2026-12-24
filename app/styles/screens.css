@@ -65,13 +65,14 @@
 
 .screen-date {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
-  background: rgb(5 7 13 / 0.86);
-  padding: 0.25rem 0.625rem;
+  transform: translateY(calc(var(--tall, 0px) + 0.625rem));
   color: #b9c4d3;
   font-size: var(--small);
   line-height: 1.4;
+  text-shadow: 0 0 0.375rem var(--bg);
+  white-space: nowrap;
 }
 
 .world:not([data-live="full"]) .screen-date {
@@ -100,8 +101,9 @@
 /* The game being played says more than any picture of it. */
 .screen-plays {
   position: absolute;
-  bottom: clamp(0.75rem, 6%, 1.75rem);
+  top: 0;
   left: clamp(0.75rem, 4%, 1.75rem);
+  transform: translateY(calc(var(--tall, 0px) - 100% - 1.5rem));
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -166,7 +168,18 @@
         exit 0% exit 6%;
     }
 
-    .world[data-live="full"] :is(.screen-plays, .screen-date) {
+    /* What the picture has been passed by is told while that is large. */
+    .world[data-live="full"] .stop[data-acts] .screen-date {
+      animation:
+        plays-in linear both,
+        plays-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 90% entry 99%,
+        contain 32% contain 42%;
+    }
+
+    .world[data-live="full"] .screen-plays {
       animation:
         plays-in linear both,
         plays-out linear forwards;

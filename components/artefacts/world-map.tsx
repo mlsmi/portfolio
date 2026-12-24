@@ -1,3 +1,4 @@
+import { NewTab } from "@/components/arrows";
 import Image from "next/image";
 
 import { Pick } from "@/components/pick";
@@ -25,6 +26,7 @@ export function WorldMap() {
         <p>
           <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="link">
             The game&rsquo;s own map
+            <NewTab />
           </a>
           , 128 by 128 tiles, with every building at its height.{" "}
           <span className="if-flying">Pick one of its {ENEMIES.length} enemies to see where it lives. </span>The number is its&nbsp;level.

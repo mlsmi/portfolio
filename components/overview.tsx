@@ -1,4 +1,4 @@
-import { Down } from "@/components/arrows";
+import { Down, NewTab } from "@/components/arrows";
 import { PHYSICS_URL } from "@/lib/facts";
 import type { ShownProject } from "@/lib/live";
 import { SITE } from "@/lib/site-config";
@@ -24,10 +24,12 @@ export function Overview({ projects }: { projects: ShownProject[] }) {
               repositories are private, but you can read{" "}
               <a href={SITE.sourceUrl} target="_blank" rel="noopener noreferrer" className="link">
                 the code of this city
+                <NewTab />
               </a>{" "}
               and{" "}
               <a href={PHYSICS_URL} target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
                 the physics of the game
+                <NewTab />
               </a>
               .
             </p>

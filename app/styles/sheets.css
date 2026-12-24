@@ -131,7 +131,7 @@ html[data-bar="none"]:has(dialog[open]) {
     gap: 1rem;
   }
 
-  .sheet-part ul {
+  .sheet-part :is(ul, .story) {
     margin-top: 0.125rem;
   }
 

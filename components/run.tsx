@@ -1,3 +1,4 @@
+import { NewTab } from "@/components/arrows";
 import { RunTape } from "@/components/artefacts/run-tape";
 import { PHYSICS_URL } from "@/lib/facts";
 
@@ -17,6 +18,7 @@ export function Run() {
             This is one of mine, stage 6 reversed. The browser sends only what the driver did. The server drives it once more on{" "}
             <a href={PHYSICS_URL} target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
               the same physics
+              <NewTab />
             </a>
             , tick by tick, and posts its own&nbsp;time.
           </p>

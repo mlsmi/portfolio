@@ -19,7 +19,7 @@ export function Review() {
   return (
     <div className="review">
       <p className="artefact-title">
-        {DRAFTS} AI drafts, reviewed. <span className="artefact-aside">What passes is&nbsp;listed.</span>
+        {DRAFTS} AI drafts, reviewed. <span className="artefact-aside">Only what passes goes&nbsp;live.</span>
       </p>
       <dl className="kinds">
         {FATES.map((fate, i) => (

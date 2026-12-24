@@ -1,5 +1,6 @@
 "use client";
 
+import { NewTab } from "@/components/arrows";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -126,6 +127,7 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
             <li>
               <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
                 GitHub
+                <NewTab />
               </a>
             </li>
             <li>
@@ -171,9 +173,11 @@ export function SiteHeader({ stops }: { stops: Stop[] }) {
             <div className="menu-foot">
               <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
                 GitHub
+                <NewTab />
               </a>
               <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer">
                 LinkedIn
+                <NewTab />
               </a>
               <a href="/brief">One-page brief</a>
               <MotionToggle labelled />

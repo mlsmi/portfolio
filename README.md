@@ -143,8 +143,8 @@ appear there; local and preview builds don't count.
   should show, `crop` (and `tall`, a smaller part for phones). The 3D
   screen takes the shape of that part, and the plain page, the light it
   throws on the city and the alt text all follow. `gain` brightens a dark
-  picture; `dated` prints the day under one whose own counts are older than
-  the live numbers; `glow` is the colour of its light, for a dark page with
+  picture; `dated` is a count that can be read in it ("409 salons"): the page then
+  says what it was that day and what it is now; `glow` is the colour of its light, for a dark page with
   one strong colour whose average says little of that.
 - `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
   running build, so the social card is the real city. It also renders

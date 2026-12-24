@@ -199,14 +199,14 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
     product: "Mars Rally",
     said: "Mars Rally’s voice generator said",
     claim: "501 voice\u00a0takes, recorded.",
-    caught: "a speech recogniser",
+    caught: "my speech check",
     what: "Nobody listens to 501 takes, so it wrote down what it heard. Four said something other than the script. They were thrown out and recorded again.",
   },
   {
     product: "aiwizard",
     said: "aiwizard’s reviewer said",
     claim: "These are the prices.",
-    caught: "a price check",
+    caught: "my price check",
     what: "In five of 135 reviews the pricing held a number from no page the model had read. None of the five went live. My rule: no source, no\u00a0price.",
   },
   {
@@ -220,7 +220,7 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
     product: "buybitcoinsmart",
     said: "buybitcoinsmart’s agents said",
     claim: "24 tax guides, fact\u00a0checked.",
-    caught: "an agent told to refute",
+    caught: "an agent I told to refute",
     what: "It struck out 117 claims that the first check had let through. My rule: what no official page supports is deleted, not reworded.",
   },
 ];

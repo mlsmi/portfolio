@@ -565,6 +565,33 @@ async function titles(page: Page) {
   return { count, dark };
 }
 
+/** What stands in the city is moved without the page's own layout knowing (the shift search engines measure). */
+async function steady(browser: Browser, name: string, setup: Setup) {
+  const { page, close } = await open(browser, setup);
+  await page.evaluate(() => {
+    const all: number[][] = [];
+    Object.assign(window, { shifts: all });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as Array<{ startTime: number; value: number; hadRecentInput: boolean }>) if (!entry.hadRecentInput) all.push([entry.startTime, entry.value]);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  for (let y = 0; y <= end; y += 200) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+    await page.waitForTimeout(120);
+  }
+  // As it is reported: the worst burst, of at most five seconds and with no gap of one.
+  let [worst, sum, from, last] = [0, 0, -Infinity, -Infinity];
+  for (const [at, value] of await page.evaluate(() => (window as unknown as { shifts: number[][] }).shifts)) {
+    if (at - last > 1000 || at - from > 5000) [sum, from] = [0, at];
+    sum += value;
+    last = at;
+    worst = Math.max(worst, sum);
+  }
+  check(`${name}: the layout does not shift under the scroll`, worst < 0.08, worst.toFixed(4));
+  await close();
+}
+
 /** A browser that takes the graphics away: given back, the city goes on; kept, the page does without. */
 async function graphics(browser: Browser) {
   const { page, close } = await open(browser, { width: 1280, height: 800 });
@@ -826,6 +853,8 @@ async function main() {
       await flat.close();
     }
   }
+  await steady(browser, "desktop", wide);
+  await steady(browser, "phone", phone);
   await graphics(browser);
   await browser.close();
   if (failures > 0) {

@@ -282,7 +282,9 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         if (place !== link.place) {
           link.place = place;
           const [x, y, w, h] = place.split(" ");
-          Object.assign(link.el.style, { inset: `${y} auto auto ${x}`, width: w, height: h });
+          // Moved by a transform alone, and so is what stands at its foot: the page's own layout does not shift.
+          Object.assign(link.el.style, { inset: "0 auto auto 0", transform: `translate(${x}, ${y})`, width: w, height: h });
+          link.el.style.setProperty("--tall", h);
         }
       }
     },

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Details, Metrics, Visit, roleOf } from "@/components/project-parts";
-import { Screen, asOf } from "@/components/screen";
+import { Screen, grown } from "@/components/screen";
 import { Trailer } from "@/components/trailer";
 import type { ShownProject } from "@/lib/live";
 
@@ -28,7 +28,7 @@ const SHOWS: Record<Look, string> = {
 };
 
 /** Those that open on their own picture in a wide window, large, before the camera draws back to what the city has built of their data. */
-const OPENS: ReadonlySet<Look> = new Set<Look>(["stacks", "globe", "rings", "board"]);
+const OPENS: ReadonlySet<Look> = new Set<Look>(["stacks", "rings", "board"]);
 
 /** How much of the window's width its picture takes up, where that is not about half. */
 const SHARE: Partial<Record<Look, number>> = { screen: 0.6, stacks: 0.6, globe: 0.6, rings: 0.6, board: 0.66 };
@@ -64,7 +64,7 @@ export function Stop({
       data-side={side}
       data-look={look}
       data-acts={OPENS.has(look) || undefined}
-      data-world-caption={`${project.name}|${SHOWS[look]}|${project.picture?.dated ? asOf(project.picture) : ""}`}
+      data-world-caption={`${project.name}|${SHOWS[look]}|${grown(project)}`}
       aria-labelledby={`${project.slug}-heading`}
       className="beat stop"
     >

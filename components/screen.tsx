@@ -10,8 +10,9 @@ const FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long",
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
-/** For a picture that shows counts: how old they are. */
-export const asOf = ({ taken }: Picture) => `As of ${DAY.format(new Date(taken))}`;
+/** For a picture that shows a count: what it was that day, and what it is now. */
+export const grown = ({ picture, metrics }: ShownProject) =>
+  picture?.dated ? `${picture.dated} on ${DAY.format(new Date(picture.taken))}, ${metrics[0].value} now` : "";
 
 /** Which part of a picture shows, and the shape a screen takes from it, for app/styles/screens.css. */
 const part = (name: string, [x, y, w, h]: Crop, { width, height }: Picture) => ({
@@ -27,8 +28,8 @@ const part = (name: string, [x, y, w, h]: Crop, { width, height }: Picture) => (
  * screen exactly where this figure is, and this one steps back
  * (data-world-screen, components/skyline/). An internal system has no
  * picture: it is drawn to count, and a wheel of its parts stands there
- * instead (lib/skyline/pieces.ts). A picture that shows counts says how old
- * they are. All of a screen leads to the product, like the button that says
+ * instead (lib/skyline/pieces.ts). A picture that shows an old count says
+ * what it is now. All of a screen leads to the product, like the button that says
  * so in words, or plays the video of it.
  */
 export function Screen({ project, share }: { project: ShownProject; share: number }) {
@@ -72,10 +73,10 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
         </a>
       ) : url ? (
         <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link">
-          {picture.dated ? <span className="screen-date">{asOf(picture)}</span> : null}
+          {picture.dated ? <span className="screen-date">{grown(project)}</span> : null}
         </a>
       ) : null}
-      {picture.dated ? <figcaption className="screen-note">As of {FORMAT.format(new Date(picture.taken))}</figcaption> : null}
+      {picture.dated ? <figcaption className="screen-note">{grown(project)}</figcaption> : null}
     </figure>
   );
 }

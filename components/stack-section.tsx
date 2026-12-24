@@ -17,7 +17,7 @@ export function StackSection() {
             <h2 id="stack-heading" className="display scene-title herald">
               Stack
             </h2>
-            <p className="scene-text">Tools that more of the eight products use sit lower.</p>
+            <p className="scene-text">The lower a tool sits, the more products use it.</p>
             <div className="stack-all">
               <Sheet id="skills" title="Skills, by field" opener="All skills, by field">
                 {SKILL_GROUPS.map((group) => (
