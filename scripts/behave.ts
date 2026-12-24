@@ -229,6 +229,12 @@ async function index(page: Page) {
 async function towns(page: Page, touch?: boolean) {
   const names = page.locator(".towns button");
   const wrong: string[] = [];
+  // The first view of its section has no board yet.
+  await page.locator("#ilusalong24").evaluate((el) => {
+    const hold = el.offsetHeight - el.querySelector<HTMLElement>("[data-pin]")!.offsetHeight;
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top + hold * 0.9, behavior: "instant" });
+  });
+  await page.waitForTimeout(1000);
   for (const i of [2, 0, 3]) {
     // Fails by itself where something else would take the press.
     await (touch ? names.nth(i).tap({ timeout: 8000 }) : names.nth(i).click({ timeout: 8000 })).catch(() => {});
