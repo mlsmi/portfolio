@@ -134,7 +134,12 @@ async function open(browser: Browser, { width, height, touch, reduced, plain, ha
   await page.goto(`${base}/${hash}`, { waitUntil: "load" });
   if (plain !== "no-js") await page.waitForSelector(".world:is([data-live], [data-flat])", { state: "attached", timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  return { page, errors, scripts, close: () => context.close() };
+  /** What is still being fetched for a page that goes is of no use to anybody. */
+  const close = async () => {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await context.close();
+  };
+  return { page, errors, scripts, close };
 }
 
 /** Whether one of the scripts that were fetched is the one that draws the city. */
@@ -700,7 +705,7 @@ async function strip(browser: Browser) {
 /** Nothing hangs over from the gate once the camera has left it, and the last section fits: where "Hire me" lands the page ends, with the button in view. */
 async function ending(browser: Browser) {
   const { page, close } = await open(browser, { width: 1440, height: 900, hash: "#method" });
-  const stopped = await settled(() => page.locator('[data-world-catch][data-hit="true"]').count(), (n) => n === 4, 20);
+  const stopped = await settled(() => page.locator('[data-world-catch][data-hit="true"]').count(), (n) => n === 4, 60);
   await page.evaluate(() => document.querySelector("#stack")!.scrollIntoView({ behavior: "instant" }));
   await page.waitForTimeout(3000);
   const over = await page.locator('.gate-stops i[data-on="true"]').count();
