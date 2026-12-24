@@ -47,6 +47,12 @@ async function main() {
   check("robots.txt", robots.status === 200);
   const sitemap = await page("/sitemap.xml");
   check("sitemap.xml", sitemap.status === 200 && sitemap.html.includes("/brief"));
+  // Each product's picture under the address the page asks for, and no other (next.config.ts).
+  const pictures = [...new Set(html.match(/\/_next\/image\?url=%2Fprojects[^"\s]+/g) ?? [])].map((src) => src.replaceAll("&amp;", "&"));
+  const answers = await Promise.all(pictures.map(async (src) => (await fetch(base + src)).status));
+  check("every product picture is served", pictures.length > 0 && answers.every((status) => status === 200), `${answers.length} sizes`);
+  const undated = await fetch(`${base}/_next/image?url=${encodeURIComponent("/projects/marsrally.webp")}&w=640&q=75`);
+  check("a picture without its day is refused", undated.status === 400, String(undated.status));
   const og = await fetch(`${base}/og.png`);
   check("og.png", og.status === 200 && (og.headers.get("content-type") ?? "").includes("png"));
 

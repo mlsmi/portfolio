@@ -1,17 +1,17 @@
 {
-  "date": "2026-11-06",
+  "date": "2026-12-24",
   "values": {
-    "airdropstop.tracked": 456,
-    "airdropstop.live": 267,
-    "aiwizard.tools": 10431,
-    "aiwizard.categories": 1038,
-    "aiwizard.pages": 12464,
+    "airdropstop.tracked": 496,
+    "airdropstop.live": 262,
+    "aiwizard.tools": 11608,
+    "aiwizard.categories": 1150,
+    "aiwizard.pages": 16415,
     "bbs.pages": 52191,
     "bbs.types": 22,
     "bbs.languages": 10,
     "bbs.comparisons": 659,
-    "ilusalong.salons": 409,
-    "ilusalong.towns": 35,
+    "ilusalong.salons": 676,
+    "ilusalong.towns": 53,
     "aiangels.companions": 566
   }
 }

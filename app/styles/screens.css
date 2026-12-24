@@ -79,6 +79,11 @@
   display: none;
 }
 
+/* Until it is known where the screen stands, nothing is written on it. */
+.world[data-live="full"] .screen-link:not([data-placed]) > * {
+  visibility: hidden;
+}
+
 /* The same picture stands in the city, exactly here. */
 .world[data-live="full"] .screen > * {
   opacity: 0;
@@ -92,6 +97,7 @@
 .screen-link {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
 }
 
 .world[data-live="full"] .screen-link {
@@ -102,8 +108,8 @@
 .screen-plays {
   position: absolute;
   top: 0;
-  left: clamp(0.75rem, 4%, 1.75rem);
-  transform: translateY(calc(var(--tall, 0px) - 100% - 1.5rem));
+  right: clamp(0.75rem, 4%, 1.75rem);
+  transform: translateY(1.75rem);
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -127,6 +133,16 @@
 
 .screen-link:hover .screen-plays {
   border-color: var(--accent);
+}
+
+/* On a small picture only the sign: the words would cover the game's name. */
+@container (max-width: 28rem) {
+  .screen-plays {
+    transform: translateY(0.75rem);
+    gap: 0;
+    padding-right: 0;
+    font-size: 0;
+  }
 }
 
 /* Where it leads, for a pointer resting on it. */

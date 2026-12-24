@@ -19,7 +19,7 @@ const UNDER = {
 } as CSSProperties;
 
 /**
- * One square per test. They come from a pattern, so 4,020 of them are six
+ * One square per test. They come from a pattern, so 4,796 of them are six
  * short paths: whole columns, then what is left over. With WebGL the gate
  * of components/skyline/ lands here instead, square on square.
  */

@@ -134,16 +134,20 @@ appear there; local and preview builds don't count.
 ## Media
 
 - `public/projects/<slug>.webp` are captures of the live sites, taken by
-  `scripts/capture.ts` (1600x1000 at 2x, compressed to WebP). The AI Angels
+  `scripts/capture.ts` (each at the window size in its list, at 2x, saved
+  2160 wide as WebP; `--from=<slug>=<url>` takes one from a local copy of a
+  site that turns automated browsers away). The AI Angels
   image is an app screenshot supplied by the owner, not captured. The admin
   dashboard has none: `components/admin-dial.tsx` draws its real size to
   count (`scale` in `lib/projects.ts`).
 - **To replace a picture**, overwrite the file and update its `picture`
   line in `lib/projects.ts`: size, the day it was taken and, if only a part
-  should show, `crop` (and `tall`, a smaller part for phones). The 3D
+  should show, `crop` (and `tall`, a smaller part for phones). The day is
+  part of the picture's address, so browsers that kept the old one ask
+  again; `next.config.ts` allows only these addresses. The 3D
   screen takes the shape of that part, and the plain page, the light it
   throws on the city and the alt text all follow. `gain` brightens a dark
-  picture; `dated` is a count that can be read in it ("409 salons"): the page then
+  picture; `dated` is a count that can be read in it ("676 salons"): the page then
   says what it was that day and what it is now; `glow` is the colour of its light, for a dark page with
   one strong colour whose average says little of that.
 - `scripts/render-mocks.ts` renders `public/og.png` from the hero of a
@@ -198,7 +202,7 @@ tomorrow that goes up as the form is filled in.
   languages do to a town's name (`dots.ts`), a rack per product with a floor
   for every tool on the wall and the product's own screen on its roof
   (`racks.ts`), and tomorrow's plot.
-  `lib/skyline/gate.ts` is the plane of 4,020 checks, whose squares come
+  `lib/skyline/gate.ts` is the plane of 4,796 checks, whose squares come
   flying from the board of dots (`FLOCK_VS`). All pure and tested.
 - `lib/skyline/labels.ts`: names at things that stand close together step
   out of each other's way. The marks on a set piece (`MARKS` in
@@ -274,7 +278,7 @@ first their own screen, as large as it goes, beside its name and what it is;
 then the camera draws back to what the city has built of their data, and the
 story and the figures come in with that. The last of them, a board of
 dots, comes apart on the way to the method: they fly over the city and lie
-down as the 4,020 squares there. `data-world-near` is the place of
+down as the 4,796 squares there. `data-world-near` is the place of
 the first view on the page, `RESTS` in `scenes.ts` how long the two rest.
 
 **Upright windows** have no room for a picture beside its words. There a
@@ -314,7 +318,7 @@ of buybitcoinsmart, the drafts AirdropStop's reviewer passed or held back,
 the town names of Ilusalong24. Where the city runs, these stand in it, and
 the page adds the counts under them. What happens at AI Angels when a model
 fails is a diagram and says so (`lib/failover.ts`, `lib/reply.ts`). The
-method section's four catches and the 4,020 tests and checks come from
+method section's four catches and the 4,796 tests and checks come from
 `lib/cases/` too. All of it is read by hand from private repositories, so it
 carries a date and does not refresh by itself; neither do the per-product
 weeks under the calendar (`lib/github/product-days.json`).

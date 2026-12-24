@@ -226,16 +226,17 @@ export const CATCHES: Array<{ product: string; said: string; claim: string; caug
 ];
 
 /**
- * Tests and checks in the six solo products' repositories, counted on 23
- * December 2026: test cases for Mars Rally (tests/), aiwizard, Ilusalong24
- * and AirdropStop, assertions for Alien Goats (scripts/test-*.ts), content
+ * Tests and checks in the six solo products' repositories, counted on 24
+ * December 2026: test cases for Mars Rally (tests/, with the checks of its
+ * smoke run), aiwizard, Ilusalong24 and AirdropStop (with its lettered
+ * content rules), assertions for Alien Goats (scripts/test-*.ts), content
  * rules for buybitcoinsmart (scripts/validate-content.ts and rules/).
  */
 export const CHECKS: Array<{ product: string; count: number; what: string }> = [
-  { product: "Mars Rally", count: 1821, what: "tests, from physics to browser" },
-  { product: "aiwizard", count: 1177, what: "test cases" },
-  { product: "Ilusalong24", count: 432, what: "test cases" },
+  { product: "Mars Rally", count: 1935, what: "tests, from physics to browser" },
+  { product: "aiwizard", count: 1552, what: "test cases" },
+  { product: "Ilusalong24", count: 661, what: "test cases" },
   { product: "Alien Goats", count: 274, what: "map and rule checks" },
-  { product: "buybitcoinsmart", count: 219, what: "rules the content has to pass" },
-  { product: "AirdropStop", count: 97, what: "tests and content rules" },
+  { product: "buybitcoinsmart", count: 222, what: "rules the content has to pass" },
+  { product: "AirdropStop", count: 152, what: "tests and content rules" },
 ];

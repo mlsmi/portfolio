@@ -12,6 +12,7 @@ export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
  * replace one, overwrite that file and update this line: its size, the day
  * it was taken and, if only a part should show, `crop` as fractions of the
  * picture: x, y, width, height. The screen takes the shape of that part.
+ * The day is also in the picture's address, so a new one needs a new day.
  * `tall` is a smaller part for phones, where the other would be too small
  * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` is a
  * count that can be read in it: the page then says what it was that day,
@@ -78,8 +79,9 @@ export function videoUrl(youtubeId: string): string {
   return `https://www.youtube.com/watch?v=${youtubeId}`;
 }
 
-export function projectImage(slug: string): string {
-  return `/projects/${slug}.webp`;
+/** Browsers keep a picture for a week, so its address says which day's it is: a new one is never taken for the old. */
+export function projectImage({ slug, picture }: Pick<Project, "slug" | "picture">): string {
+  return `/projects/${slug}.webp?v=${picture?.taken ?? 0}`;
 }
 
 /**
@@ -115,8 +117,8 @@ export const PROJECTS: Project[] = [
       { label: "Decision", text: "Send the driver’s inputs, not the result. The server drives them again and posts its own time." },
       { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
-    // A phone gets the name and the rover, without the menu around them.
-    picture: { width: 1600, height: 1000, taken: "2026-12-21", crop: [0.16, 0.065, 0.7, 0.645] },
+    // The main menu, without the bar over it and the keys under it.
+    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0, 0.095, 1, 0.825] },
     stack: [
       "Next.js",
       "React",
@@ -133,7 +135,7 @@ export const PROJECTS: Project[] = [
       "GitHub Actions",
       "X API",
     ],
-    contributions: { commits: 2607, prs: 471 },
+    contributions: { commits: 2860, prs: 477 },
     repo: "mlsmi/marsrally",
     since: "2026-04",
     youtubeId: "jPuZHK-mp8E",
@@ -218,8 +220,8 @@ export const PROJECTS: Project[] = [
       says: "Every home page is checked\nbefore a model reads it.",
       then: "A domain that was for sale once got a review: the model could not say no. Now the checks go first, and each review is checked again before it goes live.",
     },
-    // The front page's search, without the counts and sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427], dated: "10,212 tools" },
+    // The search and the hat, without the paid placements under them.
+    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0.01, 0.105, 0.98, 0.755], glow: "#2f6df6", dated: "11,608 tools" },
     stack: [
       "Next.js",
       "React",
@@ -239,7 +241,7 @@ export const PROJECTS: Project[] = [
       "Vitest",
       "GitHub Actions",
     ],
-    contributions: { commits: 591, prs: 113 },
+    contributions: { commits: 1208, prs: 165 },
     repo: "mlsmi/aiwizard",
     since: "2026-01",
   },
@@ -318,8 +320,8 @@ export const PROJECTS: Project[] = [
       says: "4,112 of 5,217 pages vanished.\nThe build said success.",
       then: "One empty list had dropped them. A check that asks for real pages caught it.",
     },
-    // The headline and what it promises.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.115, 0.73, 0.582], tall: [0.145, 0.436, 0.36, 0.35], gain: 1.2, glow: "#f89318" },
+    // The headline and its map.
+    picture: { width: 2160, height: 1350, taken: "2026-12-24", crop: [0.005, 0.1, 0.985, 0.735], glow: "#f89318" },
     stack: [
       "Next.js",
       "React",
@@ -336,7 +338,7 @@ export const PROJECTS: Project[] = [
       "Zod",
       "GitHub Actions",
     ],
-    contributions: { commits: 2702, prs: 150 },
+    contributions: { commits: 3696, prs: 176 },
     repo: "mlsmi/buybtcsmart",
     since: "2026-08",
   },
@@ -365,10 +367,10 @@ export const PROJECTS: Project[] = [
       says: "Brought back from a cache 615 days old.",
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
-    // The status board.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461", dated: "326 airdrops" },
+    // The headline and its parachute, without the bar over them.
+    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0.01, 0.1, 0.98, 0.85], tall: [0.01, 0.1, 0.98, 0.71], glow: "#25c461", dated: "496 airdrops" },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
-    contributions: { commits: 329, prs: 22 },
+    contributions: { commits: 659, prs: 33 },
     repo: "mlsmi/airdropstop",
     since: "2024-07",
     again: "2026-10",
@@ -397,8 +399,8 @@ export const PROJECTS: Project[] = [
       says: "Every town name\ndeclined by hand.",
       then: "Estonian, Russian and Finnish change a town’s name inside a sentence, so no ending is left to a guess.",
     },
-    // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.66, 0.78], tall: [0.1, 0.155, 0.52, 0.52], gain: 1.5, glow: "#d0763e", dated: "409 salons" },
+    // All but the bar over it.
+    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0, 0.095, 1, 0.905], glow: "#c8102e", dated: "676 salons" },
     stack: [
       "Next.js",
       "React",
@@ -419,7 +421,7 @@ export const PROJECTS: Project[] = [
       "Vitest",
       "GitHub Actions",
     ],
-    contributions: { commits: 630, prs: 141 },
+    contributions: { commits: 914, prs: 154 },
     repo: "mlsmi/ilukliinikud",
     since: "2026-04",
   },
