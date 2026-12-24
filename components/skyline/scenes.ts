@@ -552,7 +552,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         later: turns && name !== "wheel" && (strip || LATER.has(name)) ? PLACE[name] : -1,
         // The first that shows: a tablet has them side by side.
         keys: turns && strip ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
-        captions: turns && caption ? [{ ...caption, says: caption.first }, caption] : [caption],
+        captions: turns && caption ? [{ ...caption, says: caption.first }, { ...caption, first: "" }] : [caption],
         lit: new Set([of]),
         // The lanes lie between the wheel and the tower, and stay from the one to the other.
         pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.lanes] : [])]) : nothing,

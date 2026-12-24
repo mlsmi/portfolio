@@ -51,7 +51,7 @@ export function AdminDial({ scale }: { scale: Scale }) {
           <text x={DIAL.x - 22} y={DIAL.y - 66 + i * 84} textAnchor="end" className="dial-figure" fontSize="78" fill="var(--ink)">
             {scale[ring.key]}
           </text>
-          <text x={DIAL.x - 4} y={DIAL.y - 70 + i * 84} fontSize="27" fill="var(--muted)">
+          <text x={DIAL.x - 4} y={DIAL.y - 70 + i * 84} fontSize="27" fill="var(--muted)" className="dial-label">
             {ring.label}
           </text>
         </g>

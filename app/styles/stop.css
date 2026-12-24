@@ -417,7 +417,7 @@
     width: min(100cqw, (100cqh - var(--note)) / var(--ratio, 0.625));
   }
 
-  .stop-screen .screen-figure:has(figcaption) {
+  .stop-screen .screen-figure:has(.screen-note:not(.screen-scale)) {
     --note: 1.75rem;
   }
 

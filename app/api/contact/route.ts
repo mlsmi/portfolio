@@ -54,6 +54,7 @@ async function deliver(request: Request, body: Body): Promise<Outcome> {
       subject: `Portfolio contact from ${values.name}`,
       text: `From: ${values.name} <${values.email}>\n\n${values.message}`,
     }),
+    signal: AbortSignal.timeout(8000),
   }).catch(() => null);
 
   return res?.ok ? { status: 200, body: { ok: true } } : { status: 502, body: { error: "send_failed" } };

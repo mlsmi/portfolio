@@ -260,10 +260,12 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       if (caption && route.strip) {
         const { on, off } = viewAt(hold, here.captions.length, here.rests);
         const told = here.captions[off < 0.5 ? on : on + 1];
-        const shows = !!told && read > here.headed && flight < 0.1 && Math.min(off, 1 - off) < 0.25;
+        // The heading names it for as long as it is there, but does not say how old a picture is.
+        const headed = read > here.headed;
+        const shows = !!told && (headed || !!told.first) && flight < 0.1 && Math.min(off, 1 - off) < 0.25;
         caption.dataset.on = String(shows);
         if (shows) {
-          write(caption.querySelector("b"), told.name);
+          write(caption.querySelector("b"), headed ? told.name : "");
           write(caption.querySelector("span"), told.says);
         }
       }

@@ -55,6 +55,8 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
   const view = useRef<HTMLDivElement>(null);
   // Counts how often the answer to STILL has changed: each time, start over.
   const [turn, setTurn] = useState(0);
+  // When the browser last gave its graphics back (onLost in components/skyline/engine.ts).
+  const restored = useRef(-Infinity);
 
   useEffect(() => {
     const stage = view.current;
@@ -79,7 +81,11 @@ export function Skyline({ days: packed, flags, names, marks }: { days: PackedDay
         const on = canvas ?? surface();
         canvas = null;
         if (!on) throw new Error("no WebGL2");
-        end = fly(on, { world, stage, days, still: queries.some((query) => query.matches) });
+        const again = () => {
+          restored.current = performance.now();
+          restart();
+        };
+        end = fly(on, { world, stage, days, still: queries.some((query) => query.matches), again, restored: restored.current });
       })
       .catch(plain);
 

@@ -45,6 +45,19 @@
   font-size: var(--small);
 }
 
+/* On a phone the dial is too small for what it counts to be read in it. */
+@media (min-width: 48rem) {
+  .screen-scale {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .dial-label {
+    display: none;
+  }
+}
+
 /* In the city it is a plate at the foot of the screen. */
 .world[data-live="full"] .screen-note {
   display: none;
@@ -153,7 +166,7 @@
         exit 0% exit 6%;
     }
 
-    .world[data-live="full"] .screen-plays {
+    .world[data-live="full"] :is(.screen-plays, .screen-date) {
       animation:
         plays-in linear both,
         plays-out linear forwards;

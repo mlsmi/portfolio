@@ -565,6 +565,30 @@ async function titles(page: Page) {
   return { count, dark };
 }
 
+/** A browser that takes the graphics away: given back, the city goes on; kept, the page does without. */
+async function graphics(browser: Browser) {
+  const { page, close } = await open(browser, { width: 1280, height: 800 });
+  const state = () => page.evaluate(() => [document.querySelectorAll(".world-view canvas").length, document.querySelector<HTMLElement>(".world")!.dataset.live ?? "plain"].join(" "));
+  await settled(state, (now) => now === "1 full", 30);
+  const long = await page.evaluate(() => document.documentElement.scrollHeight);
+  const lose = (back: boolean) =>
+    page.evaluate((back) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".world-view canvas")!;
+      canvas.dataset.old = "true";
+      const lost = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+      lost.loseContext();
+      if (back) setTimeout(() => lost.restoreContext(), 500);
+    }, back);
+  await lose(true);
+  const anew = () => page.evaluate(() => !!document.querySelector(".world[data-live=full] .world-view canvas:not([data-old])"));
+  const back = await settled(anew, Boolean, 20);
+  check("graphics lost and given back: the city goes on, and the page keeps its length", back && long === (await page.evaluate(() => document.documentElement.scrollHeight)), await state());
+  await lose(true);
+  const flat = await settled(() => page.locator(".world[data-flat=true]").count(), (n) => n === 1, 10);
+  check("graphics lost again right after: the plain page", flat === 1, await state());
+  await close();
+}
+
 /** Where nothing can be animated along the scroll the page moves like any other, with the city behind it. */
 async function untimed(browser: Browser, name: string, setup: Setup) {
   const { page, errors, close } = await open(browser, { ...setup, untimed: true });
@@ -787,6 +811,8 @@ async function main() {
       }
       const words = await unread(flat.page);
       check(`${name}, ${plain === "no-js" ? "no JavaScript" : "no WebGL"}: every word can be read`, words.lost.length === 0 && words.wide <= 0, words);
+      const tight = await flat.page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("main button, main .button")).filter((el) => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+      check(`${name}, ${plain === "no-js" ? "no JavaScript" : "no WebGL"}: every button is as wide as its words`, tight.length === 0, tight.join(" | "));
       const pictures = await flat.page.evaluate(() => Array.from(document.querySelectorAll("[data-world-screen]")).filter((el) => el.getBoundingClientRect().height > 60).length);
       check(`${name}, ${plain === "no-js" ? "no JavaScript" : "no WebGL"}: all eight products have their picture`, pictures === 8, String(pictures));
       if (plain === "no-js") {
@@ -800,6 +826,7 @@ async function main() {
       await flat.close();
     }
   }
+  await graphics(browser);
   await browser.close();
   if (failures > 0) {
     console.error(`\n${failures} check(s) failed`);

@@ -93,6 +93,10 @@
     background: linear-gradient(to top, transparent, rgb(var(--shade) / 0.94) var(--soft) calc(1.75rem + var(--soft)), transparent);
   }
 
+  .world-caption b:empty {
+    display: none;
+  }
+
   /* Each at the head of the one it names: for stairs there is no room here. */
   .world-mark:is([data-world-mark="tower:a"], [data-world-mark="tower:b"])::before {
     display: none;

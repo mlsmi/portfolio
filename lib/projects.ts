@@ -316,7 +316,7 @@ export const PROJECTS: Project[] = [
     ],
     lead: {
       says: "4,112 of 5,217 pages vanished.\nThe build said success.",
-      then: "One empty list had dropped them. A check that asks for real pages caught it.",
+      then: "One empty list had dropped them. A check that asks for real pages caught it.",
     },
     // The headline and what it promises.
     picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.115, 0.73, 0.582], tall: [0.145, 0.436, 0.36, 0.35], gain: 1.2, glow: "#f89318" },

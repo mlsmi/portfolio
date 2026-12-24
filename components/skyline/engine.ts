@@ -30,6 +30,9 @@ const MAX_PIXELS_TOUCH = 1_700_000;
 const IDLE_FRAME = 1 / 34;
 const RESTING_FRAME = 1 / 21;
 const RESTING_AFTER = 10_000;
+/** Seconds a lost graphics context has to come back, and to stay. */
+const BACK = 4;
+const SOON = 60;
 /** A screen that is singled out, and the others meanwhile: still legible, so they do not look broken. */
 const CHOSEN = 1.15;
 const OTHERS = 0.45;
@@ -44,6 +47,9 @@ type Ground = {
   days: ContributionDay[];
   /** One picture, and nothing moves. */
   still: boolean;
+  /** Starts over on a new canvas, and when that last happened (performance.now()). */
+  again: () => void;
+  restored: number;
 };
 
 /**
@@ -52,7 +58,7 @@ type Ground = {
  * (lib/skyline/governor.ts), and no faster than there is something to see.
  * Answers with what ends it.
  */
-export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Ground): () => void {
+export function fly(canvas: HTMLCanvasElement, { world, stage, days, still, again, restored }: Ground): () => void {
   const cells = calendarCells(days);
   /** The ride starts on the first day with something on it. */
   const first = Math.max(0, cells.findIndex(({ count }) => count > 0));
@@ -97,9 +103,10 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
   /** How much of its dark line the strip's caption has laid along the picture. */
   let lid = 0;
 
+  let lost = false;
   const wake = () => {
     idle = 0;
-    if (raf || !visible) return;
+    if (raf || lost || !visible) return;
     last = 0;
     raf = requestAnimationFrame(draw);
   };
@@ -346,7 +353,9 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
   /** Its memory goes at once, not when the page does. */
   let over = false;
   const release = () => {
+    window.clearTimeout(patience);
     canvas.removeEventListener("webglcontextlost", onLost);
+    canvas.removeEventListener("webglcontextrestored", again);
     if (!over) renderer.dispose();
     over = true;
   };
@@ -369,14 +378,27 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
     world.dataset.flat = "true";
     if (reading && reading !== sections[0]) reading.scrollIntoView({ block: "start", behavior: "instant" });
   };
+  // A browser takes the context away from a page in the background, and
+  // gives it back. Then everything starts over on a new canvas; the page
+  // under it has kept its shape. If it does not come back, or goes again
+  // soon, the page does without.
+  let patience = 0;
   const onLost = (event: Event) => {
     event.preventDefault();
-    flatten();
+    lost = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    if (performance.now() - restored < SOON * 1000) return flatten();
+    canvas.addEventListener("webglcontextrestored", again, { once: true });
+    const wait = () => {
+      patience = window.setTimeout(() => (document.hidden ? wait() : flatten()), BACK * 1000);
+    };
+    wait();
   };
 
   layout();
   const relayout = () => {
-    if (over) return;
+    if (over || lost) return;
     layout();
     if (!visible || !started) return wake();
     cancelAnimationFrame(raf);

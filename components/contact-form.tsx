@@ -56,6 +56,8 @@ export function ContactForm() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(data),
+      // Longer than the server waits for the mail service: the answer is its own then.
+      signal: AbortSignal.timeout(12000),
     }).catch(() => null);
     if (res?.ok) {
       setStatus("sent");

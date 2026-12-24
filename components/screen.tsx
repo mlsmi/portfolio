@@ -39,6 +39,11 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
         <div data-world-screen="wheel" data-scale={scale ? `${scale.pages},${scale.routes},${scale.crons}` : undefined} className="screen">
           {scale ? <AdminDial scale={scale} /> : null}
         </div>
+        {scale ? (
+          <figcaption className="screen-note screen-scale">
+            {scale.routes} API routes, {scale.pages} admin pages and {scale.crons} cron pipelines
+          </figcaption>
+        ) : null}
       </figure>
     );
   }
