@@ -222,6 +222,14 @@
     grid-area: 2 / 1;
   }
 
+  .failover-parts > div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+}
+
+/* Half of a wider window is as narrow as a phone. */
+@media (max-width: 63.99rem) {
   .failover-check {
     left: 33%;
     width: 23%;
@@ -230,11 +238,6 @@
 
   .failover-check b {
     font-size: var(--small);
-  }
-
-  .failover-parts > div {
-    display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr);
   }
 
   .failover-reply {
@@ -580,7 +583,7 @@
   }
 }
 
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .import dl {
     gap: 0.5rem;
   }
@@ -603,7 +606,7 @@
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .import dl {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
