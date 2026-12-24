@@ -1,0 +1,273 @@
+/* The brief (app/brief/page.tsx): one page to read, and one sheet of A4 to
+   print. */
+
+.brief {
+  display: grid;
+  gap: 2.75rem;
+  padding-block: 7rem 5rem;
+}
+
+.brief h1 {
+  margin-left: -0.03em;
+  font-size: clamp(3.5rem, 9vw, 7.5rem);
+}
+
+.brief h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.brief-head {
+  display: grid;
+  gap: 2rem 4rem;
+}
+
+.brief-role {
+  margin-top: 1.25rem;
+  color: var(--accent);
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+
+.brief-lead {
+  max-width: 38rem;
+  margin-top: 0.75rem;
+  color: #c3cddb;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.brief-facts > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 1rem;
+  border-top: 1px solid var(--line-strong);
+  padding-block: 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.brief-facts dt {
+  color: var(--muted);
+}
+
+.brief-facts dd {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.brief-products {
+  width: 100%;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.brief-products thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.brief-products tr {
+  display: grid;
+  gap: 0.75rem 2rem;
+  border-top: 1px solid var(--line-strong);
+  padding-block: 1.125rem;
+}
+
+.brief-products th {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.375rem;
+  font-weight: 400;
+}
+
+.brief-products th .display {
+  font-size: 1.625rem;
+}
+
+.brief-products th span:not(.display) {
+  color: var(--muted);
+}
+
+.brief-products td {
+  color: #b3bfcf;
+  text-wrap: pretty;
+}
+
+.brief-products li b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.brief-method p {
+  max-width: 52rem;
+  margin-top: 0.875rem;
+  color: #c3cddb;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.brief-skills {
+  display: grid;
+  gap: 1.25rem 3rem;
+  margin-top: 1rem;
+}
+
+.brief-skills > div {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.75rem;
+}
+
+.brief-skills dt {
+  font-weight: 600;
+}
+
+.brief-skills dd {
+  margin-top: 0.25rem;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.brief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+@media (min-width: 64rem) {
+  .brief-head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+
+  .brief-products tr {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
+  }
+
+  .brief-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@page {
+  size: A4;
+  margin: 9mm 12mm;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #0a0f18;
+    --muted: #4b5565;
+    --accent: #0a6b7c;
+    --line-strong: #c5ccd6;
+  }
+
+  .brief {
+    display: block;
+    width: 100%;
+    padding: 0;
+    font-size: 8pt;
+  }
+
+  .brief h1 {
+    font-size: 32pt;
+  }
+
+  .brief h2 {
+    margin-top: 8pt;
+    font-size: 13pt;
+  }
+
+  .brief-head {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 7mm;
+  }
+
+  .brief-role {
+    margin-top: 5pt;
+    font-size: 10.5pt;
+  }
+
+  .brief-lead,
+  .brief-method p,
+  .brief-skills dd,
+  .brief-facts > div,
+  .brief-products,
+  .brief-products td {
+    margin-top: 3pt;
+    color: #27303d;
+    font-size: 8pt;
+    line-height: 1.29;
+  }
+
+  .brief-facts > div {
+    grid-template-columns: 17mm 1fr;
+    gap: 2mm;
+    margin: 0;
+    padding-block: 2pt;
+  }
+
+  .brief-facts dd {
+    gap: 1pt;
+  }
+
+  .brief .link {
+    text-decoration: none;
+  }
+
+  .brief-products tr {
+    grid-template-columns: 58mm 1fr 65mm;
+    gap: 3mm;
+    padding-block: 3pt;
+    break-inside: avoid;
+  }
+
+  .brief-products td {
+    margin: 0;
+  }
+
+  .brief-products th {
+    gap: 1pt;
+  }
+
+  .brief-products th .display {
+    font-size: 12pt;
+  }
+
+  /* Two columns, each filled from the top: a grid would leave the shorter of two neighbours open. */
+  .brief-skills {
+    display: block;
+    columns: 2;
+    column-gap: 7mm;
+    margin-top: 5pt;
+  }
+
+  .brief-skills > div {
+    margin-bottom: 5pt;
+    padding-top: 3pt;
+    break-inside: avoid;
+  }
+
+  .brief-skills dd {
+    margin-top: 1pt;
+    font-size: 7.2pt;
+    line-height: 1.28;
+  }
+
+  .brief-actions {
+    display: none;
+  }
+}

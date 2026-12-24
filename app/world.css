@@ -1,0 +1,38 @@
+/*
+ * The page: one city from top to bottom (components/skyline/), and what
+ * happens in it. Tokens, type and shared effects are in app/globals.css.
+ *
+ * This file decides the composition. components/skyline/scenes.ts reads
+ * where the screens, the calendar and the horizon end up and points the
+ * camera to match, so moving something here moves the shot.
+ *
+ * How the page can be:
+ *   plain            no JS, or no WebGL (data-flat): ordinary sections
+ *                    with their pictures
+ *   data-live=still  reduced motion, or a very low window: the same, with
+ *                    one still 3D frame behind the hero
+ *   data-live=full   the 3D city runs, sections hold while the camera is
+ *                    on them, and the pictures step back for the screens
+ *                    that stand in the city
+ */
+
+/* In this order: a later one may settle what an earlier one leaves open. */
+@import "./styles/scene.css";
+@import "./styles/controls.css";
+@import "./styles/header.css";
+@import "./styles/hero.css";
+@import "./styles/ride.css";
+@import "./styles/calendar.css";
+@import "./styles/overview.css";
+@import "./styles/screens.css";
+@import "./styles/stop.css";
+@import "./styles/run.css";
+@import "./styles/drawings.css";
+@import "./styles/strip.css";
+@import "./styles/gate.css";
+@import "./styles/checks.css";
+@import "./styles/stack.css";
+@import "./styles/finale.css";
+@import "./styles/sheets.css";
+@import "./styles/plain.css";
+@import "./styles/forced.css";

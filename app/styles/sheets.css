@@ -1,0 +1,213 @@
+/* A modal sheet from the side, or from below (components/sheet.tsx). */
+.sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(42rem, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow-y: auto;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: var(--surface);
+  padding: 0;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.sheet[data-low] {
+  inset: auto 0 0;
+  width: 100%;
+  height: auto;
+  max-height: 88dvh;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.sheet-body {
+  min-height: 100%;
+  padding: 0 clamp(1.125rem, 3vw, 2.5rem) 3rem;
+}
+
+.sheet[data-low] .sheet-body {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.sheet::backdrop {
+  background: rgb(2 4 9 / 0.7);
+}
+
+/* The page behind it does not scroll, and keeps its width: the scrollbar's
+   room stays, where it had any (data-bar, components/site-header.tsx). */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+html[data-bar="none"]:has(dialog[open]) {
+  scrollbar-gutter: auto;
+}
+
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(to bottom, var(--surface) 80%, transparent);
+  padding-block: 1.25rem 1.5rem;
+}
+
+.sheet[data-low] .sheet-head {
+  padding-block: 0.75rem 1rem;
+}
+
+.sheet[data-low] .sheet-head h3 {
+  align-self: center;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+/* The name stands beside it at full size. */
+.sheet .sheet-head h3 {
+  font-size: clamp(1.875rem, 3.4vw, 2.75rem);
+}
+
+.sheet-facts {
+  display: grid;
+}
+
+.sheet-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding-block: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.sheet-facts dt {
+  color: var(--muted);
+}
+
+.sheet-part {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line-strong);
+  padding-top: 1.25rem;
+}
+
+.sheet-part h4 {
+  font-size: 1.75rem;
+}
+
+.sheet-part ul {
+  display: grid;
+  gap: 1.125rem;
+  margin-top: 1rem;
+  color: #b3bfcf;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.sheet-part .story {
+  margin-top: 1rem;
+}
+
+.sheet-part b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .sheet-part {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .sheet-part :is(ul, .story) {
+    margin-top: 0.125rem;
+  }
+
+  .sheet-part h4 {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+}
+
+.trailer {
+  width: min(76rem, 100% - 2rem);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink);
+}
+
+.trailer::backdrop {
+  background: rgb(2 4 9 / 0.88);
+}
+
+.trailer form {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 0.75rem;
+}
+
+.trailer iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    --away: translateX(100%);
+    transition:
+      transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 0.45s allow-discrete,
+      display 0.45s allow-discrete;
+    transform: var(--away);
+  }
+
+  .sheet[data-low] {
+    --away: translateY(100%);
+  }
+
+  .sheet[open] {
+    transform: none;
+  }
+
+  .sheet::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.35s,
+      overlay 0.35s allow-discrete,
+      display 0.35s allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: var(--away);
+    }
+
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

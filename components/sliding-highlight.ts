@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 
 /**
  * One highlight element that glides onto whichever item the pointer is
@@ -22,7 +22,7 @@ export function useSlidingHighlight<T extends HTMLElement>(itemSelector: string)
   const resting = useRef<HTMLElement | null>(null);
   const hovering = useRef(false);
 
-  const place = (item: HTMLElement | null) => {
+  const place = useCallback((item: HTMLElement | null) => {
     const el = highlight.current;
     if (!el) return;
     if (!item) {
@@ -39,7 +39,7 @@ export function useSlidingHighlight<T extends HTMLElement>(itemSelector: string)
       el.style.transition = "";
     }
     el.dataset.on = "true";
-  };
+  }, []);
 
   const onPointerOver = (event: React.PointerEvent) => {
     if (event.pointerType === "touch") return;
@@ -56,10 +56,13 @@ export function useSlidingHighlight<T extends HTMLElement>(itemSelector: string)
   };
 
   /** Where the highlight sits when nothing is hovered (null: hidden). */
-  const rest = (item: HTMLElement | null) => {
-    resting.current = item;
-    if (!hovering.current) place(item);
-  };
+  const rest = useCallback(
+    (item: HTMLElement | null) => {
+      resting.current = item;
+      if (!hovering.current) place(item);
+    },
+    [place],
+  );
 
   return { container, highlight, onPointerOver, onPointerLeave, rest };
 }

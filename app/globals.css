@@ -17,7 +17,11 @@
   --line-strong: rgb(148 163 184 / 0.28);
 
   --ink: #e7edf6;
-  --muted: #93a1b5;
+  --muted: #adb9ca;
+  /* Captions, side notes, and what a section tells in full: one size less where there is no room for them. */
+  --small: 0.875rem;
+  --note: 0.875rem;
+  --told: 0.9375rem;
   --faint: #5e6b80;
 
   --accent: #67e0f4;
@@ -36,6 +40,33 @@
   --heat-4: #67e0f4;
 }
 
+@media (min-width: 64rem) and (min-height: 52rem) {
+  :root {
+    --small: 0.875rem;
+    --note: 0.9375rem;
+  }
+}
+
+@media (min-width: 80rem) and (min-height: 52rem) {
+  :root {
+    --small: 0.9375rem;
+    --told: 1.0625rem;
+  }
+}
+
+/* A large display stands further away: everything grows by the same measure. */
+@media (min-width: 112rem) and (min-height: 60rem) {
+  :root {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 150rem) and (min-height: 80rem) {
+  :root {
+    font-size: 137.5%;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -52,7 +83,6 @@
   --color-error: var(--error);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --font-display: var(--font-archivo), "Arial Narrow", ui-sans-serif, sans-serif;
 
@@ -78,821 +108,69 @@ body {
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 5rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+/* Only links on the page glide. One that leads here from elsewhere has the
+   whole city in between, and jumps: it lands before the script runs. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.world:is([data-live], [data-flat])) {
+    scroll-behavior: smooth;
   }
 }
 
 /* ------------------------------ Type & layout ------------------------------ */
 
 /* Archivo, condensed (app/fonts/archivo-display.woff2: weight 800, width
-   axis 62 to 125). The page's one loud voice: names, headings, figures. */
+   axis 62 to 125). The page's one loud voice: names, headings, figures.
+   Set small it needs the room between its words back, and between its
+   letters: both are given in part in rem, so they shrink slower than it. */
 @utility display {
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 62%;
-  letter-spacing: -0.012em;
+  letter-spacing: min(0px, 0.02rem - 0.0145em);
+  word-spacing: calc(0.03em + 0.16rem);
   line-height: 0.88;
   text-wrap: balance;
 }
 
-/* Page measure: wide, with a gutter that grows with the screen. */
+/* Page measure: wide, with a gutter that grows with the screen, and wider
+   still on very large ones. */
+:root {
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --measure: max(86rem, 78vw);
+}
+
 @utility wrap {
-  width: min(100% - 2 * var(--gutter), 86rem);
+  width: min(100% - 2 * var(--gutter), var(--measure));
   margin-inline: auto;
 }
 
-:root {
-  --gutter: clamp(1rem, 4vw, 3.5rem);
-}
-
-/* The full measure, gutter to gutter: whatever lines up with the hero
-   name. */
-@utility bleed {
-  margin-inline: var(--gutter);
-}
-
-/* Small uppercase mono label, for the terminal and buttons only. */
-@utility mono-label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-/* Mono figures with tabular spacing. */
-@utility nums {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Stretched link: the anchor wraps the card name; its ::after covers the
-   whole card, so the card is the hit area while the name stays the anchor
-   text for crawlers and screen readers. */
-@utility card-link {
-  color: inherit;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-  }
-
-  &:focus-visible::after {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-}
-
-/* Load-in cascade: fade-up, staggered via --enter-i, motion-gated. */
-@utility enter {
-  opacity: 1;
-}
-
-/* Scroll reveal, CSS only: without scroll timelines, or with reduced
-   motion, the content is simply there. */
-@utility reveal {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .enter {
-    animation: enter-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(500ms + var(--enter-i, 0) * 110ms);
-  }
-
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-up 1ms linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-  }
-}
-
-@keyframes enter-up {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-}
-
-/* ------------------------------ The skyline ------------------------------ */
-
-/* .world holds the hero, the flight and the calendar. The 3D view
-   (components/skyline/) is pinned behind their copy and in front of the
-   hero name, so the city can stand between the two. Layers, back to
-   front: name 0, view 2, copy 3. Nothing in between may open a stacking
-   context. */
-.world {
-  position: relative;
-  isolation: isolate;
-}
-
-.world-view {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  height: 100lvh;
-  margin-bottom: -100lvh;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Reduced motion: one still frame that belongs to the hero and scrolls
-   away with it. */
-.world[data-live="still"] .world-view {
-  position: absolute;
-  inset-inline: 0;
-  margin-bottom: 0;
-}
-
-.world-view canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.world[data-landed="true"] .world-view canvas {
-  opacity: 0;
-}
-
-.world-copy {
-  position: relative;
-  z-index: 3;
-}
-
-.world-tip,
-.world-peak {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.world-tip {
-  border: 1px solid var(--line-strong);
-  background: var(--raised);
-  padding: 0.375rem 0.625rem;
+@utility link {
   color: var(--ink);
-  opacity: 0;
-  transition: opacity 0.15s;
-}
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: color 0.2s;
 
-.world-tip[data-on="true"] {
-  opacity: 1;
-}
-
-/* The busiest day's flag: a hairline up from its roof. */
-.world-peak {
-  opacity: 0;
-}
-
-.world-peak::before {
-  content: "";
-  position: absolute;
-  bottom: 0.5rem;
-  left: 0;
-  width: 1px;
-  height: clamp(2.5rem, 9vh, 6rem);
-  background: linear-gradient(to top, var(--accent), rgb(103 224 244 / 0.25));
-}
-
-.world-peak span {
-  position: absolute;
-  bottom: calc(clamp(2.5rem, 9vh, 6rem) + 0.5rem);
-  left: 0;
-  transform: translateX(-50%);
-  border: 1px solid rgb(103 224 244 / 0.4);
-  background: rgb(5 7 13 / 0.85);
-  padding: 0.375rem 0.625rem;
-  color: var(--ink);
-}
-
-/* Hero. --base is how far down the horizon sits; the name stands on it
-   and the camera is aimed so the city's ground does too. */
-.hero {
-  --base: 59%;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: clamp(1.5rem, 5svh, 3.25rem);
-  height: 100svh;
-  min-height: 40rem;
-  max-height: 80rem;
-  background:
-    radial-gradient(60% 34% at 62% var(--base), rgb(103 224 244 / 0.16), transparent 70%),
-    radial-gradient(120% 60% at 50% var(--base), rgb(59 110 150 / 0.2), transparent 75%),
-    linear-gradient(to bottom, transparent calc(var(--base) - 4%), rgb(9 13 22 / 0.8) calc(var(--base) + 3%), var(--bg) 88%);
-}
-
-.hero-name {
-  position: absolute;
-  bottom: calc(100% - var(--base));
-  left: var(--gutter);
-  z-index: 0;
-  display: block;
-  width: calc(100% - 2 * var(--gutter));
-  transform-origin: 50% 100%;
-}
-
-.world[data-live="full"] .hero-name {
-  position: fixed;
-  bottom: auto; /* top comes from the camera (components/skyline/skyline.tsx) */
-  will-change: transform;
-}
-
-/* --em: advance of the full line at rest, in em, so one line fills the
-   measure exactly. */
-.name-type {
-  --em: 5.375;
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: calc((100vw - 2 * var(--gutter)) / var(--em));
-  letter-spacing: -0.012em;
-  line-height: 0.7;
-  white-space: nowrap;
-  color: var(--ink);
-}
-
-.name-type [data-k] {
-  font-variation-settings: "wdth" var(--w, 70);
-}
-
-/* Lit from above, sinking into the haze at street level. */
-.name-word {
-  position: relative;
-  display: inline-block;
-  background: linear-gradient(to top, #4f8296, #b9cfdc 26%, var(--ink) 58%);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* The name's reflection in the wet floor. */
-.name-word::after {
-  content: attr(data-word) / "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  font-variation-settings: "wdth" 70;
-  transform: scaleY(-1);
-  -webkit-text-fill-color: var(--accent);
-  opacity: 0.12;
-  filter: blur(3px);
-  mask-image: linear-gradient(to top, #000, transparent 85%);
-}
-
-/* The 3D floor lies over it and takes most of it back. */
-.world[data-live] .name-word::after {
-  opacity: 0.34;
-}
-
-@media (max-width: 63.99rem) and (orientation: portrait), (max-width: 47.99rem) {
-  .hero {
-    --base: 47%;
+  &:hover {
+    color: var(--accent);
   }
 
-  .name-type {
-    --em: 2.74;
-    line-height: 0.76;
+  /* More for a finger to hit than there is to see. On text in a line this moves nothing. */
+  @media (pointer: coarse) {
+    padding-block: 0.75rem;
   }
-
-  .name-word {
-    display: block;
-  }
-
-  .name-type > span:first-child .name-word::after {
-    display: none;
-  }
-}
-
-/* The SVG stand-in for the city: no JS, no WebGL, or before the first
-   frame. */
-.hero-silhouette {
-  position: absolute;
-  bottom: calc(100% - var(--base));
-  left: 0;
-  z-index: 1;
-  width: 100%;
-  height: 24%;
-  color: #0c1a26;
-  transition: opacity 0.5s;
-}
-
-.world[data-live] .hero-silhouette {
-  opacity: 0;
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-fade {
-      animation: fade-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 1svh 20svh;
-    }
-  }
-}
-
-@keyframes fade-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-/* The flight between hero and calendar. As plain HTML it is a paragraph;
-   where the 3D view will run it is room for the camera, with the statement
-   held on screen. That room is there from the first paint, so links to a
-   section below land where they should; .world[data-flat] (no WebGL)
-   gives it back. */
-.flight {
-  position: relative;
-}
-
-.flight-copy {
-  position: relative;
-  z-index: 3;
-  padding-block: 6rem;
-}
-
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .world:not([data-flat]) .flight {
-    height: 210svh;
-  }
-
-  .world:not([data-flat]) .flight-copy {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    padding-block: 19svh 0;
-  }
-
-  @supports (animation-timeline: view()) {
-    .world:not([data-flat]) .flight {
-      view-timeline: --flight;
-    }
-
-    .world:not([data-flat]) .flight-copy > * {
-      animation: flight-in-out linear both;
-      animation-timeline: --flight;
-      animation-range: entry 55% exit 0%;
-    }
-  }
-}
-
-@keyframes flight-in-out {
-  0% {
-    opacity: 0;
-    transform: translateY(14vh);
-  }
-  30%,
-  82% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-10vh);
-  }
-}
-
-/* While the city is still in the air, the calendar waits for it to land. */
-.world[data-live="full"][data-landed="false"] .calendar-cells {
-  opacity: 0;
-}
-
-.calendar-label {
-  transition: opacity 0.6s;
-}
-
-.world[data-live="full"][data-landed="false"] .calendar-label {
-  opacity: 0;
-}
-
-/* The 3D rain takes over from the site-wide one while it is on. */
-body:has(.world[data-live="full"][data-landed="false"]) .drops {
-  opacity: 0;
-}
-
-.drops {
-  transition: opacity 0.8s;
-}
-
-/* ------------------------------ Project stages ------------------------------ */
-
-/* A lead project owns the screen. On large screens the stages stack: each
-   holds while the next slides over it (components/stage-deck.tsx measures
-   --stick for ones taller than the window). */
-.stage {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  border-top: 1px solid var(--line-strong);
-  background: var(--bg);
-}
-
-/* The room is lit by the project's own screen: the screenshot itself,
-   tiny and heavily blurred. */
-.stage-light {
-  position: absolute;
-  z-index: -1;
-  inset: -20% -10%;
-  filter: blur(90px) saturate(1.5);
-  opacity: 0.55;
-  pointer-events: none;
-  mask-image: radial-gradient(70% 70% at var(--light-x, 38%) 45%, #000, transparent);
-}
-
-.stage-light img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.stage-name {
-  font-size: clamp(3.25rem, calc(100cqi / (var(--chars) * 0.41)), 11.5rem);
-  text-wrap: nowrap;
-}
-
-@media (max-width: 47.99rem) {
-  .stage-name {
-    font-size: clamp(3.25rem, 17.5cqi, 6rem);
-    text-wrap: balance;
-  }
-}
-
-.stage-screen {
-  position: relative;
-  box-shadow:
-    0 0 0 1px rgb(231 237 246 / 0.1),
-    0 50px 100px -30px rgb(0 0 0 / 0.9);
-}
-
-/* The beat a stage holds before the next one starts to cover it. Reserved
-   before the deck is stacked, so nothing below moves when it is. */
-@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .deck .stage {
-    min-height: 100vh;
-  }
-
-  .deck .stage + .stage {
-    margin-top: 45vh;
-  }
-}
-
-@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-  .deck[data-stack="true"] .stage {
-    position: sticky;
-    top: var(--stick, 0px);
-  }
-
-  @supports (animation-timeline: view()) {
-    .deck[data-stack="true"] {
-      timeline-scope: --stage-1, --stage-2, --stage-3, --stage-4, --stage-5, --stage-6;
-    }
-
-    .stage {
-      view-timeline: var(--own) block;
-    }
-
-    /* Pushed back into the dark as the next stage covers it. */
-    .deck[data-stack="true"] .stage-body {
-      animation: stage-recede linear both;
-      animation-timeline: var(--next);
-      animation-range: entry 0% entry 100%;
-    }
-
-    /* The screen swings up to face you as it arrives. */
-    .stage-tilt {
-      perspective: 1600px;
-    }
-
-    .stage-screen {
-      transform-origin: 50% 100%;
-      animation: screen-rise linear both;
-      animation-timeline: var(--own);
-      animation-range: entry 5% entry 100%;
-    }
-  }
-}
-
-@keyframes stage-recede {
-  to {
-    opacity: 0.15;
-    transform: translateY(-5vh) scale(0.94);
-  }
-}
-
-@keyframes screen-rise {
-  from {
-    transform: rotateX(38deg) translateY(12vh) scale(0.86);
-  }
-}
-
-/* Card art lights up under the pointer. */
-.card-art img {
-  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .group:hover .card-art img {
-    transform: scale(1.035);
-  }
-}
-
-/* Admin schematic (components/admin-schematic.tsx): a scan passes over
-   the cells now and then. */
-.schematic-scan {
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .schematic-scan {
-    display: block;
-    animation: schematic-scan 7s cubic-bezier(0.5, 0, 0.3, 1) infinite;
-  }
-}
-
-@keyframes schematic-scan {
-  0% {
-    transform: translateX(-30%);
-  }
-  60%,
-  100% {
-    transform: translateX(130%);
-  }
-}
-
-/* ------------------------------ Results band ------------------------------ */
-
-/* Scroll Based Velocity (components/velocity-marquee.tsx): one oversized
-   line that drifts, and hurries with the scroll; JS writes its transform. */
-.vm {
-  overflow: hidden;
-  border-block: 1px solid var(--line);
-  padding-block: clamp(1.75rem, 4vw, 3.5rem);
-}
-
-.vm-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-}
-
-.vm-copy {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  font-size: clamp(3.5rem, 11vw, 10.5rem);
-  white-space: nowrap;
-}
-
-.vm-item {
-  padding-inline: 0.22em;
-}
-
-.vm-sep {
-  width: 0.13em;
-  height: 0.13em;
-  flex-shrink: 0;
-  background: var(--accent);
-}
-
-/* ------------------------------ Agent pipeline ------------------------------ */
-
-/* components/agent-pipeline.tsx draws the lines and the traffic; these
-   are its labels. A product flares when work lands on it (--hit). */
-@layer components {
-  .pipe-node {
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    padding: 0.4rem 0.7rem;
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-
-  .pipe-product {
-    border-color: color-mix(in srgb, var(--accent) calc(var(--hit, 0) * 100%), var(--line-strong));
-    background: color-mix(in srgb, var(--accent) calc(var(--hit, 0) * 22%), var(--surface));
-  }
-}
-
-/* ------------------------------ Stack ------------------------------ */
-
-.tech {
-  color: rgb(94 107 128 / 0.75);
-  transition: color 0.45s;
-}
-
-.tech[data-on="true"] {
-  color: var(--ink);
 }
 
 /* ------------------------------ Effects ------------------------------
  * Adapted from Aceternity UI and Magic UI, ported without their `motion`
- * dependency: plain CSS plus a little pointer JS that writes CSS
- * variables. Cyan only, sharp corners, reduced-motion gated.
+ * dependency. Cyan only, sharp corners, reduced-motion gated.
  * -------------------------------------------------------------------- */
 
-@property --glow-start {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-@property --glow-active {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-/* Glowing Effect + Card Spotlight (components/glow-field.tsx sets the
-   variables). ::after is a 1px conic arc laid over the panel's own
-   border that turns toward the pointer; ::before is a soft radial wash
-   under the cursor, painted behind the panel's content. */
-.glow-panel {
-  --glow-spread: 28;
-  --glow-gradient: conic-gradient(
-    from calc((var(--glow-start) - var(--glow-spread)) * 1deg),
-    transparent 0deg,
-    var(--accent-dim) calc(var(--glow-spread) * 0.55deg),
-    var(--ink) calc(var(--glow-spread) * 1deg),
-    var(--accent) calc(var(--glow-spread) * 1.45deg),
-    transparent calc(var(--glow-spread) * 2deg)
-  );
-  position: relative;
-  isolation: isolate;
-  transition:
-    border-color 0.2s,
-    --glow-start 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glow-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(
-    560px circle at var(--mx, 50%) var(--my, 50%),
-    rgb(103 224 244 / 0.075),
-    transparent 70%
-  );
-  opacity: var(--glow-hover, 0);
-  transition: opacity 0.4s;
-}
-
-.glow-panel::after,
-.glow-bloom::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: 3;
-  padding: 2px;
-  pointer-events: none;
-  background: var(--glow-gradient);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  opacity: var(--glow-active);
-  transition: opacity 0.3s;
-}
-
-/* The arc's bloom: a blurred copy of the ring. Needs its own element,
-   since a filter applies before a mask on the same box. */
-.glow-bloom {
-  position: absolute;
-  inset: -1px;
-  z-index: 3;
-  pointer-events: none;
-  filter: blur(6px);
-  opacity: calc(var(--glow-active) * 0.9);
-  transition: opacity 0.3s;
-}
-
-.glow-bloom::before {
-  inset: -2px;
-  padding: 4px;
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .glow-panel::before,
-  .glow-panel::after,
-  .glow-bloom {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .glow-panel {
-    transition: border-color 0.2s;
-  }
-}
-
-/* Resizable Navbar: nothing but type over the hero; once the page scrolls
-   (components/site-header.tsx sets data-scrolled) it contracts into a
-   floating, inset bar with a hairline of scroll progress. */
-.site-bar {
-  position: relative;
-  display: flex;
-  height: 4rem;
-  max-width: 100%;
-  margin-inline: auto;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: var(--gutter);
-  border: 1px solid transparent;
-  transition:
-    max-width 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    padding 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.4s,
-    border-color 0.4s,
-    box-shadow 0.4s;
-}
-
-[data-scrolled="true"] .site-bar {
-  height: 3.25rem;
-  max-width: min(44rem, calc(100% - 1.5rem));
-  padding-inline: 1rem 0.375rem;
-  transform: translateY(0.75rem);
-  border-color: var(--line-strong);
-  background: rgb(9 13 22 / 0.82);
-  backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: 0 18px 50px -18px rgb(0 0 0 / 0.9);
-}
-
-/* Nothing contracts it without JS, so it keeps a ground of its own. */
-@media (scripting: none) {
-  .site-bar {
-    background: var(--bg);
-  }
-}
-
-.site-bar::after {
-  content: "";
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  left: -1px;
-  height: 1px;
-  background: var(--accent);
-  opacity: 0;
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: opacity 0.4s;
-}
-
-[data-scrolled="true"] .site-bar::after {
-  opacity: 1;
-}
-
-@supports (animation-timeline: scroll()) {
-  .site-bar::after {
-    animation: progress-fill linear both;
-    animation-timeline: scroll(root);
-  }
-}
-
-@keyframes progress-fill {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-bar {
-    transition: none;
-  }
-}
-
-/* Sliding hover highlight (Card Hover Effect, and the navbar's hover
+/* Sliding hover highlight (the navbar's hover
    pill): one element per group, moved onto whichever item the pointer
    is over (components/sliding-highlight.ts). */
 .slide-hl {
@@ -916,152 +194,6 @@ body:has(.world[data-live="full"][data-landed="false"]) .drops {
   .slide-hl {
     transition: opacity 0.2s;
   }
-}
-
-/* Falling drops background (components/falling-drops.tsx). Each streak is
-   a 1px gradient line with a glowing head; only transform and opacity
-   animate, so the layer stays on the compositor. */
-.drop {
-  position: absolute;
-  top: 0;
-  left: var(--x);
-  width: 1px;
-  height: var(--h);
-  border-radius: 9999px;
-  opacity: 0;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) var(--o), transparent));
-  animation: drop-fall var(--d) linear var(--t) infinite;
-}
-
-.drop::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 50%;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--accent) var(--o), transparent);
-  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-@keyframes drop-fall {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(100vh);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drops {
-    display: none;
-  }
-}
-
-/* Encrypted Text (components/encrypted-text.tsx): the scramble glyphs
-   read a touch dimmer than the decrypted line. */
-.encrypted[data-state="scrambling"] {
-  opacity: 0.8;
-}
-
-/* Pointer Highlight: a box draws itself around a phrase while a cursor
-   travels to its far corner. Without motion it simply sits there. */
-.ph-box {
-  position: absolute;
-  inset: -2px -5px;
-  border: 1px solid rgb(103 224 244 / 0.7);
-  background: var(--accent-soft);
-  pointer-events: none;
-}
-
-.ph-cursor {
-  position: absolute;
-  left: calc(100% + 4px);
-  top: calc(100% - 2px);
-  width: 13px;
-  height: 17px;
-  color: var(--accent);
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px rgb(103 224 244 / 0.55));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ph-box {
-    animation: ph-draw 0.95s cubic-bezier(0.65, 0, 0.35, 1) var(--ph-delay, 1.9s) both;
-  }
-
-  .ph-cursor {
-    animation: ph-travel 0.95s cubic-bezier(0.65, 0, 0.35, 1) var(--ph-delay, 1.9s) both;
-  }
-}
-
-@keyframes ph-draw {
-  from {
-    clip-path: inset(0 100% 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@keyframes ph-travel {
-  from {
-    left: -5px;
-    top: -4px;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-}
-
-/* Split-flap digits (components/flap-value.tsx): the flip itself runs
-   through the Web Animations API, in the display face's tabular figures. */
-.flaps {
-  display: inline-flex;
-  perspective: 600px;
-  font-variant-numeric: tabular-nums;
-}
-
-.flap-glyph {
-  display: inline-block;
-  transform-origin: 50% 0;
-  backface-visibility: hidden;
-}
-
-/* Contact dot field (Hero Highlight's dot background): faint dots, and
-   cyan ones revealed around the cursor. GlowField writes --mx/--my and
-   --glow-hover on the section ([data-glow]). */
-.dot-field {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(rgb(148 163 184 / 0.17) 1px, transparent 1.5px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 90%);
-}
-
-.dot-field::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--accent) 1.2px, transparent 1.7px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(240px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%);
-  opacity: var(--glow-hover, 0);
-  transition: opacity 0.4s;
 }
 
 /* Stateful Button: spinner while sending, a check that draws itself on
@@ -1095,72 +227,5 @@ body:has(.world[data-live="full"][data-landed="false"]) .drops {
 @keyframes check-draw {
   from {
     stroke-dashoffset: 1;
-  }
-}
-
-/* Terminal (components/terminal-receipts.tsx): command lines type out in
-   ch steps, outputs appear after them, a block cursor blinks at the end.
-   Armed only with JS and motion allowed while the panel is off screen
-   (components/arm-on-view.tsx); otherwise all text is simply there. */
-.term-type {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  white-space: pre;
-}
-
-.term-cursor {
-  display: inline-block;
-  width: 1ch;
-  height: 1.15em;
-  vertical-align: text-bottom;
-  background: var(--accent);
-  box-shadow: 0 0 8px rgb(103 224 244 / 0.6);
-}
-
-[data-boot="armed"] .term-line,
-[data-boot="armed"] .term-cursor {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-boot="go"] .term-typed .term-type {
-    animation: term-type var(--dur) steps(var(--n), end) var(--t) both;
-  }
-
-  [data-boot="go"] .term-out,
-  [data-boot="go"] .term-cursor {
-    animation: term-show 0.01s linear var(--t) both;
-  }
-
-  .term-cursor {
-    animation: term-blink 1.1s steps(1) infinite;
-  }
-
-  [data-boot="go"] .term-cursor {
-    animation:
-      term-show 0.01s linear var(--t) both,
-      term-blink 1.1s steps(1) var(--t) infinite;
-  }
-}
-
-@keyframes term-type {
-  from {
-    width: 0;
-  }
-  to {
-    width: calc(var(--n) * 1ch);
-  }
-}
-
-@keyframes term-show {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes term-blink {
-  50% {
-    opacity: 0;
   }
 }

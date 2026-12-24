@@ -1,0 +1,231 @@
+/* The frame every held scene shares: its name at the top left, what the
+   data says along the bottom. */
+.ride-pin,
+.activity-pin,
+.overview-body {
+  padding-block: calc(var(--air) * max(5.75rem, var(--clear))) calc(var(--air) * clamp(1.25rem, 3.4svh, 2.25rem));
+}
+
+.scene-title {
+  --far: 1.35;
+  --from: 0%;
+}
+
+.scene-title {
+  margin-left: -0.025em;
+  font-size: clamp(3rem, min(8vw, 13.5svh), 8rem);
+  line-height: 0.96;
+}
+
+.scene-text {
+  color: #b3bfcf;
+  text-shadow: 0 0 0.75rem rgb(var(--shade) / 0.9);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (min-width: 64rem) {
+  .scene-text {
+    font-size: 1.0625rem;
+  }
+}
+
+/* The hero's own name has to be out of the way before this one comes. */
+.ride {
+  --hold: 36svh;
+  --lap: 15;
+}
+
+.ride-pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+}
+
+.ride-copy .scene-title {
+  max-width: 7em;
+}
+
+.ride-copy .scene-text {
+  max-width: 17rem;
+  margin-top: 1rem;
+  text-wrap: balance;
+}
+
+.ride-skip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.ticker {
+  display: none;
+  color: #c3cddb;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.world[data-live="full"] .ticker {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.625rem 1.75rem;
+}
+
+.ticker-day {
+  grid-column: 1 / -1;
+  margin-left: -0.03em;
+  color: var(--ink);
+  padding-bottom: 0.14em;
+  font-size: clamp(5rem, 13vw, 11.5rem);
+}
+
+.ticker b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Darkness for the words to stand on. Every one of these runs on past the
+   window, above and below, by --past, and fades there: no edge shows as it
+   scrolls in. */
+.world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .stack-pin)::before,
+.world[data-live="full"] .ride-pin::after {
+  --past: 40svh;
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--past)) auto calc(-1 * var(--past)) 50%;
+  z-index: -1;
+  width: 100vw;
+  margin-left: -50vw;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--past) * 0.95), #000 calc(100% - var(--past) * 0.95), transparent);
+}
+
+/* Where one makes way like any page, what stands under it has its own words, or a picture. */
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .world[data-live="full"] .overview-pin::before {
+    --past: 4rem;
+  }
+}
+
+/* Without scroll timelines they cannot come and go with the words, so each keeps to its own section. */
+@supports not (animation-timeline: view()) {
+  .world[data-live="full"] :is(.ride-pin, .overview-pin, .stop-pin, .run-pin, .stack-pin)::before,
+  .world[data-live="full"] .ride-pin::after {
+    --past: 0svh;
+    mask-image: linear-gradient(to bottom, transparent, #000 10svh, #000 95svh, transparent);
+  }
+}
+
+.world[data-live="full"] .ride-pin::before {
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--shade) / 0.88) var(--past),
+    rgb(var(--shade) / 0.8) calc(var(--past) + 14rem),
+    rgb(var(--shade) / 0.4) calc(var(--past) + 17.5rem),
+    rgb(var(--shade) / 0) calc(var(--past) + 23rem)
+  );
+}
+
+.world[data-live="full"] .ride-pin::after {
+  background: linear-gradient(
+    to top,
+    rgb(var(--shade) / 0.86) var(--past),
+    rgb(var(--shade) / 0.66) calc(var(--past) + 13svh),
+    rgb(var(--shade) / 0.24) calc(var(--past) + 30svh),
+    rgb(var(--shade) / 0) calc(var(--past) + 46svh)
+  );
+}
+
+/* The title has said its piece before the camera reaches the tall weeks,
+   and takes its shade along: from there on it is all city. The ride's
+   data-world-words says the same to the flags. */
+@supports (animation-timeline: view()) {
+  .world[data-live="full"] .pin.ride-pin::before {
+    animation-range:
+      entry 62% entry 96%,
+      contain 34% contain 46%;
+  }
+
+  .world[data-live="full"] .ride-pin .ride-copy > * {
+    animation-range:
+      entry 72% entry 92%,
+      contain 32% contain 43%;
+  }
+
+  .world[data-live="full"] .ride-pin .ride-copy > .herald {
+    animation-range:
+      entry 58% entry 95%,
+      contain 32% contain 43%;
+  }
+
+  /* Upright, the name is past the window sooner, and nothing beside it fills the gap. */
+  @media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+    .world[data-live="full"] .pin.ride-pin::before,
+    .world[data-live="full"] .ride-pin .ride-copy > .herald {
+      animation-range:
+        entry 41% entry 76%,
+        contain 32% contain 43%;
+    }
+
+    .world[data-live="full"] .ride-pin .ride-copy > * {
+      animation-range:
+        entry 60% entry 80%,
+        contain 32% contain 43%;
+    }
+
+    .world[data-live="full"] .ride-pin .ticker {
+      animation-range:
+        entry 41% entry 64%,
+        exit 0% exit 9%;
+    }
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .ride {
+    --hold: 76svh;
+  }
+
+  .world[data-live="full"] .ride-pin::before {
+    background: linear-gradient(
+      to right,
+      rgb(var(--shade) / 0.92),
+      rgb(var(--shade) / 0.88) 14%,
+      rgb(var(--shade) / 0.74) 26%,
+      rgb(var(--shade) / 0.34) 38%,
+      rgb(var(--shade) / 0.08) 50%,
+      rgb(var(--shade) / 0) 60%
+    );
+  }
+
+  .world[data-live="full"] .ride-pin::after {
+    background:
+      radial-gradient(
+        ellipse 62vw 62svh at 0 calc(100% - var(--past)),
+        rgb(var(--shade) / 0.9),
+        rgb(var(--shade) / 0.72) 38%,
+        rgb(var(--shade) / 0.3) 70%,
+        rgb(var(--shade) / 0)
+      ),
+      linear-gradient(
+        to top,
+        rgb(var(--shade) / 0.66) var(--past),
+        rgb(var(--shade) / 0.3) calc(var(--past) + 16svh),
+        rgb(var(--shade) / 0) calc(var(--past) + 34svh)
+      );
+  }
+}
+
+/* A pointer finds that out by itself. */
+.ride-tap {
+  display: none;
+}
+
+@media (hover: none) {
+  .world[data-live="full"] .ride-tap {
+    display: inline;
+  }
+}

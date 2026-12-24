@@ -9,6 +9,7 @@ import {
   currentStreak,
   dailyAverage,
   longestStreak,
+  togetherInAWeek,
   yearsSince,
 } from "./stats";
 import type { ContributionDay } from "./types";
@@ -87,4 +88,13 @@ test("yearsSince respects the anniversary", () => {
   assert.equal(yearsSince(created, new Date("2026-11-01T12:00:00Z")), 11);
   assert.equal(yearsSince(created, new Date("2026-04-04T12:00:00Z")), 10);
   assert.equal(yearsSince(created, new Date("2026-04-05T00:00:00Z")), 11);
+});
+
+test("togetherInAWeek counts the products with commits in the same week, Sunday to Saturday", () => {
+  const twice = { from: "2026-01-04", counts: [1, 0, 0, 0, 0, 0, 0, 1] };
+  const saturday = { from: "2026-01-10", counts: [2] };
+  const sunday = { from: "2026-01-11", counts: [3] };
+  assert.deepEqual(togetherInAWeek([twice, saturday, sunday]), { products: 2, weeks: 2 });
+  assert.deepEqual(togetherInAWeek([twice, sunday, { from: "2026-01-10", counts: [0, 1] }]), { products: 3, weeks: 1 });
+  assert.deepEqual(togetherInAWeek([]), { products: 0, weeks: 0 });
 });

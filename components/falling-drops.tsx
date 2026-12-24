@@ -1,12 +1,14 @@
 import type { CSSProperties } from "react";
 
 /**
- * Site-wide background: thin accent-coloured streaks with a glowing head,
- * falling through the viewport at their own speeds (ported from
- * AirdropStop's hero drops, owner request 2026-11-02, in this site's cyan).
+ * Thin accent-coloured streaks with a glowing head, falling behind the
+ * hero at their own speeds (ported from AirdropStop's hero drops, owner
+ * request 2026-11-02, in this site's cyan). Where the 3D city runs, the
+ * rain falls in the city instead, all the way down the page
+ * (components/skyline/renderer.ts).
  *
  * Pure CSS, no JavaScript: only `transform` and `opacity` animate
- * (app/globals.css: .drop), so the layer is composited without layout or
+ * (app/styles/hero.css: .drop), so the layer is composited without layout or
  * paint per frame. Every value is a constant, so server and client always
  * agree. Negative delays mean the first paint already shows drops mid-fall.
  * Half the streaks are hidden on phones (7 layers instead of 14), and the
@@ -40,7 +42,7 @@ const vars = (v: Record<string, string>) => v as CSSProperties;
 
 export function FallingDrops() {
   return (
-    <div aria-hidden className="drops pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden className="drops">
       {STREAKS.map((s) => (
         <span
           key={s.x}

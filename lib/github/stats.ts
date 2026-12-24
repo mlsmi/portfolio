@@ -53,6 +53,19 @@ export function busiestWeek(days: ContributionDay[]): { count: number; end: stri
   return { count: best, end };
 }
 
+/** The most products that took commits in one calendar week, and in how many weeks that was so. */
+export function togetherInAWeek(products: Array<{ from: string; counts: number[] }>): { products: number; weeks: number } {
+  const weeks = new Map<number, number>();
+  for (const { from, counts } of products) {
+    const start = Date.parse(`${from}T00:00:00Z`) / 86_400_000;
+    // Day 0 was a Thursday; weeks start on Sunday, as in the calendar.
+    const own = new Set(counts.flatMap((n, i) => (n > 0 ? [Math.floor((start + i + 4) / 7)] : [])));
+    own.forEach((week) => weeks.set(week, (weeks.get(week) ?? 0) + 1));
+  }
+  const most = Math.max(0, ...weeks.values());
+  return { products: most, weeks: [...weeks.values()].filter((n) => n === most && n > 0).length };
+}
+
 export function activeDays(days: ContributionDay[]): number {
   return days.reduce((n, d) => n + (d.count > 0 ? 1 : 0), 0);
 }

@@ -11,38 +11,58 @@ function check(name: string, ok: boolean, detail = "") {
   if (!ok) failures++;
 }
 
+/** The text a visitor can read: no scripts, styles or tags. */
+const visible = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
+
+async function page(path: string) {
+  const res = await fetch(`${base}${path}`);
+  return { status: res.status, html: await res.text() };
+}
+
 async function main() {
-  const res = await fetch(`${base}/`);
-  const html = await res.text();
-  check("home responds 200", res.status === 200, String(res.status));
+  const { status, html } = await page("/");
+  check("home responds 200", status === 200, String(status));
   check("title present", html.includes("Meelis Mikiver"));
-  // The hero role decrypts client-side (components/encrypted-text.tsx);
-  // the server HTML must still carry the real words for crawlers.
   const h1 = html.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "";
   check("hero h1 has the real role text", h1.includes("Full-Stack AI Engineer"));
-  for (const anchor of ['id="activity"', 'id="work"', 'id="stack"', 'id="contact"']) {
+  for (const anchor of ['id="activity"', 'id="work"', 'id="method"', 'id="stack"', 'id="contact"']) {
     check(`section ${anchor}`, html.includes(anchor));
   }
-  const rects = html.match(/<rect /g)?.length ?? 0;
-  check("heatmap has a year of cells", rects >= 300, `${rects} rects`);
-  const cards = html.match(/<article/g)?.length ?? 0;
-  check("eight project cards", cards === 8, `${cards} articles`);
+  // One square per day, drawn as "M x y h v h z" runs in a few paths.
+  const calendar = html.match(/class="calendar-cells"[\s\S]*?<\/g>/g)?.join("") ?? "";
+  const cells = calendar.match(/M/g)?.length ?? 0;
+  check("heatmap has a year of cells", cells >= 360, `${cells} cells`);
+  const products = html.match(/<article/g)?.length ?? 0;
+  check("eight products", products === 8, `${products} articles`);
+  check("every link into the page lands", (html.match(/href="#([a-z0-9-]+)"/g) ?? []).every((link) => html.includes(`id="${link.slice(7, -1)}"`)));
   check("JSON-LD person", html.includes('"@type":"Person"'));
   check("OG image tag", html.includes("/og.png"));
-  check("no em dashes in page text", !html.includes("—"));
+  check("no em or en dashes in page text", !/[\u2013\u2014]/.test(visible(html)));
+
+  const brief = await page("/brief");
+  check("brief lists the products", brief.status === 200 && brief.html.includes("Mars Rally Championship") && brief.html.includes("Ilusalong24"), String(brief.status));
+  check("no em or en dashes in the brief", !/[\u2013\u2014]/.test(visible(brief.html)));
 
   const robots = await fetch(`${base}/robots.txt`);
   check("robots.txt", robots.status === 200);
-  const sitemap = await fetch(`${base}/sitemap.xml`);
-  check("sitemap.xml", sitemap.status === 200);
+  const sitemap = await page("/sitemap.xml");
+  check("sitemap.xml", sitemap.status === 200 && sitemap.html.includes("/brief"));
   const og = await fetch(`${base}/og.png`);
   check("og.png", og.status === 200 && (og.headers.get("content-type") ?? "").includes("png"));
 
-  // Contact endpoint: malformed body answers 400; GET is 405. Never sends.
+  // Contact endpoint: malformed body answers 400; GET is 405; the same form
+  // without JavaScript is answered by a page. Never sends.
   const bad = await fetch(`${base}/api/contact`, { method: "POST", body: "not json" });
   check("contact rejects malformed body", bad.status === 400, String(bad.status));
   const get = await fetch(`${base}/api/contact`);
   check("contact refuses GET", get.status === 405, String(get.status));
+  const plain = await fetch(`${base}/api/contact`, { method: "POST", body: new URLSearchParams({ name: "", email: "", message: "" }), redirect: "manual" });
+  const answer = plain.headers.get("location") ?? "";
+  check("contact answers a plain form with a page", plain.status === 303 && answer.endsWith("/contact/check"), `${plain.status} ${answer}`);
+  check("that page exists", (await page("/contact/check")).status === 200);
+
+  const lost = await page("/no-such-page");
+  check("an address with nothing on it says so, and leads back", lost.status === 404 && visible(lost.html).includes("Nothing was built") && lost.html.includes('href="/"'), String(lost.status));
 
   if (failures > 0) {
     console.error(`\n${failures} smoke check(s) failed`);

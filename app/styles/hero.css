@@ -1,0 +1,542 @@
+/* --base is how far down the horizon sits: the name stands on it, as large
+   as fits above it, and the camera is aimed so the city's ground does too.
+   --under is what the copy below it needs. */
+.hero {
+  --height: clamp(41.5rem, 100svh, 110rem);
+  --under: 32.25rem;
+  --base: min(var(--height) * 0.47, var(--height) - var(--under));
+  --sky: 5.25rem;
+  --name: min((100vw - 2 * var(--gutter)) / 2.74, (var(--base) - var(--sky)) / 1.52);
+  position: relative;
+  display: flex;
+  height: var(--height);
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--gutter) clamp(1.25rem, 4svh, 2.75rem);
+  background:
+    radial-gradient(60% 34% at 62% var(--base), rgb(103 224 244 / 0.16), transparent 70%),
+    radial-gradient(120% 60% at 50% var(--base), rgb(59 110 150 / 0.2), transparent 75%),
+    linear-gradient(to bottom, transparent calc(var(--base) - 4%), rgb(9 13 22 / 0.8) calc(var(--base) + 3%), var(--bg) 88%);
+}
+
+.hero-name {
+  position: absolute;
+  bottom: calc(100% - var(--base));
+  left: var(--gutter);
+  z-index: 0;
+  display: block;
+  width: max-content;
+  transform-origin: 50% 100%;
+}
+
+.world[data-live="full"] .hero-name {
+  position: fixed;
+  bottom: auto; /* top comes from the camera (components/skyline/skyline.tsx) */
+  will-change: transform;
+}
+
+/* 2.74 is the advance of the longer line, in em. */
+.name-type {
+  display: block;
+  margin-left: -0.048em; /* its first stem stands over the text's */
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--name);
+  letter-spacing: -0.012em;
+  line-height: 0.76;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.name-type [data-k] {
+  font-variation-settings: "wdth" var(--w, 70);
+}
+
+/* Lit from above, sinking into the haze at street level. */
+.name-word {
+  position: relative;
+  display: block;
+  background: linear-gradient(to top, #4f8296, #b9cfdc 26%, var(--ink) 58%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* The name's reflection in the wet floor. */
+.name-word::after {
+  content: attr(data-word) / "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  font-variation-settings: "wdth" 70;
+  transform: scaleY(-1);
+  -webkit-text-fill-color: var(--accent);
+  opacity: 0.12;
+  filter: blur(3px);
+  mask-image: linear-gradient(to top, #000, transparent 85%);
+}
+
+.name-type > span:first-child .name-word::after {
+  display: none;
+}
+
+/* The 3D floor lies over it and takes most of it back. */
+.world[data-live] .name-word::after {
+  opacity: 0.34;
+}
+
+/* The SVG stand-in for the city: no JS, no WebGL, or a script that does
+   not come. Otherwise the 3D towers rise from an empty horizon. */
+.hero-silhouette {
+  position: absolute;
+  bottom: calc(100% - var(--base));
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: 11%;
+  color: #0c1a26;
+  transition: opacity 0.5s;
+}
+
+@media (scripting: enabled) {
+  .world:not([data-flat]) .hero-silhouette {
+    animation: stand-in 0.6s 3s backwards;
+  }
+}
+
+@keyframes stand-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.world[data-live] .hero-silhouette {
+  opacity: 0;
+  animation: none;
+}
+
+.hero-copy {
+  display: grid;
+  gap: clamp(1rem, 2.6svh, 1.75rem);
+}
+
+.hero-role {
+  display: block;
+  font-size: min(5vw, 1.25rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.hero-pitch {
+  max-width: 43rem;
+  margin-top: 0.625rem;
+  color: #b3bfcf;
+  font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.hero-proof {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1.25rem;
+  border-top: 1px solid var(--line-strong);
+  padding-top: 0.875rem;
+}
+
+.hero-proof > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.hero-proof dt {
+  color: var(--muted);
+  font-size: var(--small);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.hero-proof dd {
+  font-size: 1.875rem;
+}
+
+.hero-brief {
+  display: none;
+}
+
+/* On a phone it is the last thing in the first window, where the thumb is. */
+.hero-caption {
+  margin-top: 0.875rem;
+  color: #b3bfcf;
+  font-size: var(--note);
+  line-height: 1.45;
+}
+
+.hero-caption a {
+  padding-block: 0.75rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* The way in: an arrow that keeps pointing down. */
+.hero-caption a::after {
+  content: "\2193" / "";
+  display: inline-block;
+  margin-left: 0.375rem;
+  color: var(--accent);
+  animation: nudge 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation-play-state: var(--play, running);
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-caption a::after {
+    animation: none;
+  }
+}
+
+:root:is([data-motion="paused"], [data-away]) {
+  --play: paused;
+}
+
+/* Narrow phones: the words run a line longer. */
+@media (max-width: 24rem) {
+  .hero {
+    --under: 33.75rem;
+  }
+
+  .hero-caption {
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 24rem) and (max-height: 48rem) {
+  .hero {
+    --under: 30.25rem;
+  }
+
+  .hero-label {
+    display: none;
+  }
+
+  .hero-brief {
+    display: inline;
+  }
+}
+
+/* A phone with its browser's bars out: number and label share a line. */
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .hero {
+    --under: 26.25rem;
+  }
+
+  .hero-proof {
+    gap: 0.625rem 0.75rem;
+  }
+
+  .hero-label {
+    display: none;
+  }
+
+  .hero-brief {
+    display: inline;
+  }
+
+  .hero-proof > div {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .hero-proof dd {
+    font-size: 1.625rem;
+  }
+}
+
+/* A small one has room for two of the four. */
+@media (max-width: 24rem) and (max-height: 46rem) {
+  .hero {
+    --height: clamp(39rem, 100svh, 110rem);
+    --under: 23.75rem;
+  }
+
+  .hero-proof {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 8fr);
+  }
+
+  .hero-proof > :is(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+}
+
+@media (max-width: 22rem) {
+  .hero {
+    --height: clamp(44rem, 100svh, 110rem);
+    --under: 31.5rem;
+  }
+}
+
+/* Tablets held upright: room enough for the words to speak up. */
+@media (min-width: 40rem) {
+  .hero {
+    --sky: 8rem;
+    --under: 25rem;
+    --base: min(var(--height) * 0.51, var(--height) - var(--under));
+  }
+
+  .hero-role {
+    font-size: clamp(1.75rem, 4.4vw, 2.625rem);
+  }
+
+  .hero-pitch {
+    max-width: 41rem;
+    font-size: 1.1875rem;
+  }
+
+  .hero-proof {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 1.25rem;
+  }
+
+  .hero-proof dd {
+    font-size: 2.75rem;
+  }
+
+  .hero-caption {
+    position: absolute;
+    top: 5rem;
+    left: var(--gutter);
+    max-width: 22rem;
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+  .hero-silhouette {
+    height: 24%;
+  }
+
+  .hero-role {
+    font-size: clamp(1.5rem, 1.9vw, 1.75rem);
+  }
+
+  .hero-pitch {
+    max-width: 44em;
+    font-size: clamp(1rem, 1.2vw, 1.0625rem);
+  }
+
+  .hero {
+    --height: clamp(38rem, 100svh, 110rem);
+    --base: calc(var(--height) * 0.62);
+    --name: min(60vw / 2.74, (var(--base) - 5rem) / 1.52);
+  }
+
+  .hero-copy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 4rem;
+  }
+
+  .hero-proof {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 1.125rem;
+  }
+
+  .hero-proof > div {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.875rem;
+  }
+
+  .hero-proof dt {
+    max-width: 13rem;
+    font-size: var(--note);
+  }
+
+  .hero-proof dd {
+    font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  }
+
+  /* Each as wide as its two lines, so that the gaps between them are the same. */
+  @media (min-width: 80rem) {
+    .hero-proof {
+      grid-template-columns: repeat(4, auto);
+      justify-content: space-between;
+    }
+
+    .hero-proof dt {
+      max-width: none;
+    }
+
+    .hero-label > span {
+      display: block;
+      white-space: nowrap;
+    }
+  }
+
+  .hero-caption {
+    top: 6.5rem;
+    right: var(--gutter);
+    left: auto;
+    max-width: 18rem;
+    font-size: 1rem;
+    text-align: right;
+  }
+}
+
+/* Small, and wider than high: the name on one half of the sky, the city on
+   the other, and the buttons beside the words, all above the fold. */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (min-aspect-ratio: 13/10) {
+  .hero {
+    --height: max(100svh, 33rem);
+    --base: calc(var(--height) * 0.55);
+    --name: min(42vw / 2.74, (var(--base) - 5rem) / 1.52);
+  }
+
+  .hero-copy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 2.5rem;
+    row-gap: 1.25rem;
+  }
+
+  .hero-role {
+    font-size: 1.25rem;
+  }
+
+  .hero-pitch {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .hero-proof {
+    grid-column: 1 / -1;
+    padding-top: 0.875rem;
+  }
+
+  .hero-proof dd {
+    font-size: 1.75rem;
+  }
+
+  /* In the sky between the name and the towers. */
+  .hero-caption {
+    top: 5.25rem;
+    left: 42%;
+    max-width: 11.5rem;
+    font-size: var(--small);
+  }
+}
+
+/* A phone held sideways has no height for the numbers: they wait below. */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 29.99rem) {
+  .hero {
+    --height: calc(100svh + 6.5rem);
+    --base: 60svh;
+    justify-content: flex-start;
+    padding-top: calc(var(--base) + 1.125rem);
+  }
+}
+
+/* The hero's copy steps aside at once when the camera sets off: gone
+   where it stood, like every other section's. */
+@supports (animation-timeline: scroll()) {
+  .world[data-live="full"] .hero .front {
+    animation: hero-out linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0svh 26svh;
+  }
+
+  .world[data-live="full"] .hero-copy:has(:focus-visible) .front,
+  .world[data-live="full"] .hero-caption:has(:focus-visible) {
+    animation: none;
+  }
+}
+
+@keyframes hero-out {
+  to {
+    opacity: 0;
+    transform: translateY(24svh);
+    pointer-events: none;
+  }
+}
+
+/* Falling drops (components/falling-drops.tsx). Each streak is a 1px
+   gradient line with a glowing head; only transform and opacity animate,
+   so the layer stays on the compositor. Where the 3D city runs, its own
+   rain takes over. */
+.drops {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+
+.world[data-live="full"] .drops {
+  opacity: 0;
+}
+
+.drop {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: 1px;
+  height: var(--h);
+  opacity: 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) var(--o), transparent));
+  animation: drop-fall var(--d) linear var(--t) infinite;
+  animation-play-state: var(--play, running);
+}
+
+.drop::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) var(--o), transparent);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+@keyframes drop-fall {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drops {
+    display: none;
+  }
+}

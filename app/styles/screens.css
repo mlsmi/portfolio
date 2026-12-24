@@ -1,0 +1,216 @@
+/* The part of the picture that shows, and its shape (components/screen.tsx). */
+.screen-figure {
+  --x: var(--crop-x, 0);
+  --y: var(--crop-y, 0);
+  --w: var(--crop-w, 1);
+  --ratio: var(--crop-ratio, 0.625);
+  position: relative;
+}
+
+@media (max-width: 63.99rem), (max-aspect-ratio: 1/1) {
+  .screen-figure {
+    --x: var(--tall-x, var(--crop-x, 0));
+    --y: var(--tall-y, var(--crop-y, 0));
+    --w: var(--tall-w, var(--crop-w, 1));
+    --ratio: var(--tall-ratio, var(--crop-ratio, 0.625));
+  }
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 1 / var(--ratio);
+  overflow: hidden;
+  background: #050912;
+}
+
+.screen img {
+  position: absolute;
+  left: calc(var(--x) / var(--w) * -100%);
+  width: calc(100% / var(--w));
+  max-width: none;
+  height: auto;
+  transform: translateY(calc(var(--y) * -100%));
+  filter: brightness(var(--gain, 1));
+}
+
+.dial-figure {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 62%;
+}
+
+.screen-note {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+/* On a phone the dial is too small for what it counts to be read in it. */
+@media (min-width: 48rem) {
+  .screen-scale {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .dial-label {
+    display: none;
+  }
+}
+
+/* In the city it is a plate at the foot of the screen. */
+.world[data-live="full"] .screen-note {
+  display: none;
+}
+
+.screen-date {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(calc(var(--tall, 0px) + 0.625rem));
+  color: #b9c4d3;
+  font-size: var(--small);
+  line-height: 1.4;
+  text-shadow: 0 0 0.375rem var(--bg);
+  white-space: nowrap;
+}
+
+.world:not([data-live="full"]) .screen-date {
+  display: none;
+}
+
+/* The same picture stands in the city, exactly here. */
+.world[data-live="full"] .screen > * {
+  opacity: 0;
+}
+
+.world[data-live="full"] .screen {
+  background: none;
+}
+
+/* Over all of the picture, or of the screen in the city (components/skyline/words.ts). */
+.screen-link {
+  position: absolute;
+  inset: 0;
+}
+
+.world[data-live="full"] .screen-link {
+  pointer-events: auto;
+}
+
+/* The game being played says more than any picture of it. */
+.screen-plays {
+  position: absolute;
+  top: 0;
+  left: clamp(0.75rem, 4%, 1.75rem);
+  transform: translateY(calc(var(--tall, 0px) - 100% - 1.5rem));
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(5 7 13 / 0.86);
+  padding-right: 1.125rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 0.2s;
+}
+
+.screen-plays svg {
+  width: 3.25rem;
+  height: 3.25rem;
+  box-sizing: border-box;
+  background: var(--accent);
+  padding: 1.125rem 1.125rem 1.125rem 1.25rem;
+  fill: var(--bg);
+}
+
+.screen-link:hover .screen-plays {
+  border-color: var(--accent);
+}
+
+/* Where it leads, for a pointer resting on it. */
+@media (hover: hover) {
+  .screen-link[data-host]::after {
+    position: absolute;
+    right: 0;
+    bottom: -1.375rem;
+    border: 1px solid var(--accent);
+    background: rgb(5 7 13 / 0.94);
+    padding: 0.5rem 0.875rem;
+    color: var(--accent);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    content: attr(data-host) " \2197";
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+  }
+
+  .screen-link[data-host]:hover::after {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Side by side in the window during a flight, only the one that holds. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
+    .world[data-live="full"] .screen-link {
+      animation:
+        reach-in linear both,
+        reach-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 86% entry 98%,
+        exit 0% exit 6%;
+    }
+
+    /* What the picture has been passed by is told while that is large. */
+    .world[data-live="full"] .stop[data-acts] .screen-date {
+      animation:
+        plays-in linear both,
+        plays-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 90% entry 99%,
+        contain 32% contain 42%;
+    }
+
+    .world[data-live="full"] .screen-plays {
+      animation:
+        plays-in linear both,
+        plays-out linear forwards;
+      animation-timeline: --beat, --beat;
+      animation-range:
+        entry 90% entry 99%,
+        exit 0% exit 5%;
+    }
+  }
+}
+
+@keyframes plays-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plays-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes reach-in {
+  from {
+    pointer-events: none;
+  }
+}
+
+@keyframes reach-out {
+  to {
+    pointer-events: none;
+  }
+}

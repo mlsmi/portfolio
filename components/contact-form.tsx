@@ -1,154 +1,185 @@
 "use client";
 
-import { useState } from "react";
+import { NewTab } from "@/components/arrows";
+import { useRef, useState } from "react";
 
+import { type Field, type FieldErrors, LIMITS, validate } from "@/lib/contact/validate";
+import { setPlot } from "@/lib/plot";
 import { SITE } from "@/lib/site-config";
 
-type Status = "idle" | "submitting" | "sent" | "error";
+type Status = "idle" | "sending" | "sent" | "error";
 
-const INPUT =
-  "w-full border border-line-strong bg-bg/60 px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none";
+const FIELDS: Array<{ name: Field; label: string; type?: string; rows?: number; help?: string }> = [
+  { name: "name", label: "Name", type: "text" },
+  { name: "email", label: "Email", type: "email" },
+  { name: "message", label: "The role or the project", rows: 4, help: "A link to the job description is enough." },
+];
 
+const FAILED = "It did not go through. Please reach me here instead:";
+const NOTES: Record<number, string> = {
+  429: "That was many messages in a short time. Wait a few minutes and try again.",
+  503: "The form is not connected to my inbox yet. Please reach me here instead:",
+};
+
+/**
+ * Without JS this is an ordinary form post, answered by a page
+ * (app/contact/[outcome]). With it, the same rules run here first, focus
+ * goes to the first field that needs something, and the outcome is said
+ * where the form was.
+ */
 export function ContactForm() {
+  const form = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<Status>("idle");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [errorNote, setErrorNote] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [note, setNote] = useState<string | null>(null);
+
+  const refuse = (found: FieldErrors) => {
+    setStatus("error");
+    setErrors(found);
+    setNote(null);
+    const first = FIELDS.find((f) => found[f.name]);
+    if (first) form.current?.querySelector<HTMLElement>(`[name="${first.name}"]`)?.focus();
+  };
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    setStatus("submitting");
-    setFieldErrors({});
-    setErrorNote(null);
-
-    let res: Response;
-    try {
-      res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: data.get("name"),
-          email: data.get("email"),
-          message: data.get("message"),
-          company: data.get("company"),
-        }),
-      });
-    } catch {
-      setStatus("error");
-      setErrorNote("Transmission failed. Reach me through the links on this page instead.");
+    if (status === "sending") return;
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const checked = validate(data);
+    if (!checked.values) {
+      refuse(checked.errors);
       return;
     }
-
-    if (res.ok) {
+    setStatus("sending");
+    setErrors({});
+    setNote(null);
+    const res = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+      // Longer than the server waits for the mail service: the answer is its own then.
+      signal: AbortSignal.timeout(12000),
+    }).catch(() => null);
+    if (res?.ok) {
       setStatus("sent");
-      form.reset();
+      setPlot({ sent: true });
       return;
+    }
+    if (res?.status === 400) {
+      const body = (await res.json().catch(() => ({}))) as { errors?: FieldErrors };
+      if (body.errors && Object.keys(body.errors).length > 0) {
+        refuse(body.errors);
+        return;
+      }
     }
     setStatus("error");
-    if (res.status === 503) {
-      setErrorNote("The contact relay is not configured yet. Reach me on LinkedIn or GitHub instead.");
-    } else if (res.status === 429) {
-      setErrorNote("Too many messages in a short time. Wait a few minutes and try again.");
-    } else if (res.status === 400) {
-      try {
-        const body = (await res.json()) as { errors?: Record<string, string> };
-        setFieldErrors(body.errors ?? {});
-        setErrorNote("Check the highlighted fields.");
-      } catch {
-        setErrorNote("That didn't go through. Check the fields and try again.");
-      }
-    } else {
-      setErrorNote("Transmission failed. Reach me through the links on this page instead.");
-    }
+    setNote(NOTES[res?.status ?? 0] ?? FAILED);
   }
+
+  /** How many fields hold something that could be sent. */
+  const count = () => {
+    if (!form.current) return;
+    const checked = validate(Object.fromEntries(new FormData(form.current)));
+    const floors = checked.values ? FIELDS.length : FIELDS.length - FIELDS.filter((f) => checked.errors[f.name]).length;
+    form.current.dataset.floors = String(floors);
+    setPlot({ floors });
+  };
 
   if (status === "sent") {
     return (
-      <div role="status">
-        <p className="nums flex items-center gap-3 text-sm text-accent">
-          <span aria-hidden className="flex size-7 items-center justify-center border border-accent/40">
-            <svg viewBox="0 0 24 24" className="send-check size-4">
-              <path
-                d="M5 12.5l4.5 4.5L19 7.5"
-                pathLength={1}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="square"
-              />
-            </svg>
-          </span>
-          Message received.
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Thanks for reaching out. I read everything and reply to real inquiries,
-          usually within a day.
-        </p>
+      <div className="form form-sent" role="status" tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })}>
+        <svg aria-hidden viewBox="0 0 24 24" className="send-check">
+          <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
+        </svg>
+        <p className="display">Message received</p>
+        <p>Thank you for writing. I read everything and reply to real inquiries, usually within a day.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="contact-name" className="mb-1.5 block text-sm text-muted">
-            Name
-          </label>
-          <input id="contact-name" name="name" type="text" autoComplete="name" required className={INPUT} />
-          {fieldErrors.name ? <p className="mt-1.5 text-xs text-error">{fieldErrors.name}</p> : null}
-        </div>
-        <div>
-          <label htmlFor="contact-email" className="mb-1.5 block text-sm text-muted">
-            Email
-          </label>
-          <input id="contact-email" name="email" type="email" autoComplete="email" required className={INPUT} />
-          {fieldErrors.email ? <p className="mt-1.5 text-xs text-error">{fieldErrors.email}</p> : null}
-        </div>
-      </div>
+    <form ref={form} action="/api/contact" method="post" onSubmit={onSubmit} onInput={count} noValidate className="form">
+      {FIELDS.map((field) => {
+        const error = errors[field.name];
+        const shared = {
+          id: `contact-${field.name}`,
+          name: field.name,
+          required: true,
+          maxLength: LIMITS[field.name],
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? `contact-${field.name}-error` : field.help ? `contact-${field.name}-help` : undefined,
+          onChange: error ? () => setErrors((found) => ({ ...found, [field.name]: undefined })) : undefined,
+        };
+        return (
+          <div key={field.name} className="field" data-field={field.name}>
+            <label htmlFor={shared.id}>{field.label}</label>
+            {field.help ? (
+              <p id={`contact-${field.name}-help`} className="field-help">
+                {field.help}
+              </p>
+            ) : null}
+            {field.rows ? <textarea {...shared} rows={field.rows} /> : <input {...shared} type={field.type} autoComplete={field.name} />}
+            {error ? (
+              <p id={`contact-${field.name}-error`} className="field-error">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
       {/* Honeypot: visually hidden, not display:none, so naive bots still fill it. */}
       <div aria-hidden className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
         <label htmlFor="contact-company">Company</label>
         <input id="contact-company" name="company" type="text" tabIndex={-1} autoComplete="off" />
       </div>
-      <div className="mt-4">
-        <label htmlFor="contact-message" className="mb-1.5 block text-sm text-muted">
-          Message
-        </label>
-        <textarea id="contact-message" name="message" rows={5} required className={INPUT} />
-        {fieldErrors.message ? <p className="mt-1.5 text-xs text-error">{fieldErrors.message}</p> : null}
-      </div>
-      {errorNote ? (
-        <p className="mt-4 text-sm text-error" role="alert">
-          {errorNote}{" "}
-          {errorNote.includes("GitHub") ? (
-            <span className="text-muted">
-              <a className="underline hover:text-ink" href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>
-              {" / "}
-              <a className="underline hover:text-ink" href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer">
-                LinkedIn
-              </a>
-            </span>
+      <div className="form-foot">
+        <button type="submit" aria-disabled={status === "sending"} className="button button-solid button-large">
+          {status === "sending" ? (
+            <svg aria-hidden viewBox="0 0 24 24" className="send-spinner">
+              <path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" strokeWidth="2.5" />
+            </svg>
           ) : null}
+          {status === "sending" ? "Sending" : "Send message"}
+        </button>
+        {/* The city is out of sight on a phone by now, so the tower goes up here too. */}
+        <span aria-hidden className="form-tower">
+          {FIELDS.map((field) => (
+            <i key={field.name} />
+          ))}
+        </span>
+        <p role="status" className="form-note">
+          {note ? (
+            <>
+              {note}{" "}
+              {note.endsWith(":") ? (
+                <>
+                  {SITE.email ? (
+                    <>
+                      <a href={`mailto:${SITE.email}`} className="link">
+                        {SITE.email}
+                      </a>
+                      ,{" "}
+                    </>
+                  ) : null}
+                  <a href={SITE.linkedinUrl} target="_blank" rel="noopener noreferrer" className="link">
+                    LinkedIn
+                    <NewTab />
+                  </a>{" "}
+                  or{" "}
+                  <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" className="link">
+                    GitHub
+                    <NewTab />
+                  </a>
+                </>
+              ) : null}
+            </>
+          ) : Object.values(errors).some(Boolean) ? (
+            "Something is missing above."
+          ) : (
+            "I reply to real inquiries, usually within a day."
+          )}
         </p>
-      ) : null}
-      <button
-        type="submit"
-        disabled={status === "submitting"}
-        className="mt-6 inline-flex items-center gap-2.5 bg-accent px-7 py-3.5 text-base font-semibold text-on-accent transition-[background-color,scale] hover:bg-ink active:scale-[0.98] disabled:opacity-80"
-      >
-        {/* Stateful Button (adapted from Aceternity UI): a spinner while the
-            request is out; success swaps the form for a drawn check. */}
-        {status === "submitting" ? (
-          <svg aria-hidden viewBox="0 0 24 24" className="send-spinner">
-            <path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" strokeWidth="2.5" />
-          </svg>
-        ) : null}
-        {status === "submitting" ? "Sending" : "Send message"}
-      </button>
+      </div>
     </form>
   );
 }

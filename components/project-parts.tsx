@@ -1,62 +1,135 @@
+import { Out } from "@/components/arrows";
+import { Sheet } from "@/components/sheet";
+import { longDate, monthYear } from "@/lib/github/calendar";
 import type { ShownProject } from "@/lib/live";
+import { NOTES } from "@/lib/notes";
 
-/** Pieces shared by the lead stages and the project cards. */
+/** What a stop, the brief and the sheets say about a product. */
 
 export function host(url: string): string {
   return new URL(url).host.replace(/^www\./, "");
 }
 
-/** The "Label" of a "Label: detail" highlight, or null when it has none. */
-export function labelOf(text: string): string | null {
-  const i = text.indexOf(": ");
-  return i > 0 && i <= 48 ? text.slice(0, i) : null;
+/** Who made it, and since when. */
+export function roleOf(project: ShownProject): string {
+  if (project.since && project.again) return `Built solo in ${monthYear(project.since)}, again since ${monthYear(project.again)}`;
+  const role = project.role ?? "Built solo, end to end";
+  return project.since ? `${role}, since ${monthYear(project.since)}` : role;
 }
 
-/** "Label: detail" highlights get the label in ink so long lists scan. */
-export function Highlight({ text }: { text: string }) {
-  const label = labelOf(text);
-  if (!label) return <>{text}</>;
+/** "Label: detail" with its label on a line of its own, so long lists scan. */
+function Highlight({ text }: { text: string }) {
+  const i = text.indexOf(": ");
+  const [label, detail] = i > 0 && i <= 48 ? [text.slice(0, i), text.slice(i + 2)] : [null, text];
   return (
     <>
-      <span className="text-ink">{label}:</span> {text.slice(label.length + 2)}
+      {label ? <b>{label}</b> : null}
+      {`${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`}
     </>
   );
 }
 
-export function Metrics({ project, large }: { project: ShownProject; large?: boolean }) {
+export function Metrics({ project }: { project: ShownProject }) {
   return (
-    <dl className={large ? "space-y-4" : "space-y-3"}>
+    <dl className="metrics">
       {project.metrics.map((metric) => (
-        <div
-          key={metric.label}
-          className={`grid items-baseline gap-x-4 ${large ? "grid-cols-[7.25rem_1fr]" : "grid-cols-[5.5rem_1fr]"}`}
-        >
-          <dt className="sr-only">{metric.label}</dt>
-          <dd className={`display text-ink ${large ? "text-[2.375rem]" : "text-[1.75rem]"}`}>{metric.value}</dd>
-          <dd className="text-sm leading-snug text-muted">{metric.label}</dd>
+        <div key={metric.label}>
+          <dt>{metric.label}</dt>
+          <dd className="display">{metric.value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-export function Receipts({ project }: { project: ShownProject }) {
+export function Story({ project }: { project: ShownProject }) {
   return (
-    <p className="nums text-xs text-ink">
-      {project.contributions.commits.toLocaleString("en-US")} commits ·{" "}
-      {project.contributions.prs.toLocaleString("en-US")} PRs
-    </p>
+    <dl className="story">
+      {project.story.map((row) => (
+        <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>{row.text}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-export function TechList({ project }: { project: ShownProject }) {
+export function Visit({ project }: { project: ShownProject }) {
+  if (!project.url) return null;
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Technology">
-      {project.stack.map((tech) => (
-        <li key={tech} className="font-mono text-xs text-muted">
-          {tech}
-        </li>
+    <a href={project.url} target="_blank" rel="noopener noreferrer" className="button button-solid">
+      {project.visit ?? (
+        <span>
+          <span className="visit-word">Visit </span>
+          {host(project.url)}
+        </span>
+      )}
+      {project.adults ? <span className="adults">18+</span> : null}
+      <Out />
+    </a>
+  );
+}
+
+/**
+ * Everything else about a product, on a sheet over the page: its story
+ * too, of which the page has told a line.
+ */
+export function Details({ project }: { project: ShownProject }) {
+  const { decisions, does } = NOTES[project.slug] ?? {};
+  return (
+    <Sheet id={`${project.slug}-details`} title={project.name} opener="All details" openerLabel={`All details: ${project.name}`}>
+      <dl className="sheet-facts">
+        <div>
+          <dt>My role</dt>
+          <dd>{roleOf(project)}</dd>
+        </div>
+        <div>
+          <dt>{project.repo ? "The repository" : "My own commits"}</dt>
+          <dd>
+            {project.contributions.commits.toLocaleString("en-US")} commits, {project.contributions.prs.toLocaleString("en-US")} pull requests
+          </dd>
+        </div>
+        <div>
+          <dt>Runs on</dt>
+          <dd>{project.stack.map((name) => name.replaceAll(" ", "\u00a0")).join(", ")}</dd>
+        </div>
+        {project.picture ? (
+          <div>
+            <dt>Picture from</dt>
+            <dd>{longDate(project.picture.taken)}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <section className="sheet-part">
+        <h4 className="display">The story</h4>
+        <Story project={project} />
+      </section>
+      {decisions ? (
+        <section className="sheet-part">
+          <h4 className="display">Decisions along the way</h4>
+          <ul>
+            {decisions.map(({ title, text }) => (
+              <li key={title}>
+                <b>{title}</b>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {does?.map(({ name, items }) => (
+        <section key={name} className="sheet-part">
+          <h4 className="display">{name}</h4>
+          <ul>
+            {items.map((text) => (
+              <li key={text}>
+                <Highlight text={text} />
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </Sheet>
   );
 }

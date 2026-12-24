@@ -1,0 +1,32 @@
+/* Forced colours: the reader's own replace the page's, and the browser lays
+   a ground of theirs behind every line of text, also over the city. What
+   speaks by its colour alone keeps it, and what is chosen gets a ring. */
+@media (forced-colors: active) {
+  .legend i,
+  .enemies i,
+  .vanished i,
+  .comeback li::before,
+  .comeback li::after,
+  .kinds > div::before,
+  .site-plate::after {
+    forced-color-adjust: none;
+  }
+
+  /* No ground behind the name: its lines are closer than a ground is high, and the lower one would cover the upper. */
+  .name-type,
+  .name-type * {
+    forced-color-adjust: none;
+    background: none;
+    -webkit-text-fill-color: CanvasText;
+  }
+
+  .calendar text {
+    fill: CanvasText;
+  }
+
+  button[aria-pressed="true"]:not(:focus-visible),
+  .site-links a[aria-current]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

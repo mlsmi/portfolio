@@ -7,15 +7,52 @@ import type { LiveKey } from "@/lib/live/keys";
  */
 export type ProjectMetric = { label: string; value?: string; live?: LiveKey };
 
+/**
+ * The picture a project is shown with, in public/projects/<slug>.webp. To
+ * replace one, overwrite that file and update this line: its size, the day
+ * it was taken and, if only a part should show, `crop` as fractions of the
+ * picture: x, y, width, height. The screen takes the shape of that part.
+ * `tall` is a smaller part for phones, where the other would be too small
+ * to read. `gain` brightens a dark one (1 leaves it as it is). `dated` is a
+ * count that can be read in it: the page then says what it was that day,
+ * and what it is now. `glow` is the colour it lights the city in, taken from the
+ * picture, where its average says little of that: a dark page with one
+ * strong colour.
+ */
+export type Crop = [x: number, y: number, width: number, height: number];
+export type Picture = {
+  width: number;
+  height: number;
+  taken: string;
+  crop?: Crop;
+  tall?: Crop;
+  gain?: number;
+  dated?: string;
+  glow?: string;
+};
+
 export type Project = {
   slug: string;
   name: string;
+  /** For where there is little room, if the name is long. */
+  short?: string;
+  /** Two or three words for the index. */
+  kind: string;
   /** One-line pitch under the name. */
   pitch: string;
+  /** The same for the brief (app/brief), where the page's drawing is missing. */
+  brief?: string;
   /** Live site; null for internal systems. */
   url: string | null;
-  /** 2-3 headline metrics, mono value + short label. */
+  /** What its button says, instead of "Visit" and the address. */
+  visit?: string;
+  /** 2-3 headline metrics, value + short label. */
   metrics: ProjectMetric[];
+  /** The one engineering story worth telling, for the details; `{key}` tokens fill in like the metrics'. */
+  story: Array<{ label: string; text: string }>;
+  /** What it is remembered for, in a line to be set large, and what is behind that. The whole story is with the details. */
+  lead?: { says: string; then: string };
+  /** What it runs on, by its repository's own dependencies. The wall of the stack section ranks by it. */
   stack: string[];
   /** The owner's own commits (default branch) and PRs opened: the snapshot lib/live refreshes. */
   contributions: { commits: number; prs: number };
@@ -23,17 +60,23 @@ export type Project = {
   repo?: string;
   /** Set for team projects, shown under the name; absent means solo. */
   role?: string;
-  /** Natural image size when not 1600x1000. */
-  imageSize?: { width: number; height: number };
-  /** Optional capability list under the metrics, for integration depth. */
-  highlights?: string[];
-  /** Lead projects get a full-screen stage (components/project-stage.tsx). */
-  lead?: boolean;
-  /** Internal systems have no screenshot: their size, drawn to count (components/admin-schematic.tsx). */
+  /** The month of its repository's first commit (GitHub, read 2026-12-23). */
+  since?: string;
+  /** The month it was built up again from nothing. */
+  again?: string;
+  /** Its site is for adults, which its button says before anyone opens it at work. */
+  adults?: true;
+  /** Absent for internal systems, which are drawn instead (`scale`). */
+  picture?: Picture;
+  /** Internal systems have no picture: their size, drawn to count (lib/dial.ts). */
   scale?: { pages: number; routes: number; crons: number };
-  /** Gameplay video: click-to-play YouTube embed over the screenshot. */
+  /** Gameplay video, played on click, on the product's screen too (components/trailer.tsx). */
   youtubeId?: string;
 };
+
+export function videoUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${youtubeId}`;
+}
 
 export function projectImage(slug: string): string {
   return `/projects/${slug}.webp`;
@@ -56,180 +99,328 @@ export const PROJECTS: Project[] = [
   {
     slug: "marsrally",
     name: "Mars Rally Championship",
+    short: "Mars Rally",
+    kind: "3D game",
     pitch:
-      "Browser rally racing on Mars: deterministic physics, online multiplayer, server-verified leaderboards and rover upgrades.",
+      "Browser rally racing on Mars: deterministic physics, online races for eight, rover upgrades and leaderboards the server checks.",
     url: "https://marsrallychampionship.com",
+    visit: "Play the game",
     metrics: [
-      { value: "60 Hz", label: "deterministic physics, every run re-simulated server-side" },
-      { value: "24", label: "leaderboards: 6 stages, each forward, reversed, storm and reversed storm" },
-      { value: "8", label: "players per online race, with spectators and chat" },
+      { value: "60 Hz", label: "physics, the same in browser and server" },
+      { value: "916", label: "runs driven again when a rule changed" },
+      { value: "14 of 28", label: "ChatGPT answers on racing and Mars cite its pages" },
     ],
-    highlights: [
-      "Rover upgrades: motors, tyres, brakes and suspension, bought with bolts the server pays only for runs it re-simulated; the levels ride in the run's input tape, so upgraded runs verify too, and each level adds less, capped a few per cent over stock",
-      "Title-screen menu: the site's home page is the game's main menu, five tiles driven by mouse, keyboard or gamepad, and every screen it opens (garage, boards, pilot, stages) sits under one title bar with tabs",
-      "Sound: a five-track soundtrack at 128 BPM mixed live by the game (opened by speed, ducked under every pace note), the co-driver over a radio chain, and sampled menu sounds on the site and in the game",
-      "Record broadcasts: a new all-time record starts a GitHub Actions job that renders the run's replay from its tape and posts the video to X",
-      "Daily boards: every board keeps a TODAY list beside the all-time one, with a daily challenge and day prizes paid in bolts when the UTC day closes",
-      "Storm boards: deterministic wind and gusts as a pure function of seed and tick, so calm runs stay bit-identical",
-      "Game portals: a full CrazyGames SDK build (cloud save, verified accounts, rooms, ads), Kongregate and Y8 builds and a no-tracking build, each with its own menus inside the frame",
-      "Damage: dents, roof crushes and paint scrapes from sim events, replayed exactly from seeded records",
-      "Onboarding: a rally school for the handbrake turn whose corners were tuned by driving them in the sim, and stages that unlock one after another",
-      "Pilots: sign in with X, a cloud save with a three-way merge, and a call sign and flag shown on the boards and on the rover's door plates",
-      "Replays: any board run rebuilt from its input tape and rendered to 1080p video in the browser",
+    story: [
+      { label: "Problem", text: "The leaderboard trusted the browser. Anyone with devtools could have posted a one-second run." },
+      { label: "Decision", text: "Send the driver’s inputs, not the result. The server drives them again and posts its own time." },
+      { label: "Result", text: "One steering byte or one millisecond off, and the run is refused. The price: every old time was reset." },
     ],
-    stack: ["Next.js", "Three.js", "Colyseus", "WebCodecs", "Supabase", "ElevenLabs", "X API"],
+    // A phone gets the name and the rover, without the menu around them.
+    picture: { width: 1600, height: 1000, taken: "2026-12-21", crop: [0.16, 0.065, 0.7, 0.645] },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Three.js",
+      "Colyseus",
+      "Supabase",
+      "PostgreSQL",
+      "WebCodecs",
+      "Claude",
+      "ElevenLabs",
+      "Playwright",
+      "GitHub Actions",
+      "X API",
+    ],
     contributions: { commits: 2607, prs: 471 },
     repo: "mlsmi/marsrally",
-    lead: true,
+    since: "2026-04",
     youtubeId: "jPuZHK-mp8E",
   },
   {
     slug: "aiangels",
     name: "AI Angels",
+    kind: "AI companions",
     pitch:
-      "AI companion platform on the web and Telegram. I lead its engineering: architecture decisions, code reviews and a three-person team.",
+      "AI companions on the web and Telegram. I\u00a0lead the engineering: architecture, code reviews and a three-person team.",
     url: "https://www.aiangels.io",
-    imageSize: { width: 1600, height: 1122 },
+    adults: true,
     role: "Engineering lead, 3-person team",
     metrics: [
-      { live: "aiangels.companions", label: "AI companions with streaming chat and voice, some with their own Telegram bot" },
+      { live: "aiangels.companions", label: "companions with chat and voice" },
       { value: "132,000", label: "pages indexed by Google" },
       { value: "~4,000", label: "Google clicks a day" },
     ],
-    highlights: [
-      "Payments: 4 gateway integrations for cards and crypto, routed per plan, with signed webhooks and reconciliation crons",
-      "Auth orchestration: email codes, Google and Discord OAuth, guest sessions that merge into the account on signup, Telegram account linking",
-      "Email automation: Mailgun, SendGrid and SMTP failover with health checks, localized code emails, drip and capture sequences",
-      "Chat and voice: streaming LLM chat with model A/B arms and provider failover; voice via Deepgram, ElevenLabs and realtime calls",
-      "Group chats: an LLM director picks which of two companions speaks, with a scoring fallback and an energy budget for companion-to-companion banter",
-      "Creator platform: users build and publish companions, set credit prices, and earn 70% of fan subscriptions plus tips, paid out in stablecoins",
-      "Create wizard: seven steps from AI image and video generation to personality, names and version history",
-      "Credit economy: per-action pricing, daily streaks and mystery gifts, server-side locked media, and a no-account Day Pass with claim codes",
-      "Memory and realism: facts extracted every turn, session summaries and a nightly profile, proactive messages, multi-bubble replies with reactions",
-      "Safety: a real-time classifier, hard blocks, a permanent minor lock, crisis lines for 173 countries and an 18+ gate",
-      "Languages: the app runs in 12 languages with right-to-left layout, and companions reply in each user's own language",
-      "Growth: database-driven A/B tests, referral rewards and a 50% affiliate program, push notifications and an installable PWA",
-      "Free and premium experiences: guests, free users and subscribers get different message caps, media access, content ratings and voice limits, all resolved server-side from one entitlement check, with separate trial limits",
-      "Upgrade journey: in-character premium pitches at code-chosen moments with a guard against false claims, refusal cards that route to premium or credits, A/B-tested pricing layouts, promo codes, trials and a cancellation flow",
+    story: [
+      { label: "Problem", text: "Any AI provider can fail in the middle of a sentence, and every reply has to be a safe one." },
+      { label: "Decision", text: "Models run as A/B arms with failover, while a safety classifier reads along in real time." },
+      {
+        label: "Result",
+        text: "A provider can go down and the chat goes on, in 12 languages. Minors are locked out for good, and crisis lines cover 173 countries.",
+      },
     ],
-    stack: ["Next.js", "Supabase", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "Telegram bots"],
-    lead: true,
+    lead: {
+      says: "One model fails.\nAnother answers.",
+      then: "Any AI provider can go down in the middle of a reply. The chat goes on, and a safety classifier reads along.",
+    },
+    // The chat alone: no side menu, scrollbar or call panel.
+    picture: { width: 1600, height: 1122, taken: "2026-11-02", crop: [0.1631, 0.0535, 0.56, 0.314], tall: [0.1631, 0.0535, 0.303, 0.232] },
+    stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Prisma", "Vercel AI SDK", "xAI Grok", "Deepgram", "ElevenLabs", "Telegram bots"],
     contributions: { commits: 4862, prs: 932 },
   },
   {
     slug: "aiangels-admin",
-    name: "AI Angels Admin Dashboard",
+    name: "AI Angels Admin",
+    short: "Admin",
+    kind: "Operations platform",
     pitch:
-      "The operations platform behind AI Angels: an AI image and video studio, an automated companion generator, SEO audits against Search Console, pricing, outreach, cost tracking and a live user map.",
+      "What runs AI Angels: an image and video studio, a companion generator, pricing tests, SEO audits and outreach. It is internal, so it is drawn here from its real numbers.",
+    brief: "What runs AI Angels: an image and video studio, a companion generator, pricing tests, SEO audits and outreach.",
     url: null,
     scale: { pages: 89, routes: 477, crons: 16 },
     role: "Engineering lead, 3-person team",
     metrics: [
-      { value: "89", label: "admin pages across 7 areas, on 477 API routes" },
-      { value: "16", label: "cron pipelines for generation, SEO and analytics" },
-      { value: "40,000+", label: "SEO video compilations and 11,700+ images" },
+      { value: "18", label: "A/B tests, 13 of pricing layouts" },
+      { value: "59,000", label: "keywords audited on Google data" },
+      { value: "40,000+", label: "SEO videos, 11,700+ images" },
     ],
-    highlights: [
-      "Companion generator: casting, reference images, photos and video, on two cron lanes so slow video renders never block the quick steps",
-      "AI studio: image and video across Seedream, Grok, Seedance and Kling, shared character reference sets, a safety interlock on explicit references, and a pre-generated media library for in-chat requests",
-      "A/B experiments shared with the live site: hashed bucketing for guests and accounts, traffic splits, 18 tests including 13 pricing-page layout variants, significance testing on the create flow",
-      "Pricing and credits: plan editing with per-plan payment routing, pricing-page layouts measured against real payments, credit packs, promo codes and a credit-economy P&L",
-      "Conversion: upsell notifications with view and click tracking, targeted popup flows, in-site partner ads with AI-generated creatives, and testimonials",
-      "Content: landing pages over 5 templates with an AI-agent API (drafts until approved), an on-page chat widget, and a competitor review guide",
-      "Outreach: AI agents research and score partner sites and draft emails, an investor-finding agent with an MCP API, affiliate recruiting and application review",
-      "Engagement: segmented in-app notifications and drips, capped web push with quiet hours, and Telegram bot management with broadcasts",
-      "SEO audit: 59,000 Semrush keywords against weekly Search Console data, with AI page-fit and index checks",
-      "Analytics: acquisition, a chat-health funnel, call and conversation analysis, LLM cost per model, a live user map, a chat moderation queue and payment drift detection",
+    story: [
+      { label: "Problem", text: "A video takes far longer to make than a photo. In one queue, slow clips would hold up everything behind them." },
+      { label: "Decision", text: "Two cron lanes: casting, reference images and photos on one, video on the other." },
+      { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
     ],
-    stack: ["Next.js", "Supabase", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
-    lead: true,
+    lead: {
+      says: "Slow videos never hold up\nthe photos.",
+      then: "A video takes far longer to make than a photo, so casting, reference images and photos have one cron lane and video has another.",
+    },
+    stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
     contributions: { commits: 788, prs: 249 },
   },
   {
     slug: "aiwizard",
     name: "aiwizard",
+    kind: "AI tools directory",
     pitch:
-      "AI tools directory where an LLM pipeline researches, writes and fact-checks every listing, and tool owners verify themselves with an embedded badge.",
+      "A directory of AI tools. An LLM pipeline researches, writes and checks every listing, and owners verify themselves with a badge.",
     url: "https://www.aiwizard.ai",
     metrics: [
-      { live: "aiwizard.tools", label: "tools reviewed and categorized" },
-      { live: "aiwizard.categories", label: "categories in a two-level tree" },
-      { live: "aiwizard.pages", label: "pages in the sitemap, all prerendered on every build, no ISR" },
+      { live: "aiwizard.tools", label: "tools reviewed, in {aiwizard.categories} categories" },
+      { live: "aiwizard.pages", label: "pages per build" },
+      { value: "0.78 s", label: "slowest read in a build, was 2.97" },
     ],
-    highlights: [
-      "Badge verification: owners embed a badge, an automatic check confirms it (rendering JavaScript-built sites when needed), and a daily cron re-checks every verified tool; two misses unverify",
-      "Verified tools earn a followed link, a blue check and verified-first placement on every listing; owners claim listings with a personal code carried on the badge",
-      "Submit-a-tool pipeline: a submission waits for its badge, then an AI review job writes the listing and screenshots the site and its tutorial steps for admin review",
-      "Catalog pipeline: scrape, DeepSeek enrichment with Claude fallback, and import, with an originality gate that rejects any copied 10-word span",
-      "Semrush-driven category expansion: LLM assignment and fill passes grow a two-level tree of 1,000+ categories",
-      "Supabase security: RLS policies, column grants, SECURITY DEFINER RPCs and a moderation trigger guarding curation fields",
+    story: [
+      { label: "Problem", text: "The model could not say no. A domain for sale and an outage page each got a review." },
+      { label: "Decision", text: "Every home page is checked before a model may read it, and every review again before it goes live." },
+      { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
     ],
-    stack: ["Next.js", "Tailwind", "Supabase", "DeepSeek", "Claude", "Firecrawl", "Vercel crons"],
-    lead: true,
+    lead: {
+      says: "Every home page is checked\nbefore a model reads it.",
+      then: "A domain that was for sale once got a review: the model could not say no. Now the checks go first, and each review is checked again before it goes live.",
+    },
+    // The front page's search, without the counts and sponsored tools under it.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427], dated: "10,212 tools" },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "Claude",
+      "DeepSeek",
+      "Vercel AI SDK",
+      "Firecrawl",
+      "Puppeteer",
+      "Recharts",
+      "Radix UI",
+      "Zod",
+      "Vitest",
+      "GitHub Actions",
+    ],
     contributions: { commits: 591, prs: 113 },
     repo: "mlsmi/aiwizard",
+    since: "2026-01",
   },
   {
     slug: "agi",
     name: "Alien Goats Invasion",
+    short: "Alien Goats",
+    kind: "Multiplayer RPG",
     pitch:
-      "Multiplayer RPG in a rebuilt Bay Area. Fight from the Mission past the Golden Gate Bridge, Stanford's Hoover Tower and Sand Hill Road to a boss on Alcatraz. Your rarest NFT goat becomes your character.",
+      "A multiplayer RPG in a rebuilt Bay Area, from the Mission to a boss on Alcatraz. Your rarest NFT goat is your character.",
     url: "https://www.aliengoatsinvasion.com",
+    visit: "Enter the game",
     metrics: [
-      { value: "8", label: "skills levelling to 99 from XP: combat, woodcutting, fishing, cooking" },
-      { value: "14", label: "enemy types, from Startup Intern and Crypto Degen to VC Associate and the Board Member boss" },
-      { value: "24", label: "regions with ~20 modelled landmarks, 64 players per shared world" },
+      { value: "8", label: "skills to level, combat to cooking" },
+      { value: "274", label: "checks on its map and rules" },
+      { value: "64", label: "players fit in one shared world" },
     ],
-    stack: ["Next.js", "Three.js", "Colyseus", "Solana", "Metaplex", "Drizzle", "Neon", "Redis"],
+    story: [
+      { label: "Problem", text: "If the server crashed after a pickup was saved but before the drop was, one sword had two owners." },
+      { label: "Decision", text: "A drop leaves its owner’s database record first, and only then appears on the ground." },
+      { label: "Result", text: "A crash can lose loot, never copy it, and the write stays hidden inside a 600 ms tick." },
+    ],
+    lead: {
+      says: "A crash can lose loot.\nIt can never copy it.",
+      then: "Between two saves it could leave one sword with two owners. Now a drop leaves its owner’s record first.",
+    },
+    // The game world without the token strip and the side menu.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.205, 0.06, 0.78, 0.78], tall: [0.25, 0.2, 0.68, 0.64], gain: 1.7 },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Three.js",
+      "Colyseus",
+      "Supabase",
+      "PostgreSQL",
+      "Drizzle",
+      "Neon",
+      "Redis",
+      "Solana",
+      "Metaplex",
+      "Radix UI",
+      "Recharts",
+      "Remotion",
+      "Zod",
+      "GitHub Actions",
+    ],
     contributions: { commits: 2501, prs: 392 },
     repo: "mlsmi/agi",
+    since: "2025-11",
   },
   {
     slug: "buybitcoinsmart",
     name: "buybitcoinsmart",
+    kind: "Programmatic SEO",
     pitch:
-      "How to buy bitcoin in every country on earth, with a Claude-powered assistant and refuter-checked translations in ten languages.",
+      "How to buy bitcoin in every country, in {bbs.languages} languages. A second model tries to refute each translation.",
     url: "https://www.buybitcoinsmart.com",
     metrics: [
-      { live: "bbs.pages", label: "programmatic pages in {bbs.languages} languages" },
-      {
-        live: "bbs.types",
-        label:
-          "page types: country guides, payment methods per country, exchange-by-country pages, {bbs.comparisons} comparisons, wallet hubs, US states, tax and licence guides",
-      },
-      { value: "~140/day", label: "Google clicks three months after relaunch, zero paid SEO" },
+      { value: "~140", label: "Google clicks a day after three months" },
+      { value: "4.5 GB", label: "cut from a build, every page kept" },
     ],
-    stack: ["Next.js", "Tailwind", "Supabase", "Claude", "i18n"],
+    story: [
+      {
+        label: "No source, no guide",
+        text: "A country gets a tax guide only where an official source can be quoted. Where there is none, its page says so.",
+      },
+      {
+        label: "The hard part",
+        text: "An empty list once dropped 4,112 of 5,217 pages from a build that reported success. A check that asks for real pages caught it.",
+      },
+    ],
+    lead: {
+      says: "4,112 of 5,217 pages vanished.\nThe build said success.",
+      then: "One empty list had dropped them. A check that asks for real pages caught it.",
+    },
+    // The headline and what it promises.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.135, 0.115, 0.73, 0.582], tall: [0.145, 0.436, 0.36, 0.35], gain: 1.2, glow: "#f89318" },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "Claude",
+      "Playwright",
+      "Remotion",
+      "ffmpeg",
+      "D3",
+      "Zod",
+      "GitHub Actions",
+    ],
     contributions: { commits: 2702, prs: 150 },
     repo: "mlsmi/buybtcsmart",
+    since: "2026-08",
   },
   {
     slug: "airdropstop",
     name: "AirdropStop",
+    kind: "Crypto directory",
     pitch:
-      "Crypto airdrop directory rebuilt from a lost database, where an AI pipeline sources every fact to a quote.",
+      "A directory of crypto airdrops. Every fact in it is tied to a quote from the project’s own pages.",
     url: "https://www.airdropstop.com",
     metrics: [
-      { live: "airdropstop.tracked", label: "airdrops tracked, each status checked against the project's own pages" },
-      { live: "airdropstop.live", label: "live right now" },
-      { value: "0", label: "databases: the repo is the CMS" },
+      { live: "airdropstop.tracked", label: "airdrops tracked, {airdropstop.live} live now" },
+      { value: "0.7 MB", label: "for the whole list, was 2.6" },
     ],
-    stack: ["Next.js", "Tailwind", "Firecrawl", "Claude"],
+    story: [
+      {
+        label: "A reviewer told only to find faults",
+        text: "It has read every AI draft here. What it blocks is fixed before it goes out, or held back.",
+      },
+      {
+        label: "The hard part",
+        text: "The first database was lost. Its pages came back word for word from a cache 615 days old, and every change is now a commit.",
+      },
+    ],
+    lead: {
+      says: "Brought back from a cache 615 days old.",
+      then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
+    },
+    // The status board.
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461", dated: "326 airdrops" },
+    stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
+    since: "2024-07",
+    again: "2026-10",
   },
   {
     slug: "ilusalong24",
     name: "Ilusalong24",
-    pitch: "Estonia's beauty clinic directory, prerendered in four languages with hand-tuned grammar for each.",
+    kind: "Local directory",
+    pitch: "Estonia’s beauty salons and clinics, each checked by an editor and prerendered in four languages.",
     url: "https://ilusalong24.ee",
     metrics: [
-      { live: "ilusalong.salons", label: "editor-checked salons in {ilusalong.towns} towns" },
-      { value: "4", label: "languages with hand-authored place-name grammar" },
-      { value: "9,600", label: "routes prerendered per build" },
+      { live: "ilusalong.salons", label: "salons in {ilusalong.towns} towns" },
+      { value: "~440", label: "facts corrected, each with its source" },
     ],
-    stack: ["Next.js", "Supabase", "next-intl", "Vercel"],
+    story: [
+      {
+        label: "Grammar is data",
+        text: "Town names bend in Estonian, Russian and Finnish. Every form is written by hand, never guessed.",
+      },
+      {
+        label: "The hard part",
+        text: "An empty page must never go live. A data error stops the release, and the last good site stays up.",
+      },
+    ],
+    lead: {
+      says: "Every town name\ndeclined by hand.",
+      then: "Estonian, Russian and Finnish change a town’s name inside a sentence, so no ending is left to a guess.",
+    },
+    // The name and what it is, without the counts over it.
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.66, 0.78], tall: [0.1, 0.155, 0.52, 0.52], gain: 1.5, glow: "#d0763e", dated: "409 salons" },
+    stack: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Node.js",
+      "Tailwind CSS",
+      "Supabase",
+      "PostgreSQL",
+      "next-intl",
+      "MapLibre",
+      "Sentry",
+      "Claude",
+      "Vercel AI SDK",
+      "Puppeteer",
+      "Recharts",
+      "Radix UI",
+      "Zod",
+      "Vitest",
+      "GitHub Actions",
+    ],
     contributions: { commits: 630, prs: 141 },
     repo: "mlsmi/ilukliinikud",
+    since: "2026-04",
   },
 ];
