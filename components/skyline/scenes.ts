@@ -71,7 +71,8 @@ const CLEARING: Pick<Way, "screens" | "props"> = {
 /** No two flights between the products are the same. In an upright window they stay close and turn: from far off all of it would be sky. */
 const WAYS: Way[] = [
   { back: 0.05, climb: 0, swing: 0, ahead: 0.7, ...PASSING }, // down out of the air, from the whole row
-  { back: 0.05, climb: -10, swing: -14, ...PASSING }, // low along the wet floor
+  // Low along the wet floor. The road is gone before the tower comes up behind it.
+  { back: 0.05, climb: -10, swing: -14, screens: { rises: [0.18, 0.46], sinks: [0.42, 0.66] }, props: { rises: [0.26, 0.62], lights: [0.26, 0.54], sinks: [0.14, 0.36], dims: [0.22, 0.38] } },
   { back: 0, climb: 1, swing: 0, ...STEPPING }, // a step to the side, along the lanes
   { back: 0.1, climb: 6, swing: 14, ...PASSING }, // past the wheel's rim
   { back: 0.1, climb: 2, swing: -22, ...CLEARING }, // back over the tiles, and round
