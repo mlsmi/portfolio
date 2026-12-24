@@ -134,13 +134,17 @@ appear there; local and preview builds don't count.
 ## Media
 
 - `public/projects/<slug>.webp` are captures of the live sites, taken by
-  `scripts/capture.ts` (1600x1000 at 2x, compressed to WebP). The AI Angels
+  `scripts/capture.ts` (each at the window size in its list, at 2x, saved
+  2160 wide as WebP; `--from=<slug>=<url>` takes one from a local copy of a
+  site that turns automated browsers away). The AI Angels
   image is an app screenshot supplied by the owner, not captured. The admin
   dashboard has none: `components/admin-dial.tsx` draws its real size to
   count (`scale` in `lib/projects.ts`).
 - **To replace a picture**, overwrite the file and update its `picture`
   line in `lib/projects.ts`: size, the day it was taken and, if only a part
-  should show, `crop` (and `tall`, a smaller part for phones). The 3D
+  should show, `crop` (and `tall`, a smaller part for phones). The day is
+  part of the picture's address, so browsers that kept the old one ask
+  again; `next.config.ts` allows only these addresses. The 3D
   screen takes the shape of that part, and the plain page, the light it
   throws on the city and the alt text all follow. `gain` brightens a dark
   picture; `dated` is a count that can be read in it ("676 salons"): the page then

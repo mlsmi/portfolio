@@ -277,8 +277,9 @@ void main() {
   if (vWorld.y * uMirror < 0.) discard;
   vec3 n = vec3(sin(uAt.w), 0., cos(uAt.w));
   bool front = dot(uCam - vWorld, n) > 0.;
-  vec2 past = max(abs(vUv - .5) - .5, 0.) * uSize.xy;
-  float rim = max(past.x, past.y);
+  // How far past the picture's edge, into the frame: below nothing on the picture itself.
+  vec2 past = (abs(vUv - .5) - .5) * uSize.xy;
+  float rim = max(past.x, past.y), w = fwidth(rim) + 1e-4;
   float on = smoothstep(0., .35, uPower);
   vec3 col;
   if (!front) {
@@ -286,10 +287,6 @@ void main() {
     vec2 q = (.5 - abs(vUv - .5)) * uSize.xy;
     float edge = min(q.x, q.y);
     col = vec3(.014, .021, .034) + uHue * exp(-max(edge, 0.) * 5.) * .5;
-  } else if (rim > 0.) {
-    float w = fwidth(rim) + 1e-4;
-    float lip = smoothstep(uSize.z * .55 - w, uSize.z * .55 + w, rim);
-    col = mix(vec3(.012, .018, .03), (vec3(.2, .28, .34) + uHue * .3) * (uShine + 1.2 * smoothstep(1., 1.15, uShine)), lip * (.25 + .75 * on));
   } else {
     // Switching on: the picture opens from a bright line in the middle.
     float open = smoothstep(.02, .75, uPower);
@@ -301,6 +298,10 @@ void main() {
     vec3 idle = vec3(.012, .019, .031) + vec3(.02, .04, .055) * (1. - vUv.y);
     pic = (1. - pow(1. - min(pic, 1.), vec3(uGain))) * uShine;
     col = mix(idle, pic * mix(1.25, 1., open), seen * on) + vec3(.75, .95, 1.) * line;
+    float lip = smoothstep(uSize.z * .55 - w, uSize.z * .55 + w, rim);
+    vec3 frame = mix(vec3(.012, .018, .03), (vec3(.2, .28, .34) + uHue * .3) * (uShine + 1.2 * smoothstep(1., 1.15, uShine)), lip * (.25 + .75 * on));
+    // One runs into the other over a pixel, or a leaning edge would be a staircase.
+    col = mix(col, frame, smoothstep(-w, 0., rim));
   }
   float a = uAlpha;
   if (uMirror < 0.) a *= exp(-abs(vWorld.y) * (rim > 0. ? 1.1 : .2)) * .74 * (1. - dry());

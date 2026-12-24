@@ -37,7 +37,7 @@ npm run lint
 npm run typecheck
 npm run build       # route table must show: /, /brief and /drawings/city.svg with 1d revalidate, only /api/contact dynamic
 npm start           # then, in another step:
-npm run smoke       # 24 checks against http://localhost:3000
+npm run smoke       # 26 checks against http://localhost:3000
 npm run behave      # the same build in a real browser: keyboard, dialogs, links, slow displays, no scroll animations/motion/WebGL/JS, print
 ```
 
@@ -91,7 +91,9 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
 - Media: `scripts/capture.ts` recaptures the project screenshots
   (aiwizard, buybitcoinsmart, airdropstop and ilusalong24 in dark mode). To
   swap a picture, overwrite `public/projects/<slug>.webp` and update its
-  `picture` line in `lib/projects.ts`; everything else follows. The aiangels
+  `picture` line in `lib/projects.ts`, the day above all: it is in the
+  picture's address, and browsers keep the old picture without a new one.
+  Everything else follows. The aiangels
   image is an owner-supplied app screenshot, unblurred by owner decision,
   and is never captured: don't add it back to the capture list.
   `scripts/render-mocks.ts` renders the OG image from a running build.
