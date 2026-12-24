@@ -218,7 +218,9 @@ tomorrow that goes up as the form is filled in.
   Scrolling winds whatever moves by itself (`wind` in `route.ts`, `wound`
   in `lib/motion.ts`), so a section that holds still answers to it, and a
   minute and a half after the last sign of a visitor all of that comes to
-  rest (`watchVisitor`).
+  rest (`watchVisitor`). A browser may take the graphics away from a page
+  in the background: given back within a few seconds the city starts over
+  on a new canvas, otherwise the plain page takes over (`onLost`).
   Its crew: `operator.ts` (points the camera), `words.ts` (everything
   textual on the picture), `pictures.ts` (what is on the screens),
   `stagehand.ts` (the set pieces), `gatekeeper.ts` (the gate, and how far
@@ -250,7 +252,7 @@ the root font size grows, and all type and spacing with it
 | --- | --- | --- |
 | `data-live="full"` | WebGL2 and motion allowed | the flight; sections hold on screen while the camera is on them |
 | `data-live="still"` | reduced motion, or a window under 30rem high | ordinary sections, one still 3D frame behind the hero |
-| `data-flat` | no WebGL2 | ordinary sections, an SVG skyline of the same year (`components/year-silhouette.tsx`) |
+| `data-flat` | no WebGL2, or it was lost for good | ordinary sections, an SVG skyline of the same year (`components/year-silhouette.tsx`) |
 | neither | no JS | the same as `data-flat` |
 
 A section holds for `--hold` and comes in while the one before still does
