@@ -35,7 +35,7 @@ here first:
 npm test            # stats, live numbers, calendar, camera, route, set pieces, contact form (node:test)
 npm run lint
 npm run typecheck
-npm run build       # route table must show: / and /brief with 1d revalidate, only /api/contact dynamic
+npm run build       # route table must show: /, /brief and /drawings/city.svg with 1d revalidate, only /api/contact dynamic
 npm start           # then, in another step:
 npm run smoke       # 24 checks against http://localhost:3000
 npm run behave      # the same build in a real browser: keyboard, dialogs, links, slow displays, no scroll animations/motion/WebGL/JS, print
@@ -74,7 +74,9 @@ npm run behave      # the same build in a real browser: keyboard, dialogs, links
   calendar share `lib/github/calendar.ts`. The hero name sits behind the
   canvas, so nothing around it may open a stacking context. In upright
   windows the products, the method and the stack share a strip of city along
-  the top (`app/styles/strip.css`, `Plan.steps` in `scenes.ts`). After touching
+  the top (`app/styles/strip.css`, `Plan.steps` in `scenes.ts`). In wide ones
+  everything stands on one grid of twelve columns (`--of-4` to `--of-8` in
+  `app/styles/scene.css`). After touching
   any of it, check 1440, 1280x720 and 390 wide (also 390x664, an iPhone with
   Safari's bars out, 844x390, one on its side, and a tablet such as
   1180x820), reduced motion, no WebGL, no JS, and that `/#contact` still
