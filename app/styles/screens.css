@@ -79,6 +79,11 @@
   display: none;
 }
 
+/* Until it is known where the screen stands, nothing is written on it. */
+.world[data-live="full"] .screen-link:not([data-placed]) > * {
+  visibility: hidden;
+}
+
 /* The same picture stands in the city, exactly here. */
 .world[data-live="full"] .screen > * {
   opacity: 0;
@@ -102,8 +107,8 @@
 .screen-plays {
   position: absolute;
   top: 0;
-  left: clamp(0.75rem, 4%, 1.75rem);
-  transform: translateY(calc(var(--tall, 0px) - 100% - 1.5rem));
+  right: clamp(0.75rem, 4%, 1.75rem);
+  transform: translateY(1.75rem);
   display: flex;
   align-items: center;
   gap: 0.875rem;

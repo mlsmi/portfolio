@@ -1,10 +1,14 @@
 /**
  * Captures the project screenshots for public/projects/: each live site at
- * 1600x1000 (device scale 2), compressed to WebP with ffmpeg. Local HTML
+ * the size it reads best at as a screen in the city (device scale 2),
+ * compressed to WebP with ffmpeg. Local HTML
  * mocks (the internal admin card, the OG image) render through the same
  * browser. Gameplay videos are provided by the owner, not captured here.
  *
- * Usage: npx tsx scripts/capture.ts [outDir] [--only=slug,slug]
+ * Usage: npx tsx scripts/capture.ts [outDir] [--only=slug,slug] [--from=slug=url]
+ * --from takes a picture from another address, such as a copy of the site
+ * that runs here: buybitcoinsmart.com asks an automated browser to prove
+ * that it is a person, so its picture comes from a local build.
  * Designed for the dev container: Chromium at /opt/pw-browsers, ffmpeg
  * preinstalled, outbound HTTPS through the agent proxy (HTTPS_PROXY).
  */
@@ -17,19 +21,21 @@ import { chromium, type Browser, type Page } from "playwright-core";
 
 const EXECUTABLE = "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 const OUT_DIR = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "public/projects";
+const FROM = process.argv.find((a) => a.startsWith("--from="))?.slice(7).match(/^([^=]+)=(.+)$/)?.slice(1);
 const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 
 // aiangels is deliberately absent: its image is an owner-supplied app
 // screenshot (public/projects/aiangels.webp), never captured from the site.
-const SITES: Array<{ slug: string; url: string; dark?: boolean }> = [
-  { slug: "marsrally", url: "https://marsrallychampionship.com" },
-  { slug: "agi", url: "https://www.aliengoatsinvasion.com" },
-  // dark: sets prefers-color-scheme AND localStorage theme="dark" (all
-  // three sites read one or the other before paint).
-  { slug: "aiwizard", url: "https://www.aiwizard.ai", dark: true },
-  { slug: "buybitcoinsmart", url: "https://www.buybitcoinsmart.com", dark: true },
-  { slug: "airdropstop", url: "https://www.airdropstop.com", dark: true },
-  { slug: "ilusalong24", url: "https://ilusalong24.ee", dark: true },
+type Site = { slug: string; url: string; dark?: boolean; size: [number, number] };
+const SITES: Site[] = [
+  { slug: "marsrally", url: "https://marsrallychampionship.com", size: [1080, 720] },
+  { slug: "agi", url: "https://www.aliengoatsinvasion.com", size: [1600, 1000] },
+  // dark: sets prefers-color-scheme AND localStorage theme="dark" (the
+  // sites read one or the other before paint).
+  { slug: "aiwizard", url: "https://www.aiwizard.ai", dark: true, size: [1080, 720] },
+  { slug: "buybitcoinsmart", url: "https://www.buybitcoinsmart.com", dark: true, size: [1280, 800] },
+  { slug: "airdropstop", url: "https://www.airdropstop.com", dark: true, size: [1080, 720] },
+  { slug: "ilusalong24", url: "https://ilusalong24.ee", dark: true, size: [1080, 720] },
 ];
 
 const CONSENT_LABELS = [
@@ -49,7 +55,7 @@ const CONSENT_LABELS = [
 
 async function dismissOverlays(page: Page) {
   for (const label of CONSENT_LABELS) {
-    const button = page.getByRole("button", { name: label, exact: false }).first();
+    const button = page.getByRole("button", { name: label, exact: true }).first();
     try {
       if (await button.isVisible({ timeout: 300 })) {
         await button.click({ timeout: 1000 });
@@ -66,30 +72,30 @@ function toWebp(pngPath: string, webpPath: string) {
     execFileSync("ffmpeg", [
       "-loglevel", "error", "-y",
       "-i", pngPath,
-      "-vf", "scale=1600:-2:flags=lanczos",
+      "-vf", "scale=2160:-2:flags=lanczos",
       "-quality", String(quality),
       webpPath,
     ]);
     const kb = statSync(webpPath).size / 1024;
-    if (kb <= 200) {
+    if (kb <= 260) {
       console.log(`  ${path.basename(webpPath)} ${Math.round(kb)}KB (q${quality})`);
       return;
     }
   }
-  console.log(`  ${path.basename(webpPath)} still over 200KB at q60; kept`);
+  console.log(`  ${path.basename(webpPath)} still over 260KB at q60; kept`);
 }
 
 async function captureSite(
   browser: Browser,
-  { slug, url, dark }: { slug: string; url: string; dark?: boolean },
+  { slug, url, dark, size: [width, height] }: Site,
   tmp: string,
 ) {
   const context = await browser.newContext({
-    viewport: { width: 1600, height: 1000 },
+    viewport: { width, height },
     deviceScaleFactor: 2,
     colorScheme: dark ? "dark" : "light",
     ignoreHTTPSErrors: true, // the agent proxy re-signs TLS
-    ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}),
+    ...(process.env.HTTPS_PROXY && !url.startsWith("http://localhost") ? { proxy: { server: process.env.HTTPS_PROXY } } : {}),
   });
   const page = await context.newPage();
   if (dark) {
@@ -106,12 +112,13 @@ async function captureSite(
     // networkidle can hang on long-polling sites; settle for load.
     await page.waitForLoadState("load");
   });
-  await page.waitForTimeout(3000);
+  // Until what opens the page has come to rest.
+  await page.waitForTimeout(9000);
   await dismissOverlays(page);
   // Transient toasts and consent banners don't belong in a still.
   await page.addStyleTag({
     content:
-      "[class*='toast' i], [role='alert'], [class*='cookie' i], [id*='cookie' i], [aria-label*='cookie' i] { visibility: hidden !important; }",
+      "nextjs-portal, [class*='toast' i], [role='alert'], [class*='cookie' i], [id*='cookie' i], [aria-label*='cookie' i] { visibility: hidden !important; }",
   });
   const pngPath = path.join(tmp, `${slug}.png`);
   await page.screenshot({ path: pngPath });
@@ -130,7 +137,7 @@ async function main() {
   for (const site of SITES) {
     if (ONLY && !ONLY.includes(site.slug)) continue;
     try {
-      await captureSite(browser, site, tmp);
+      await captureSite(browser, FROM?.[0] === site.slug ? { ...site, url: FROM[1] } : site, tmp);
     } catch (err) {
       console.error(`${site.slug}: FAILED`, err);
     }

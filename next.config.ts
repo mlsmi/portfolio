@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { PROJECTS, projectImage } from "./lib/projects";
+
 const ContentSecurityPolicy = [
   "default-src 'self'",
   // Next.js hydration and the inline JSON-LD block require inline scripts.
@@ -29,6 +31,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The product pictures with their day in the address (lib/projects.ts), and no other image.
+  images: {
+    localPatterns: PROJECTS.filter(({ picture }) => picture).map((project) => {
+      const [pathname, search] = projectImage(project).split("?");
+      return { pathname, search: `?${search}` };
+    }),
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

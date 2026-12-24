@@ -285,6 +285,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           // Moved by a transform alone, and so is what stands at its foot: the page's own layout does not shift.
           Object.assign(link.el.style, { inset: "0 auto auto 0", transform: `translate(${x}, ${y})`, width: w, height: h });
           link.el.style.setProperty("--tall", h);
+          link.el.dataset.placed = "";
         }
       }
     },
@@ -292,7 +293,10 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     reset() {
       name?.removeAttribute("style");
       sign?.removeAttribute("style");
-      links.forEach(({ el }) => el.removeAttribute("style"));
+      links.forEach(({ el }) => {
+        el.removeAttribute("style");
+        delete el.dataset.placed;
+      });
     },
   };
 }
