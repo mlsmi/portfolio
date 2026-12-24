@@ -581,11 +581,11 @@
 /* Beside their beams, clear of the screen behind the one and the district next to the other. */
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {
   .world-mark[data-world-mark="valley:alcatraz"] p {
-    transform: translateX(-1px);
+    transform: translateX(calc(var(--shift, 0px) - 1px));
   }
 
   .world-mark[data-world-mark="valley:bridge"] p {
-    transform: translateX(calc(1px - 100%));
+    transform: translateX(calc(1px - 100% + var(--shift, 0px)));
   }
 }
 
@@ -593,7 +593,7 @@
    their lines, like stairs, and the classifier's line runs down to where it
    is (LEVEL in lib/skyline/reply-tower.ts). */
 .world-mark:is([data-world-mark="tower:a"], [data-world-mark="tower:b"], [data-world-mark="tower:check"]) p {
-  transform: translateX(calc(1px - 100%));
+  transform: translateX(calc(1px - 100% + var(--shift, 0px)));
 }
 
 @media (min-width: 64rem) and (min-aspect-ratio: 1/1) {

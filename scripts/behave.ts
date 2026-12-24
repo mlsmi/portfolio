@@ -231,7 +231,7 @@ async function towns(page: Page, touch?: boolean) {
   const wrong: string[] = [];
   // The first view of its section has no board yet.
   await page.locator("#ilusalong24").evaluate((el) => {
-    const hold = el.offsetHeight - el.querySelector<HTMLElement>("[data-pin]")!.offsetHeight;
+    const hold = el.clientHeight - el.querySelector("[data-pin]")!.clientHeight;
     scrollTo({ top: scrollY + el.getBoundingClientRect().top + hold * 0.9, behavior: "instant" });
   });
   await page.waitForTimeout(1000);

@@ -420,6 +420,13 @@
     margin-right: 2.5rem;
   }
 
+  /* The two models stand on its other side. */
+  @media (max-width: 75rem) {
+    .stop[data-look="tower"] [data-world-piece] {
+      margin-inline: 2rem 0.75rem;
+    }
+  }
+
   .stop-screen .screen-figure {
     --note: 0rem;
     width: min(100cqw, (100cqh - var(--note)) / var(--ratio, 0.625));

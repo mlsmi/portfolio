@@ -66,7 +66,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
     const i = cells.findIndex((c) => c.date === el.dataset.worldFlag);
     return { el, i, peak: el.dataset.peak === "true", shown: 0, wide: 0, rise: 0, pole: 0, cut: 0 };
   });
-  const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, half: 0, over: 0, rise: 0, cut: 0 }));
+  const marks = Array.from(stage.querySelectorAll<HTMLElement>("[data-world-mark]"), (el) => ({ el, from: 0, wide: 0, over: 0, rise: 0, cut: 0 }));
   const shelf = find<HTMLElement>(stage, "marks");
   const caption = find<HTMLElement>(stage, "caption");
   let ends = "";
@@ -116,9 +116,12 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       if (print) printed = { left: print.offsetLeft - 16, right: print.offsetLeft + print.offsetWidth + 16, bottom: print.offsetTop + print.offsetHeight + 14 };
       // No closer to the window's edge than the page's own words (--gutter in app/globals.css).
       gutter = Math.min(56, Math.max(16, world.clientWidth * 0.04));
+      for (const { el } of marks) el.style.setProperty("--shift", "0px");
       for (const mark of marks) {
         const says = mark.el.firstElementChild as HTMLElement;
-        mark.half = says.offsetWidth / 2 + gutter;
+        // How far left of its place it begins: most stand over it, some hang on one side of their line.
+        mark.from = says.getBoundingClientRect().left - mark.el.getBoundingClientRect().left;
+        mark.wide = says.offsetWidth;
         // From its place to its top, and to its foot.
         mark.over = mark.cut - says.offsetTop;
         mark.rise = mark.over - says.offsetHeight;
@@ -204,7 +207,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
       const end = floor === undefined || floor > height ? "" : `${Math.max(0, floor).toFixed(0)}px`;
       if (end !== ends) shelf?.style.setProperty("--floor", (ends = end));
       for (const item of marks) {
-        const { el, half } = item;
+        const { el, from, wide } = item;
         const mark = crew.mark(route, pieces, el.dataset.worldMark ?? "", states);
         if (!mark || mark.shows <= 0) {
           put(el, 0);
@@ -218,7 +221,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         // World units to pixels where it stands, for what has to keep its size against the piece.
         el.style.setProperty("--unit", `${(height / (2 * Math.tan((seen.fov * Math.PI) / 360) * Math.max(1, p.w))).toFixed(2)}px`);
         // Its words stay in the window.
-        const shift = half * 2 < width ? Math.max(half, Math.min(width - half, p.x)) - p.x : 0;
+        const shift = wide + gutter * 2 < width ? Math.max(gutter, Math.min(width - gutter - wide, p.x + from)) - p.x - from : 0;
         el.style.setProperty("--shift", `${shift.toFixed(1)}px`);
         // And clear of the header: the line it is on gets shorter.
         const cut = Math.min(Math.max(0, item.rise - 4), Math.max(0, route.ceiling - p.y + item.over));

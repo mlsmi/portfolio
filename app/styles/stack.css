@@ -452,6 +452,17 @@
       border-color: var(--accent);
     }
 
+    /* Where they would touch, every other one stands a line lower. */
+    @media (max-width: 85.99rem) {
+      & .stack-products button {
+        top: -0.75rem;
+      }
+
+      & .stack-products button:nth-child(even) {
+        top: 0.375rem;
+      }
+    }
+
     & .stack-pin::before {
       background: linear-gradient(to right, rgb(var(--shade) / 0.92) 26%, rgb(var(--shade) / 0.5) 33%, rgb(var(--shade) / 0) 40%);
     }
