@@ -368,7 +368,7 @@ export const PROJECTS: Project[] = [
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
     // The headline and its parachute, without the bar over them.
-    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0.01, 0.1, 0.98, 0.85], tall: [0.01, 0.1, 0.98, 0.75], glow: "#25c461", dated: "496 airdrops" },
+    picture: { width: 2160, height: 1440, taken: "2026-12-24", crop: [0.01, 0.1, 0.98, 0.85], tall: [0.01, 0.1, 0.98, 0.71], glow: "#25c461", dated: "496 airdrops" },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 659, prs: 33 },
     repo: "mlsmi/airdropstop",
