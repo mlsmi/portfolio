@@ -141,11 +141,6 @@ html[data-bar="none"]:has(dialog[open]) {
   }
 }
 
-/* Unless the page tells it already (app/styles/stop.css). */
-.sheet-part.sheet-story {
-  display: var(--sheet-story, grid);
-}
-
 .trailer {
   width: min(76rem, 100% - 2rem);
   max-width: none;

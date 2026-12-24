@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Details, Metrics, Story, Visit, roleOf } from "@/components/project-parts";
-import { Screen } from "@/components/screen";
+import { Details, Metrics, Visit, roleOf } from "@/components/project-parts";
+import { Screen, asOf } from "@/components/screen";
 import { Trailer } from "@/components/trailer";
 import type { ShownProject } from "@/lib/live";
 
@@ -31,7 +31,7 @@ const SHOWS: Record<Look, string> = {
 const OPENS: ReadonlySet<Look> = new Set<Look>(["stacks", "globe", "rings", "board"]);
 
 /** How much of the window's width its picture takes up, where that is not about half. */
-const SHARE: Partial<Record<Look, number>> = { screen: 0.6, stacks: 0.6, globe: 0.6, rings: 0.6, board: 0.95 };
+const SHARE: Partial<Record<Look, number>> = { screen: 0.6, stacks: 0.6, globe: 0.6, rings: 0.6, board: 0.66 };
 
 /**
  * One product, one stop on the camera's route: its screen stands in the
@@ -40,9 +40,8 @@ const SHARE: Partial<Record<Look, number>> = { screen: 0.6, stacks: 0.6, globe: 
  * product's own data, `proof` a small one under its line. Along the strip
  * of an upright window the city turns from the screen to what is built of
  * that data as the first words on it come in (data-world-key); on a wide
- * one some of them hold for both, one after the other (data-acts). One of
- * them has its story told in full, as a problem, a decision and a result;
- * the others lead with a line of it.
+ * one some of them hold for both, one after the other (data-acts). Each
+ * leads with a line of its story, which its sheet tells in full.
  */
 export function Stop({
   project,
@@ -65,7 +64,7 @@ export function Stop({
       data-side={side}
       data-look={look}
       data-acts={OPENS.has(look) || undefined}
-      data-world-caption={`${project.name}|${SHOWS[look]}`}
+      data-world-caption={`${project.name}|${SHOWS[look]}|${project.picture?.dated ? asOf(project.picture) : ""}`}
       aria-labelledby={`${project.slug}-heading`}
       className="beat stop"
     >
@@ -96,7 +95,6 @@ export function Stop({
             </div>
           ) : null}
           <Metrics project={project} />
-          {look === "tower" ? <Story project={project} /> : null}
         </div>
         {children ? (
           <div data-world-key className="stop-artefact beat-copy front">

@@ -45,16 +45,24 @@
   font-size: var(--small);
 }
 
-@supports (animation-timeline: view()) {
-  .world[data-live="full"] .screen-note {
-    animation:
-      shade-in linear both,
-      shade-out linear forwards;
-    animation-timeline: --beat, --beat;
-    animation-range:
-      entry 84% entry 98%,
-      exit 0% exit 14%;
-  }
+/* In the city it is a plate at the foot of the screen. */
+.world[data-live="full"] .screen-note {
+  display: none;
+}
+
+.screen-date {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: rgb(5 7 13 / 0.86);
+  padding: 0.25rem 0.625rem;
+  color: #b9c4d3;
+  font-size: var(--small);
+  line-height: 1.4;
+}
+
+.world:not([data-live="full"]) .screen-date {
+  display: none;
 }
 
 /* The same picture stands in the city, exactly here. */

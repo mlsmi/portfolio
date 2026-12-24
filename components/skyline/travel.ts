@@ -3,7 +3,7 @@ import { FAR } from "@/lib/skyline/dolly";
 import type { Plan } from "./scenes";
 
 /** What a stop with two views says with the second of them, and how far through its hold all of that has come in (app/styles/stop.css). */
-const SECOND = { words: "[data-acts] :is(.stop-lead, .metrics, .stop-artefact)", from: 0.8 };
+const SECOND = { words: "[data-acts] :is(.stop-lead, .stop-artefact)", from: 0.8 };
 
 /**
  * How links and the Tab key get around in a page whose sections hold: to

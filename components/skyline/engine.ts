@@ -137,8 +137,9 @@ export function fly(canvas: HTMLCanvasElement, { world, stage, days, still }: Gr
     }
     // What stands there before the story comes in has the middle to itself until then.
     for (const key of world.querySelectorAll<HTMLElement>("[data-acts] .stop-copy > [data-world-key]")) {
-      const [before, last] = [key.previousElementSibling, key.parentElement!.lastElementChild] as HTMLElement[];
-      const low = (last.offsetTop + last.offsetHeight - before.offsetTop - before.offsetHeight) / 2;
+      const foot = (above: number) =>
+        Math.max(...Array.from(key.parentElement!.children as HTMLCollectionOf<HTMLElement>, (el) => (el.offsetTop < above ? el.offsetTop + el.offsetHeight : 0)));
+      const low = (foot(Infinity) - foot(key.offsetTop)) / 2;
       key.parentElement!.style.setProperty("--low", `${low.toFixed(1)}px`);
     }
     if (!pieces || wide !== isWide(world)) {

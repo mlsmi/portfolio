@@ -187,15 +187,6 @@
   text-wrap: pretty;
 }
 
-/* Where a product's story is told on the page, its sheet leaves it out. */
-.stop:has(.stop-copy > .story) {
-  --sheet-story: none;
-}
-
-.stop-copy > .story {
-  display: var(--story, grid);
-}
-
 /* Each label opens its own paragraph. */
 .story :is(dt, dd) {
   display: inline;
@@ -326,7 +317,12 @@
      before them have stood in the middle by themselves until then, --low
      further down (components/skyline/engine.ts). */
   .stop[data-acts] {
-    --hold: 84svh;
+    --hold: 78svh;
+  }
+
+  /* What it has come to stands with its name from the start. */
+  .stop[data-acts] .stop-lead {
+    order: 1;
   }
 
   @supports (animation-timeline: view()) {
@@ -336,36 +332,19 @@
       animation-range: contain 30% contain 60%;
     }
 
-    .world[data-live="full"] .stop[data-acts] :is(.stop-copy > :is(.stop-lead, .metrics), .stop-artefact) {
+    .world[data-live="full"] .stop[data-acts] :is(.stop-lead, .stop-artefact) {
       animation-range:
         contain calc(44% + var(--k, 0) * 7%) contain calc(62% + var(--k, 0) * 7%),
         exit 0% exit calc((var(--gone) - var(--n, 0) * 1.5) * 1%);
     }
 
-    .stop[data-acts] .metrics {
-      --k: 1;
-    }
-
     .stop[data-acts] .stop-artefact {
-      --k: 2;
+      --k: 1;
     }
   }
 
   .stop:is([data-look="rings"], [data-look="board"]) {
     --lap: 60;
-  }
-
-  /* What stands between them is for phones. */
-  .stop[data-look="tower"] .metrics {
-    --n: 3;
-  }
-
-  .stop[data-look="tower"] .story {
-    --n: 4;
-  }
-
-  .stop[data-look="tower"] .stop-lead {
-    display: none;
   }
 
   /* The globe leaves on this side, the rings where the next name stands. */
@@ -378,6 +357,7 @@
   /* Its screen fills the window, and has to pass before the name can stand there. */
   .stop[data-look="board"] {
     --when: 0.68;
+    --gone: 6;
   }
 
   /* Where its own picture stands in the first of two views: the counts under the second are not there yet. */
@@ -492,11 +472,6 @@
     .world:not([data-flat]) .stop[data-look="board"] .screen-figure {
       width: 60cqw;
     }
-
-    /* The first view of it is all of the window, and the words stand on the picture's own dark side. */
-    .world:not([data-flat]) .stop[data-look="board"] .stop-near {
-      grid-column: 1 / -1;
-    }
   }
 
   /* What is built out of data gets the whole side. */
@@ -535,10 +510,6 @@
     min-width: 0;
     margin: 0;
     grid-area: artefact;
-  }
-
-  .story {
-    gap: clamp(0.5rem, 1.4svh, 0.875rem);
   }
 
   .stop-lead {
@@ -615,11 +586,6 @@
       font-size: clamp(2.75rem, min(6.9vw - 1.2rem, 15svh - 2.75rem), 6.75rem);
       white-space: nowrap;
     }
-
-    .story > div {
-      font-size: var(--note);
-      line-height: 1.45;
-    }
   }
 
   /* On the copy's side of the picture. */
@@ -654,6 +620,11 @@
     --shadow:
       rgb(var(--shade) / 0.95) 34%, rgb(var(--shade) / 0.86) 40%, rgb(var(--shade) / 0.48) 44%, rgb(var(--shade) / 0.12) 50%,
       rgb(var(--shade) / 0) 56%;
+  }
+
+  /* Not over the ends of the words on its board: those are what it is about. */
+  .world[data-live="full"] .stop[data-look="board"] .stop-pin::before {
+    --shadow: rgb(var(--shade) / 0.95) 24%, rgb(var(--shade) / 0.82) 30%, rgb(var(--shade) / 0.3) 34%, rgb(var(--shade) / 0) 37%;
   }
 
   .world[data-live="full"] .stop:is([data-look="screen"], [data-look="valley"]) .stop-pin::before {

@@ -16,10 +16,8 @@
   }
 
   .world:not([data-flat]) .strip .beat {
-    --story: none;
-    --sheet-story: grid;
     /* A link to one stops with its name right under the strip. */
-    scroll-margin-top: calc(var(--strip) + 5svh - 5rem);
+    scroll-margin-top: calc(var(--strip) + 5svh - 4.25rem);
   }
 
   /* Under the city, which is solid there but for the room the words have. */
@@ -180,23 +178,6 @@
   @media (max-width: 47.99rem) {
     .world:not([data-flat]) .strip .comeback {
       display: none;
-    }
-
-    /* The three directories say it the other way round: small whose it is, and large what happened there. */
-    .world:not([data-flat]) .strip .stop:is([data-look="globe"], [data-look="rings"], [data-look="board"]) {
-      & .stop-copy > h3 {
-        margin-bottom: -0.75rem;
-        font-size: 1.875rem;
-      }
-
-      & .stop-lead > .display {
-        font-size: clamp(2.125rem, 10.2vw, 3.5rem);
-        line-height: 0.96;
-      }
-
-      & .stop-actions {
-        order: 1;
-      }
     }
 
     /* In rows, what a figure counts has all of its line. */

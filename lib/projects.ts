@@ -191,8 +191,8 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "Companions are cast, photographed and filmed on schedule, and a slow render blocks nothing." },
     ],
     lead: {
-      says: "A slow video holds nothing up.",
-      then: "It takes far longer to make than a photo, so casting, reference images and photos have one cron lane and video has another.",
+      says: "Slow videos never hold up\nthe photos.",
+      then: "A video takes far longer to make than a photo, so casting, reference images and photos have one cron lane and video has another.",
     },
     stack: ["Next.js", "React", "Supabase", "PostgreSQL", "Seedream", "Seedance", "Kling", "ffmpeg", "deck.gl", "Recharts", "Playwright"],
     contributions: { commits: 788, prs: 249 },
@@ -215,11 +215,11 @@ export const PROJECTS: Project[] = [
       { label: "Result", text: "Of the 500 tools written in this run, 495 went live. Five shared ten words in a row with a source." },
     ],
     lead: {
-      says: "A domain for sale got a review.\nNow a check goes first.",
-      then: "The model could not say no. Now every home page is checked before a model may read it, and every review again before it goes live.",
+      says: "Every home page is checked\nbefore a model reads it.",
+      then: "A domain that was for sale once got a review: the model could not say no. Now the checks go first, and each review is checked again before it goes live.",
     },
     // The front page's search, without the counts and sponsored tools under it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427] },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.235, 0.09, 0.53, 0.44], tall: [0.297, 0.095, 0.44, 0.427], dated: true },
     stack: [
       "Next.js",
       "React",
@@ -366,7 +366,7 @@ export const PROJECTS: Project[] = [
       then: "The first database was lost. Its pages were recovered word for word, and every change is a commit now.",
     },
     // The status board.
-    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461" },
+    picture: { width: 1600, height: 1000, taken: "2026-11-01", crop: [0.115, 0.118, 0.77, 0.535], tall: [0.125, 0.187, 0.4, 0.385], glow: "#25c461", dated: true },
     stack: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "Firecrawl", "Claude", "Zod", "GitHub Actions"],
     contributions: { commits: 329, prs: 22 },
     repo: "mlsmi/airdropstop",
@@ -394,11 +394,11 @@ export const PROJECTS: Project[] = [
       },
     ],
     lead: {
-      says: "Town names bend.\nNo ending is guessed.",
-      then: "Estonian, Russian and Finnish change a town’s name inside a sentence. Every form is written by hand.",
+      says: "Every town name\ndeclined by hand.",
+      then: "Estonian, Russian and Finnish change a town’s name inside a sentence, so no ending is left to a guess.",
     },
     // The name and what it is, without the counts over it.
-    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.9, 0.82], tall: [0.1, 0.155, 0.52, 0.52], glow: "#d0763e" },
+    picture: { width: 1600, height: 1000, taken: "2026-11-02", crop: [0.06, 0.065, 0.66, 0.78], tall: [0.1, 0.155, 0.52, 0.52], gain: 1.5, glow: "#d0763e", dated: true },
     stack: [
       "Next.js",
       "React",

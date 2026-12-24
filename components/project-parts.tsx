@@ -73,7 +73,7 @@ export function Visit({ project }: { project: ShownProject }) {
 
 /**
  * Everything else about a product, on a sheet over the page: its story
- * too, unless the page has told it (--sheet-story in app/styles/stop.css).
+ * too, of which the page has told a line.
  */
 export function Details({ project }: { project: ShownProject }) {
   const { decisions, does } = NOTES[project.slug] ?? {};
@@ -101,7 +101,7 @@ export function Details({ project }: { project: ShownProject }) {
           </div>
         ) : null}
       </dl>
-      <section className="sheet-part sheet-story">
+      <section className="sheet-part">
         <h4 className="display">The story</h4>
         <Story project={project} />
       </section>

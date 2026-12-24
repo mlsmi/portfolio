@@ -8,6 +8,11 @@ import { type Crop, type Picture, projectImage, videoUrl } from "@/lib/projects"
 
 const FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/** For a picture that shows counts: how old they are. */
+export const asOf = ({ taken }: Picture) => `As of ${DAY.format(new Date(taken))}`;
+
 /** Which part of a picture shows, and the shape a screen takes from it, for app/styles/screens.css. */
 const part = (name: string, [x, y, w, h]: Crop, { width, height }: Picture) => ({
   [`--${name}-x`]: x,
@@ -61,7 +66,9 @@ export function Screen({ project, share }: { project: ShownProject; share: numbe
           </span>
         </a>
       ) : url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link" />
+        <a href={url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden data-host={host(url)} className="screen-link">
+          {picture.dated ? <span className="screen-date">{asOf(picture)}</span> : null}
+        </a>
       ) : null}
       {picture.dated ? <figcaption className="screen-note">As of {FORMAT.format(new Date(picture.taken))}</figcaption> : null}
     </figure>

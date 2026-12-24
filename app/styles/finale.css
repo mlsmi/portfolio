@@ -372,7 +372,7 @@
   .finale {
     --title: min(27vw, 37svh);
     --stage: 14svh;
-    --lap: 44;
+    --lap: 30;
     --seen: 0.2;
     min-height: calc(var(--air) * (100svh - 4.375rem));
   }

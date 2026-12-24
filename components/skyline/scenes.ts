@@ -185,7 +185,7 @@ export type Scene = Beat & {
 };
 
 /** Whose picture it is, and what it shows of that. */
-export type Caption = { name: string; says: string };
+export type Caption = { name: string; says: string; first: string };
 
 /** Words standing in the city: the middle of their foot, and where in the window and how far away that is at rest. */
 type Sign = { anchor: Vec3; x: number; y: number; w: number };
@@ -279,10 +279,10 @@ function pinOf(el: HTMLElement, root: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** `data-world-caption`: a name, and after a bar what the picture shows. */
+/** `data-world-caption`: a name, and after a bar each what is built there and what goes with the product's own picture before that. */
 const captionOf = (el: HTMLElement): Caption | null => {
-  const [name, says = ""] = (el.dataset.worldCaption ?? "").split("|");
-  return name ? { name, says } : null;
+  const [name, says = "", first = ""] = (el.dataset.worldCaption ?? "").split("|");
+  return name ? { name, says, first } : null;
 };
 
 /** Those of some elements that show, from the top down. */
@@ -552,7 +552,7 @@ export function plan(world: HTMLElement, view: { width: number; height: number }
         later: turns && name !== "wheel" && (strip || LATER.has(name)) ? PLACE[name] : -1,
         // The first that shows: a tablet has them side by side.
         keys: turns && strip ? inOrder(el.querySelectorAll<HTMLElement>("[data-world-key]")).slice(0, 1) : [],
-        captions: turns && caption ? [{ ...caption, says: "" }, caption] : [caption],
+        captions: turns && caption ? [{ ...caption, says: caption.first }, caption] : [caption],
         lit: new Set([of]),
         // The lanes lie between the wheel and the tower, and stay from the one to the other.
         pieces: name ? new Set([...(name === "wheel" ? [] : [PLACE[name]]), ...(name === "wheel" || name === "tower" ? [PLACE.lanes] : [])]) : nothing,
