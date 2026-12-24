@@ -298,7 +298,7 @@ async function byKeyboard(page: Page) {
   await page.waitForTimeout(400);
   const says = (await page.locator(".wall-says").innerText()).replace(/\s+/g, " ");
   const lit = await page.locator('.stack-products button[data-on="true"]').count();
-  check("desktop, by keyboard: a tool says what it is for and lights its products", says.startsWith("PostgreSQL 7 of the 8 ") && lit === 7, `${lit} lit: ${says}`);
+  check("desktop, by keyboard: a tool says what it is for and lights its products", says.startsWith("PostgreSQL in 7 of 8 products ") && lit === 7, `${lit} lit: ${says}`);
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(400);
   const wall = await page.evaluate(() => {
@@ -351,7 +351,7 @@ const unread = (page: Page) =>
       let swiped = false;
       for (let at: HTMLElement | null = el; at; at = at.parentElement) {
         const style = getComputedStyle(at);
-        const waits = at.matches('.strip .beat:not([data-lit="on"]) .pin, .catches li:not([data-lit="on"]), li[data-hit="false"] .catch-what');
+        const waits = at.matches('.strip .beat:not(.stop, [data-lit="on"]) .pin, .strip .stop:not([data-lit="on"]) :is(.stop-copy > :not(h3, .stop-actions), .stop-artefact), .catches li:not([data-lit="on"]), li[data-hit="false"] .catch-what');
         shows *= style.display === "none" || style.visibility === "hidden" ? 0 : waits ? 1 : Number(style.opacity);
         swiped ||= style.overflowX === "auto" && at.scrollWidth > at.clientWidth;
       }
@@ -638,12 +638,15 @@ async function strip(browser: Browser) {
   const { page, close } = await open(browser, { width: 390, height: 844, touch: true });
   const to = (selector: string, down: number) =>
     page.locator(selector).evaluate((el, down) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * down, behavior: "instant" }), down);
-  const light = (section: string) => page.locator(`${section} [data-pin]`).evaluate((el) => Number(getComputedStyle(el).opacity));
+  const light = (words: string) => page.locator(words).first().evaluate((el) => Number(getComputedStyle(el).opacity));
+  const pitch = "#aiangels .stop-copy > h3 + div";
   await to("#aiangels-heading", 0.8);
-  const waits = await settled(() => light("#aiangels"), (shows) => shows < 0.7, 12);
+  const waits = await settled(() => light(pitch), (shows) => shows < 0.7, 12);
+  const ready = Math.min(await light("#aiangels [data-pin]"), await light("#aiangels h3"), await light("#aiangels .stop-actions"));
+  check("phone: a product that waits for its picture has its name and buttons at full strength", ready > 0.95, ready);
   await to("#aiangels-heading", 0.48);
-  const shows = await settled(() => light("#aiangels"), (value) => value > 0.95, 12);
-  const past = await settled(() => light(".run"), (value) => value < 0.7, 12);
+  const shows = await settled(() => light(pitch), (value) => value > 0.95, 12);
+  const past = await settled(() => light(".run [data-pin]"), (value) => value < 0.7, 12);
   check("phone: the words that are lit are the ones whose picture is showing", waits < 0.7 && shows > 0.95 && past < 0.7, { waits, shows, past });
 
   await to("#aiangels .stop-lead", 0.5);
