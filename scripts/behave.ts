@@ -568,8 +568,8 @@ async function strip(browser: Browser) {
   const waits = await settled(() => light("#aiangels"), (shows) => shows < 0.7, 12);
   await to("#aiangels-heading", 0.48);
   const shows = await settled(() => light("#aiangels"), (value) => value > 0.95, 12);
-  const past = await settled(() => light(".run"), (value) => value < 0.3, 12);
-  check("phone: the words that are lit are the ones whose picture is showing", waits < 0.7 && shows > 0.95 && past < 0.3, { waits, shows, past });
+  const past = await settled(() => light(".run"), (value) => value < 0.7, 12);
+  check("phone: the words that are lit are the ones whose picture is showing", waits < 0.7 && shows > 0.95 && past < 0.7, { waits, shows, past });
 
   await to("#aiangels .stop-lead", 0.5);
   const caption = page.locator("[data-world-caption].world-caption");

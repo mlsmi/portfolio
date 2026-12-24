@@ -286,6 +286,19 @@
   }
 }
 
+/* One row of links on the smallest phones too: a second one pushes the first field out of the window. */
+@media (max-width: 23.99rem) {
+  .finale-more {
+    gap: 0.375rem;
+  }
+
+  .finale-more > .button {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+    font-size: var(--note);
+  }
+}
+
 /* What a recruiter asks first, each with its name over it on a phone. */
 .finale-facts > div {
   border-top: 1px solid var(--line-strong);

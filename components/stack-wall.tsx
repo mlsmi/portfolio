@@ -30,7 +30,10 @@ export function StackWall({ tools, products, racks }: { tools: Tool[]; products:
   const wall = useRef<HTMLDivElement>(null);
   const [tour, setTour] = useState<number | null>(null);
   const [picked, setPicked] = useState<Choice | null>(null);
-  const [peek, setPeek] = useState<Choice | null>(null);
+  /** What the mouse is on, and what the keyboard is: a page that scrolls under a mouse at rest does not take over from the keys. */
+  const [mouse, setMouse] = useState<Choice | null>(null);
+  const [keys, setKeys] = useState<Choice | null>(null);
+  const peek = mouse ?? keys;
   /** Whoever has picked something once is not shown around again. */
   const [own, setOwn] = useState(false);
   const waits = own || peek !== null;
@@ -74,14 +77,14 @@ export function StackWall({ tools, products, racks }: { tools: Tool[]; products:
   const over = (choice: Choice) => ({
     "aria-pressed": same(picked, choice),
     onClick: () => pick(choice),
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse") setPeek(choice);
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && !same(mouse, choice)) setMouse(choice);
     },
-    onPointerLeave: () => setPeek(null),
+    onPointerLeave: () => setMouse(null),
     onFocus: (e: React.FocusEvent) => {
-      if (e.target.matches(":focus-visible")) setPeek(choice);
+      if (e.target.matches(":focus-visible")) setKeys(choice);
     },
-    onBlur: () => setPeek(null),
+    onBlur: () => setKeys(null),
   });
 
   const floors = tools.map((each, floor) => ({ ...each, floor }));
