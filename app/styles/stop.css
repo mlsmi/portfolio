@@ -375,6 +375,11 @@
     --far: 1.25;
   }
 
+  /* Its screen fills the window, and has to pass before the name can stand there. */
+  .stop[data-look="board"] {
+    --when: 0.68;
+  }
+
   /* Where its own picture stands in the first of two views: the counts under the second are not there yet. */
   .stop-near {
     display: block;

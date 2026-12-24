@@ -268,11 +268,8 @@
       exit 0% exit calc(var(--gone) * 1%);
   }
 
-  .world[data-live="full"] .pin:has(:focus-visible),
-  .world[data-live="full"] .beat-copy:focus-within,
-  .world[data-live="full"] .cascade:focus-within > * {
-    animation: none;
-  }
+  /* What has the keyboard is no exception: components/skyline/travel.ts takes
+     the page to it, and from there it leaves with its section. */
 }
 
 /* A narrow window has no room beside the words for what comes next, so

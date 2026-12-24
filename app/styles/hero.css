@@ -464,8 +464,8 @@
     animation-range: 0svh 26svh;
   }
 
-  .world[data-live="full"] .hero-copy:focus-within .front,
-  .world[data-live="full"] .hero-caption:focus-within {
+  .world[data-live="full"] .hero-copy:has(:focus-visible) .front,
+  .world[data-live="full"] .hero-caption:has(:focus-visible) {
     animation: none;
   }
 }

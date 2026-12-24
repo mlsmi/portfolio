@@ -372,6 +372,18 @@ async function flying(browser: Browser, name: string, setup: Setup) {
   check(`${name}: each of the ${names.count} names in the index leads to its product`, names.count === 8 && names.wrong.length === 0, names.wrong);
   const boards = await towns(page, setup.touch);
   check(`${name}: the board shows the town that is picked`, boards.length === 0, boards);
+  if (!setup.touch) {
+    // What was pressed last still has the focus: it leaves with its section all the same.
+    await page.locator("#method").evaluate((el) => scrollTo({ top: scrollY + el.getBoundingClientRect().top + 120, behavior: "instant" }));
+    const shows = () =>
+      page.locator(".towns").evaluate((el) => {
+        let shows = 1;
+        for (let up: Element | null = el; up; up = up.parentElement) shows *= Number(getComputedStyle(up).opacity);
+        return shows;
+      });
+    const left = await settled(shows, (now) => now < 0.05, 6);
+    check(`${name}: a town that was picked goes when the page moves on`, left < 0.05, left);
+  }
   if (setup.touch) {
     check(`${name}: nothing can be pressed through the city`, !(await pressedThrough(page)));
     await taps(page);
