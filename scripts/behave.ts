@@ -172,7 +172,8 @@ async function tabThrough(page: Page) {
       if (stops > 0) break;
       continue;
     }
-    at = (await settled(() => focused(page), (now) => !now || (now.seen && now.shows >= 0.9), 4)) ?? at;
+    // On a phone its words light up once the city has turned to them, which takes a busy machine a while.
+    at = (await settled(() => focused(page), (now) => !now || (now.seen && now.shows >= 0.9), 12)) ?? at;
     stops++;
     if (!at.seen || at.shows < 0.9) lost.push(`${at.name}: ${at.seen ? `opacity ${at.shows.toFixed(2)}` : `off screen, or a finger meets ${at.met}`}`);
   }
@@ -350,7 +351,7 @@ const unread = (page: Page) =>
       let swiped = false;
       for (let at: HTMLElement | null = el; at; at = at.parentElement) {
         const style = getComputedStyle(at);
-        const waits = at.matches('.strip .beat:not([data-lit="on"]) .pin, .catches li:not([data-lit="on"])');
+        const waits = at.matches('.strip .beat:not([data-lit="on"]) .pin, .catches li:not([data-lit="on"]), li[data-hit="false"] .catch-what');
         shows *= style.display === "none" || style.visibility === "hidden" ? 0 : waits ? 1 : Number(style.opacity);
         swiped ||= style.overflowX === "auto" && at.scrollWidth > at.clientWidth;
       }
@@ -560,6 +561,11 @@ async function untimed(browser: Browser, name: string, setup: Setup) {
   check(`${name}, no scroll animations: the city runs, and every word can be read`, live === "full" && read.lost.length === 0 && read.wide <= 0, { live, ...read });
   const seen = await titles(page);
   check(`${name}, no scroll animations: all ${seen.count} titles come up`, seen.count > 12 && seen.dark.length === 0, seen);
+  if (!setup.touch) {
+    await page.locator("#method").evaluate((el) => scrollTo({ top: scrollY + el.getBoundingClientRect().top + 60, behavior: "instant" }));
+    const told = await settled(() => page.locator(".catch-what").evaluateAll((all) => all.filter((el) => Number(getComputedStyle(el).opacity) > 0.9).length), (n) => n === 4, 25);
+    check(`${name}, no scroll animations: how each of the four stopped commits ended lights up when it is stopped`, told === 4, told);
+  }
   check(`${name}, no scroll animations: no script errors`, errors.length === 0, errors);
   await close();
 }

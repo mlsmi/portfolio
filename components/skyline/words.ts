@@ -188,7 +188,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
         const from = p.x - (turned ? flag.wide : 0);
         const behind = told && Math.abs(told.x - from - flag.wide / 2) < flag.wide / 2 + 110 && told.y - 50 < p.y && told.y - 10 > p.y + flag.rise;
         const crosses = behind || taken.some((box) => hold < box.until && from < box.right && p.y + flag.rise < box.bottom && p.y > box.top);
-        // Its pole gets shorter before the label could slide under the header, or over the small print; with no pole left it goes.
+        // Its pole gets shorter before the label could slide under the header, or over the small print. On the way, with no pole left it goes.
         const cut = Math.max(0, (meets(from) ? printed.bottom : route.ceiling) - p.y - flag.rise);
         let want = 0;
         if (riding === 1) {
@@ -197,7 +197,7 @@ export function words(world: HTMLElement, stage: HTMLElement, cells: CalendarCel
           // The skyline's one label, once the city is up.
           want = ramp(age, 2.2, 3.1) * (1 - ramp(flight, 0, 0.16));
         }
-        want *= 1 - ramp(cut, flag.pole - 22, flag.pole - 6);
+        if (riding === 1) want *= 1 - ramp(cut, flag.pole - 22, flag.pole - 6);
         flag.shown = still || (want === 0 && riding !== 1) ? want : flag.shown + (want - flag.shown) * (1 - Math.exp(-dt * 12));
         put(flag.el, flag.shown, p.x, p.y);
         flag.el.dataset.turned = String(turned);
